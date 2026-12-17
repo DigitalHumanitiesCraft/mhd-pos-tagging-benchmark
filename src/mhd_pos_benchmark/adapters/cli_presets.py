@@ -87,14 +87,18 @@ class CliPreset:
 # ── Built-in presets ─────────────────────────────────────────────
 
 BUILTIN_PRESETS: dict[str, CliPreset] = {
-    # Verified working 2026-08-18 against Claude Code 2.1.234.
+    # Verified working 2026-08-18 against Claude Code 2.1.234; updated 2026-12-17
+    # with --setting-sources "" after measuring that user-level ~/.claude/ rules
+    # and skills still added ~16k input tokens per call without it (607 tokens
+    # with it, 26x reduction, zero user-rule contamination).
     # --tools "" and --strict-mcp-config only take effect together: either flag
     # alone leaves the harness prompt at ~25k tokens (see module docstring).
     "claude": CliPreset(
         name="claude",
         command=(
             'claude -p --output-format json --model {model} '
-            '--tools "" --strict-mcp-config --disable-slash-commands'
+            '--tools "" --strict-mcp-config --disable-slash-commands '
+            '--setting-sources ""'
         ),
         system_prompt="flag",
         system_prompt_flag="--system-prompt",
