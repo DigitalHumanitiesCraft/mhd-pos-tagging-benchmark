@@ -1140,8 +1140,9 @@ Same model, new runs (`delta-chunk.json`, McNemar uncorrected):
 All five gain, by 0.27 points on average. In December the gain of
 `gpt-6.3-astra` was 0.58 points and came almost entirely from the truncated
 tokens (67.23 to 78.72 % there, 92.06 to 92.30 % on the rest). With whole word
-forms it is 0.16. The direction is the same for all five models, but no single
-gain is larger than the run-to-run range of `gemini-4-carbon-low`.
+forms it is 0.16. The direction is the same for all five models. Only the gain
+of `gemini-4-neon-medium` (0.44 pp) is larger than the run-to-run range of
+`gemini-4-carbon-low` (0.41 pp), and by little.
 
 ### The same model by two routes
 
@@ -1152,9 +1153,10 @@ and once through Claude Code with `--effort high` (`delta-route-opus.json`):
 28 pairs it does not hold after Holm (0.061 at token level). The routes differ
 in more than one thing: Claude Code is isolated and Antigravity loads the user's
 global instruction file, and whether `--effort high` equals the `-high` of the
-Antigravity ID is not known. One run per route, so the difference has the size
-of run-to-run variation seen elsewhere. A route effect is neither shown nor
-excluded.
+Antigravity ID is not known. The difference of 0.54 pp is larger than the
+largest one measured between two runs of one model (0.41 pp), but that range
+comes from three runs each of two other models, and there is one run per route
+here. A route effect is neither shown nor excluded.
 
 ### VEX
 
@@ -1176,8 +1178,9 @@ differed on 179 (99, 55, 25).
 
 `gemini-4-neon-medium` and `claude-fable-5-2` (`consensus-neon-fable.json`)
 agree on 7,393 tokens (98.17 %), 6,940 right, and differ on 138: 57, 52, 29.
-For comparison, three runs of `gemini-4-carbon-low` alone agree on 97.70 %. Two
-families agree with each other about as much as one model agrees with itself.
+For comparison, two runs of `gemini-4-carbon-low` agree on 98.17 to 98.67 % of
+the tokens, two runs of `claude-fable-5-2` on 99.04 to 99.19 %. Two families
+agree with each other about as much as `gemini-4-carbon-low` agrees with itself.
 
 ### A local model
 
