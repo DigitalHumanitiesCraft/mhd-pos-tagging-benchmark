@@ -501,6 +501,34 @@ def evaluate(
     default=None,
     help="CLI preset for 'cli' adapter entries (claude, gemini, codex, copilot).",
 )
+@click.option(
+    "--stats",
+    is_flag=True,
+    help="Add Wilson and sentence-bootstrap intervals, exact McNemar, Holm correction, "
+    "and per-document consistency.",
+)
+@click.option(
+    "--gold",
+    "gold_mode",
+    type=click.Choice(["raw", "va-excluded"]),
+    default="raw",
+    show_default=True,
+    help="For --stats: 'va-excluded' drops the auxiliary tokens (HiTS VA*), whose "
+    "gold tag VEX also covers copula and full-verb uses.",
+)
+@click.option(
+    "--contrasts",
+    "contrasts_arg",
+    default=None,
+    help="For --stats: planned pairs across configurations, e.g. 'a-c2000:a,b-c2000:b'.",
+)
+@click.option(
+    "--resamples",
+    type=click.IntRange(min=1),
+    default=10_000,
+    show_default=True,
+    help="For --stats: bootstrap resamples.",
+)
 def compare(
     corpus_dir: Path | None,
     adapters: str | None,
@@ -518,6 +546,10 @@ def compare(
     provider: str | None,
     api_base: str | None,
     preset: str | None,
+    stats: bool,
+    gold_mode: str,
+    contrasts_arg: str | None,
+    resamples: int,
 ) -> None:
     """Compare multiple models side-by-side.
 
@@ -532,6 +564,12 @@ def compare(
        mhd-bench compare corpus/ --adapters passthrough,majority
 
     Both flags can be combined to mix cached and live results.
+
+    \b
+    --stats adds confidence intervals and paired tests. All pairs of runs with
+    the same configuration are one Holm family. Name planned pairs across
+    configurations with --contrasts a:b,c:d; other cross-configuration pairs
+    are not tested.
     """
     import json
 
@@ -552,6 +590,8 @@ def compare(
     documents = _parse_and_map(corpus_dir, subset, documents_arg)
 
     results: list[EvaluationResult] = []
+    alignments_by_run: dict[str, list] = {}
+    group_by_run: dict[str, str] = {}
 
     # 1. Cached models (from previous evaluate runs)
     if models:
@@ -575,6 +615,10 @@ def compare(
                 )
             result = compute_metrics(alignments, mname)
             results.append(result)
+            alignments_by_run[mname] = alignments
+            group_by_run[mname] = "config " + "+".join(
+                sorted(h or "pre-hash" for h in cached_adapter.config_hashes)
+            )
             print_report(result, console)
 
     # 2. Live adapters (baselines or single-config)
@@ -597,6 +641,8 @@ def compare(
                     )
                 result = compute_metrics(alignments, model.name)
                 results.append(result)
+                alignments_by_run[model.name] = alignments
+                group_by_run[model.name] = "live"
                 print_report(result, console)
             finally:
                 close = getattr(model, "close", None)
@@ -677,6 +723,12 @@ def compare(
         tag_table.add_row(*row)
     console.print(tag_table)
 
+    stats_result = None
+    if stats:
+        stats_result = _run_stats(
+            documents, alignments_by_run, group_by_run, gold_mode, contrasts_arg, resamples
+        )
+
     if output:
         comparison = {
             "adapters": [
@@ -691,10 +743,107 @@ def compare(
                 for r in results
             ]
         }
+        if stats_result is not None:
+            comparison["stats"] = stats_result
         output.parent.mkdir(parents=True, exist_ok=True)
         with open(output, "w", encoding="utf-8") as f:
             json.dump(comparison, f, indent=2, ensure_ascii=False)
         console.print(f"\nComparison saved to {output}")
+
+
+def _run_stats(
+    documents: list,
+    alignments_by_run: dict[str, list],
+    group_by_run: dict[str, str],
+    gold_mode: str,
+    contrasts_arg: str | None,
+    resamples: int,
+) -> dict:
+    """Compute and print the --stats section of `compare`."""
+    from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
+
+    if len(alignments_by_run) < 2:
+        raise click.UsageError("--stats needs at least two runs.")
+    contrasts: list[tuple[str, str]] = []
+    for item in (contrasts_arg or "").split(","):
+        if not item.strip():
+            continue
+        parts = [p.strip() for p in item.split(":")]
+        if len(parts) != 2 or not all(parts):
+            raise click.UsageError(f"--contrasts: expected 'a:b', got '{item}'")
+        contrasts.append((parts[0], parts[1]))
+
+    # Only documents every run was scored on can be paired.
+    covered = [
+        {a.document_id for a in alignments} for alignments in alignments_by_run.values()
+    ]
+    shared = set.intersection(*covered)
+    docs = [d for d in documents if d.id in shared]
+    try:
+        frame = build_frame(docs, gold_mode)
+        runs = {
+            name: correctness(frame, [a for a in alignments if a.document_id in shared])
+            for name, alignments in alignments_by_run.items()
+        }
+        console.print(
+            f"\nComputing statistics ({len(frame)} tokens, {resamples} resamples)..."
+        )
+        result = analyse(runs, frame, group_by_run, contrasts, n_resamples=resamples)
+    except ValueError as e:
+        raise click.UsageError(f"--stats: {e}") from e
+    result["gold"] = gold_mode
+    result["document_ids"] = [d.id for d in docs]
+
+    def pct(x: float) -> str:
+        return f"{100 * x:.2f}"
+
+    def pval(p: float) -> str:
+        return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
+    title = (
+        f"Accuracy with 95% intervals: {result['tokens']} tokens, "
+        f"{result['sentences']} sentences, {result['documents']} documents, gold={gold_mode}"
+    )
+    run_table = Table(title=title)
+    for col in ("Run", "Group", "Correct", "Acc %", "Wilson (tokens)", "Bootstrap (sentences)"):
+        run_table.add_column(col, justify="left" if col in ("Run", "Group") else "right")
+    for r in result["runs"]:
+        run_table.add_row(
+            r["name"], r["group"], f"{r['correct']}/{r['tokens']}", pct(r["accuracy"]),
+            f"{pct(r['wilson_ci'][0])} to {pct(r['wilson_ci'][1])}",
+            f"{pct(r['sentence_ci'][0])} to {pct(r['sentence_ci'][1])}",
+        )
+    console.print(run_table)
+
+    for family in result["families"]:
+        rows = family["pairs"]
+        n_robust = sum(r["robust"] for r in rows)
+        table = Table(
+            title=f"\nFamily '{family['family']}': {len(rows)} pairs, "
+            f"{n_robust} of {len(rows)} hold after Holm at token and sentence level"
+        )
+        for col in ("A (better)", "B", "Diff pp", "A only/B only", "p McNemar", "Holm token",
+                    "p sentence", "Holm sentence", "Docs A/B/tie", "p sign-flip", "Holds"):
+            table.add_column(col, justify="left" if col in ("A (better)", "B") else "right")
+        for r in sorted(rows, key=lambda r: r["holm_token"]):
+            table.add_row(
+                r["a"], r["b"], f"{100 * r['diff']:+.2f}", f"{r['n10']}/{r['n01']}",
+                pval(r["p_mcnemar"]), pval(r["holm_token"]),
+                pval(r["p_sentence"]), pval(r["holm_sentence"]),
+                f"{r['docs_a_better']}/{r['docs_b_better']}/{r['docs_tied']}",
+                pval(r["p_sign_flip"]), "yes" if r["robust"] else "no",
+            )
+        console.print(table)
+    untested = result["pairs_possible"] - result["pairs_tested"]
+    console.print(
+        f"[dim]{result['pairs_tested']} of {result['pairs_possible']} possible pairs tested"
+        + (f", {untested} across configurations not tested (name them with --contrasts)"
+           if untested else "")
+        + f". Smallest possible sign-flip p with {result['documents']} documents: "
+        f"{2 / 2 ** result['documents']:.4f}. One run per configuration: the tests cover "
+        "sampling of tokens and sentences, not run-to-run variance.[/dim]"
+    )
+    return result
 
 
 @cli.command()
