@@ -7,8 +7,10 @@ never overwritten. It records the route, command template, tool version,
 config hash, decoding settings, wall time and counters, so a published number
 can be traced to the call that produced it.
 
-Never recorded: the prompt text (only its SHA-256), API keys, header values,
-environment variables.
+Never recorded: the prompt text (only its SHA-256) and environment variables.
+A custom `--cli-cmd` is stored after `redact()`, which is a best-effort filter
+for values that look like keys. It cannot recognise every form: do not put a
+secret on the command line of a run whose metadata you publish.
 
 Counters come from the adapters' real code paths (see `RunRecorder`), not from
 estimates.
@@ -48,7 +50,16 @@ _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{4,}"), _REDACTED),
     (
         re.compile(
-            r"(?i)(\b[\w-]*(?:api[_-]?key|key|token|secret|password)\s*=\s*)[^\s\"']+"
+            r"(?i)(\b[\w-]*(?:api[_-]?key|key|token|secret|password)\s*[=:]\s*)[^\s\"']+"
+        ),
+        r"\1" + _REDACTED,
+    ),
+    # A flag followed by its value: --api-key VALUE, --token VALUE, -k is not
+    # recognisable and stays. Over-redacts harmless flags such as --max-tokens.
+    (
+        re.compile(
+            r"(?i)(--?[\w-]*(?:key|token|secret|password|passwd|credential)[\w-]*\s+)"
+            r"(?!-)[^\s\"']+"
         ),
         r"\1" + _REDACTED,
     ),
@@ -62,8 +73,10 @@ class RunMetadataError(RuntimeError):
 def redact(text: str) -> str:
     """Replace values that look like keys or tokens with `***`.
 
-    Covers `sk-...`, `key=...`, `token=...`, `secret=...`, `Bearer ...` and
-    `Authorization: ...`. Ordinary command templates pass through unchanged.
+    Best effort. Covers `sk-...`, `key=...`, `x-api-key: ...`, `--api-key VALUE`
+    and other flags whose name contains key, token, secret or password,
+    `Bearer ...` and `Authorization: ...`. The built-in preset templates pass
+    through unchanged. A secret behind a flag with an unrelated name stays.
     """
     for pattern, replacement in _REDACT_PATTERNS:
         text = pattern.sub(replacement, text)

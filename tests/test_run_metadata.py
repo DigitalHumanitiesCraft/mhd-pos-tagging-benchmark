@@ -284,6 +284,26 @@ class TestRedact:
         )
         assert redact(template) == template
 
+    @pytest.mark.parametrize("command", [
+        "mytool --api-key AIzaSyFAKE123 -m x",
+        "mytool --token AIzaSyFAKE123",
+        'mytool -H "x-api-key: AIzaSyFAKE123"',
+        "mytool --client-secret AIzaSyFAKE123 run",
+    ])
+    def test_flag_and_header_values_removed(self, command):
+        out = redact(command)
+        assert "AIzaSyFAKE123" not in out
+        assert out.startswith("mytool ")
+
+    def test_every_builtin_preset_template_unchanged(self):
+        from mhd_pos_benchmark.adapters.cli_presets import BUILTIN_PRESETS
+
+        for name, preset in BUILTIN_PRESETS.items():
+            assert redact(preset.command) == preset.command, name
+
+    def test_flag_without_value_does_not_eat_the_next_flag(self):
+        assert redact("tool --use-token --model x") == "tool --use-token --model x"
+
     def test_word_ending_in_sk_not_touched(self):
         assert redact("task-runner --mask-all") == "task-runner --mask-all"
 
