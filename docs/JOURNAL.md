@@ -1198,8 +1198,9 @@ halved by `--split-on-mismatch`. Temperature 0 through the API, no harness.
   input tokens for a one-sentence question, which is the harness overhead of
   that route.
 - **The three byte-identical single-document caches are explained.** On M033
-  (94 tokens) all Gemini 4 runs of December and today's `claude-fable-5-2` and
-  `gemini-4-carbon-low` runs give the same 94 tags. The short text leaves
+  (94 tokens) 18 of the frozen runs give the same 94 tags: the December runs of
+  Gemini 4 Carbon and Neon, and today's Carbon, Neon and `claude-fable-5-2`
+  runs. The other 14 run files differ from them. The short text leaves
   little room to differ. It is no sign that a reasoning level did not arrive.
 - **The December GPT runs used reasoning level `medium`** from the user config,
   unrecorded. Today's runs pin `medium` by flag.
