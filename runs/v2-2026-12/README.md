@@ -6,7 +6,8 @@ marks `runs/**` as `-text`, so Git does not touch the line endings. The December
 runs with truncated word forms stay under `runs/paper-2026-12/` and must not be
 mixed with these.
 
-Each run is a folder with `predictions.jsonl` (one line per document:
+Each run is a folder with `predictions.jsonl` (one line per document, with one
+exception named below:
 `document_id`, the predicted MHDBDB tags in corpus order, the `config_hash`)
 and `run_metadata.json` (route, command template, CLI version, decoding
 settings, wall time, counters, isolation). The files contain no corpus text.
@@ -46,10 +47,17 @@ All runs cover the same 8 documents (7,531 evaluable tokens):
   repeated models each configuration was run once.
 - **The two Claude Code runs have another config hash** than the other runs of
   the same chunk size, because that preset passes the system prompt by flag.
-- **`gemini-4-neon-medium` at chunk 200 has a failed first attempt** in its
-  metadata (subscription quota). The predictions are from the completed run.
-- **The local model is not comparable row by row:** chunk size 20, 34 chunks
-  halved after a wrong tag count, no harness.
+- **Two runs carry a failed first attempt**, kept as a failed run in their
+  metadata. `c200/gemini-4-neon-medium` stopped on the subscription quota after
+  M033. The completed run took M033 from that cache and made 41 calls for the
+  other seven documents. `c20/qwen2.5-14b` aborted in the second document
+  without `--split-on-mismatch`. Its `predictions.jsonl` therefore has 9 lines:
+  the first M033 line belongs to the failed attempt and has another config
+  hash, the second belongs to the complete run. The cache reads the last line
+  of a document.
+- **The local model is not comparable row by row:** chunk size 20, 34 spans
+  halved after a wrong tag count (381 chunks became 449 spans, and
+  `failed_chunks` counts the 34), no harness.
 - **The eight documents are not a designed sample** (see `docs/JOURNAL.md`,
   2026-03-19).
 

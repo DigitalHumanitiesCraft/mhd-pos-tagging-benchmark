@@ -1029,7 +1029,9 @@ Notes on the tables:
 
 - The first attempt of `gemini-4-neon-medium` at chunk 200 failed after 5 calls
   with `RESOURCE_EXHAUSTED` (weekly quota of the subscription). It is kept as a
-  failed run in the metadata. The completed run started after the reset.
+  failed run in the metadata. The completed run started after the reset and
+  took M033 from the cache of the failed attempt, so it made 41 calls, and its
+  time covers seven of the eight documents.
 - `claude-opus-5-5-high` on the full text through `antigravity` failed on the
   quota for third-party models and is not part of the frozen runs.
 - `gemini-4-hydrogen-low` was not run again.
@@ -1188,9 +1190,17 @@ agree with each other about as much as `gemini-4-carbon-low` agrees with itself.
 `qwen2.5:14b` through Ollama 0.40.4 on a laptop GPU with 8 GB: 62.65 % (4,718 of
 7,531), Macro-F1 0.5654, 99.7 minutes, 520 calls. Not comparable with the rows
 above without these three notes: chunk size 20 instead of 200, because the
-model loses count on longer lists with its context of 4,096 tokens. 34 of 449
-chunks still returned the wrong number of tags after three attempts and were
-halved by `--split-on-mismatch`. Temperature 0 through the API, no harness.
+model loses count on longer lists with its context of 4,096 tokens. The 381
+chunks became 449 spans, because 34 times a span still returned the wrong
+number of tags after three attempts and was halved by `--split-on-mismatch`
+(`failed_chunks` in the metadata counts those 34). Temperature 0 through the
+API, no harness.
+
+A first attempt without `--split-on-mismatch` aborted in the second document
+(`Expected 20 tags, got 19`). It is in the metadata as a failed run, and its
+M033 line is still the first line of the frozen `predictions.jsonl`, under
+another config hash. The cache reads the last line of a document, so the score
+is that of the complete run. The two M033 lines differ in 3 of 94 tags.
 
 ### Corrections to earlier entries
 
