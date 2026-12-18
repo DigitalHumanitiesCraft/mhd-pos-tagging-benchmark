@@ -112,6 +112,8 @@ class RunRecorder:
     failed_chunks: int = 0
     tokens_tagged: int = 0
     # Chunks halved after a failed count (API adapter, --split-on-mismatch).
+    # Each of them is also in failed_chunks: it failed as sent, and the halves
+    # were tagged instead.
     chunk_splits: int = 0
 
     def document(self, doc_id: str, from_cache: bool = False) -> None:
