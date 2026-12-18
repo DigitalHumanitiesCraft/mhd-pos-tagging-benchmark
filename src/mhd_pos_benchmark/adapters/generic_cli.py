@@ -74,7 +74,7 @@ def _check_reasoning_effort(preset: CliPreset, effort: str | None) -> str | None
             f"Preset '{preset.name}' has no reasoning flag, so --reasoning-effort "
             f"does nothing here. For antigravity the level is part of the model ID "
             f"(--model gemini-4-neon-medium). Only presets with reasoning_flags "
-            f"(codex) take the flag."
+            f"(codex, claude) take the flag."
         )
     return effort
 

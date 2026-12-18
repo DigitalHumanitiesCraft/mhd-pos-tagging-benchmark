@@ -352,7 +352,7 @@ therefore only an option for users who have an `ANTHROPIC_API_KEY`.
 Presets carry a `caveat` field where something about them is not
 straightforward; `evaluate` prints it before the run.
 
-A preset with `reasoning_flags` (`codex`: `-c model_reasoning_effort={effort}`) takes `--reasoning-effort <level>`. The level is part of the cache identity and stored in `run_metadata.json` under `decoding`; without it the model's default applies, and `evaluate` warns. For `antigravity` the level is part of the model ID instead. `evaluate --repeats N` writes N complete runs to `<cache-dir>/rep-<k>/<model>/`, and `mhd-bench repeats` summarises stored repetitions (`evaluation/repeats.py`).
+A preset with `reasoning_flags` (`codex`: `-c model_reasoning_effort={effort}`, `claude`: `--effort {effort}`) takes `--reasoning-effort <level>`. The level is part of the cache identity and stored in `run_metadata.json` under `decoding`. Without it the model's default applies, and `evaluate` warns. For `antigravity` the level is part of the model ID instead. `evaluate --repeats N` writes N complete runs to `<cache-dir>/rep-<k>/<model>/`, and `mhd-bench repeats` summarises stored repetitions (`evaluation/repeats.py`).
 
 #### Subscription access, verified 2026-08-18
 

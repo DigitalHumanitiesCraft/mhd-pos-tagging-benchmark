@@ -130,7 +130,7 @@ def _make_adapter(
         chunk_kwargs["cache_dir"] = cache_dir
     if reasoning_effort is not None and not (name == "cli" and preset):
         raise click.UsageError(
-            "--reasoning-effort needs --adapter cli with --preset codex. "
+            "--reasoning-effort needs --adapter cli with --preset codex or claude. "
             "For antigravity the level is part of the model ID "
             "(--model gemini-4-neon-medium)."
         )
@@ -177,7 +177,8 @@ def _make_adapter(
                 console.print(
                     f"[yellow]Warning: the reasoning level of '{preset}' is not pinned. "
                     f"The model's own default applies (the December GPT runs used "
-                    f"medium unnoticed). Pin it with --reasoning-effort <level>.[/yellow]"
+                    f"medium from the user config unnoticed). "
+                    f"Pin it with --reasoning-effort <level>.[/yellow]"
                 )
             return GenericCliAdapter(
                 preset=preset, model=model, model_name=model,
@@ -402,7 +403,7 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     "--reasoning-effort",
     type=str,
     default=None,
-    help="Pin the reasoning level of a CLI preset that has a flag for it (codex), "
+    help="Pin the reasoning level of a CLI preset that has a flag for it (codex, claude), "
     "e.g. medium. Not checked against a list, the CLI owns that. Part of the cache "
     "identity and recorded in run_metadata.json. Without it the CLI default applies.",
 )
@@ -729,7 +730,8 @@ def repeats(
     "--reasoning-effort",
     type=str,
     default=None,
-    help="Pin the reasoning level of a live CLI preset that has a flag for it (codex).",
+    help="Pin the reasoning level of a live CLI preset that has a flag for it "
+    "(codex, claude).",
 )
 @click.option(
     "--stats",
