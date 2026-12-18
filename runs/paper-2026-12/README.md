@@ -1,8 +1,8 @@
 # Frozen runs behind the December 2026 results
 
 Byte-identical copies of the twelve complete runs in `results/` (which is
-gitignored), frozen on 2026-12-18 so that every published number can be
-recomputed from versioned data. `.gitattributes` marks `runs/**` as `-text`,
+gitignored), frozen on 2026-12-18 so that the accuracy, significance
+and VEX numbers can be recomputed from versioned data. `.gitattributes` marks `runs/**` as `-text`,
 so Git does not touch the line endings.
 
 Each `predictions.jsonl` holds one line per document: `document_id`, the list

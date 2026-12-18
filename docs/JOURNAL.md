@@ -746,7 +746,7 @@ under `runs/paper-2026-12/`, and the accuracy, significance and VEX numbers
 below are recomputed from them by code that is tested here. The other numbers
 name the script or file they come from. Four method gaps were closed (clustered significance
 tests, the VEX question, run metadata, CLI isolation), and two of them turned
-up findings that limit what the twelve runs show. 292 tests green, ruff clean.
+up findings that limit what the twelve runs show. 297 tests green, ruff clean.
 
 **Phase:** Evaluation. No new model run was made today.
 
@@ -929,7 +929,8 @@ calling a model. The truncated-form numbers come from
 `scripts/probe_isolation.py`, which calls the three CLIs. New runs write a
 `run_metadata.json` next to their predictions (CLI version, route, command
 template, times, retry and timeout counters). A CLI run now refuses a cache
-that was made with another command, so a hardened preset cannot hand out the
+that was made with another command or call setup (flags, empty working
+directory, prompt delivery), so a hardened preset cannot hand out the
 predictions of the old one: give each experiment its own `--cache-dir`.
 
 ### Open
