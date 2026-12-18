@@ -186,6 +186,8 @@ src/mhd_pos_benchmark/
     ├── metrics.py           # Accuracy, P/R/F1, confusion (sklearn)
     ├── significance.py      # Wilson, exact McNemar, Holm, cluster bootstrap, sign-flip
     ├── stats_report.py      # compare --stats: intervals and paired tests by design family
+    ├── consensus.py         # consensus: two runs, agreement share, accuracy inside agreement, dissent pairs
+    ├── delta.py             # delta: same model before/after, won/lost/other, McNemar, truncated-form subset
     ├── vex_audit.py         # VA* tokens: auxiliary or lexical, accuracy under four readings
     └── report.py            # Console (rich) + JSON output
 ```

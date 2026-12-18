@@ -60,6 +60,20 @@ class Token:
         return result
 
     @property
+    def truncated_under_form_v1(self) -> bool:
+        """Whether input form version 1 sent this token shorter than it is now.
+
+        Version 1 sent the first <tok_dipl> only. That differs from today's form
+        for a word with several parts, unless it is multimod (those send the
+        modernized form, whatever the version).
+        """
+        return (
+            not self.is_multimod
+            and len(self.dipl_parts) > 1
+            and self.form_for_tagging != self.dipl_parts[0]
+        )
+
+    @property
     def is_mappable(self) -> bool:
         """Whether this token has a valid MHDBDB mapping (not excluded)."""
         return self.pos_mhdbdb is not None

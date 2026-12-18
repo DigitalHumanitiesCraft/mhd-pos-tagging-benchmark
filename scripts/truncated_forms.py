@@ -56,7 +56,7 @@ def main(corpus: Path, runs: Path) -> int:
         for t in doc.mappable_tokens:
             parts = dipl_parts[t.id]
             multi = not t.is_multimod and len(parts) > 1
-            flags_v1.append(multi and t.form_for_tagging != parts[0])
+            flags_v1.append(t.truncated_under_form_v1)
             flags_now.append(multi and t.form_for_tagging != join_dipl_parts(parts))
         truncated[doc_id] = flags_v1
         still_cut[doc_id] = flags_now

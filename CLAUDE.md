@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 356 tests
+pytest                          # 392 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -64,6 +64,10 @@ mhd-bench compare corpus/ --adapters passthrough,majority --subset 3
 # Frozen runs: intervals, paired tests with Holm correction, VEX audit
 mhd-bench compare corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ... --stats
 mhd-bench vex-audit corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ...
+
+# Two cached runs, no model call: agreement of two families, and before/after of one model
+mhd-bench consensus corpus/ --cache-dir runs/v2-2026-12 --models a,b --documents ... [--gold va-excluded]
+mhd-bench delta corpus/ --before-dir runs/paper-2026-12 --after-dir runs/v2-2026-12 --pairs old:new,... --documents ...
 bash scripts/reproduce_paper_2026_12.sh corpus/   # stats and VEX numbers of the 2026-12-18 journal entry
 ```
 
