@@ -408,9 +408,20 @@ class TestRunMetadataApi:
             [short, short, short, '["DET","NOM"]', '["VRB","ADV"]'],
             split_on_mismatch=True,
         )
+        prompts: list[str] = []
+        create = adapter._client.chat.completions.create
+
+        def recording_create(**kwargs):
+            prompts.append(kwargs["messages"][-1]["content"])
+            return create(**kwargs)
+
+        adapter._client.chat.completions.create = recording_create
         with record_run(adapter):
             tags = adapter.predict(_make_document(4, "D1"))
         assert tags == ["DET", "NOM", "VRB", "ADV"]
+        # Each half carries its own words, renumbered from 1.
+        assert "wort0" in prompts[3] and "wort1" in prompts[3] and "wort2" not in prompts[3]
+        assert "wort2" in prompts[4] and "wort3" in prompts[4] and "wort0" not in prompts[4]
         run = json.loads(adapter.run_metadata_path.read_text(encoding="utf-8"))["runs"][0]
         assert run["counters"]["chunk_splits"] == 1
         assert run["counters"]["calls_total"] == 5
