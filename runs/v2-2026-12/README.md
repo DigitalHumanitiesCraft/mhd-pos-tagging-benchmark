@@ -56,8 +56,8 @@ All runs cover the same 8 documents (7,531 evaluable tokens):
   hash, the second belongs to the complete run. The cache reads the last line
   of a document.
 - **The local model is not comparable row by row:** chunk size 20, 34 spans
-  halved after a wrong tag count (381 chunks became 449 spans, and
-  `failed_chunks` counts the 34), no harness.
+  halved after a wrong tag count (381 chunks were tagged as 415 spans, and
+  `chunks_total` 449 counts those and the 34 in `failed_chunks`), no harness.
 - **The eight documents are not a designed sample** (see `docs/JOURNAL.md`,
   2026-03-19).
 

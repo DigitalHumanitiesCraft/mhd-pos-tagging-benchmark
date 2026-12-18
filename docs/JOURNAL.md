@@ -1190,10 +1190,11 @@ agree with each other about as much as `gemini-4-carbon-low` agrees with itself.
 `qwen2.5:14b` through Ollama 0.40.4 on a laptop GPU with 8 GB: 62.65 % (4,718 of
 7,531), Macro-F1 0.5654, 99.7 minutes, 520 calls. Not comparable with the rows
 above without these three notes: chunk size 20 instead of 200, because the
-model loses count on longer lists with its context of 4,096 tokens. The 381
-chunks became 449 spans, because 34 times a span still returned the wrong
-number of tags after three attempts and was halved by `--split-on-mismatch`
-(`failed_chunks` in the metadata counts those 34). Temperature 0 through the
+model loses count on longer lists with its context of 4,096 tokens. 34 times
+a span still returned the wrong number of tags after three attempts and was
+halved by `--split-on-mismatch`. The 381 chunks were so tagged as 415 spans.
+The metadata counts 449 spans sent (`chunks_total`: the 415 and the 34 that
+failed, which are also `failed_chunks`). Temperature 0 through the
 API, no harness.
 
 A first attempt without `--split-on-mismatch` aborted in the second document
