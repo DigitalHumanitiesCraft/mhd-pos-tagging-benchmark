@@ -746,7 +746,7 @@ under `runs/paper-2026-12/`, and the accuracy, significance and VEX numbers
 below are recomputed from them by code that is tested here. The other numbers
 name the script or file they come from. Four method gaps were closed (clustered significance
 tests, the VEX question, run metadata, CLI isolation), and two of them turned
-up findings that limit what the twelve runs show. 297 tests green, ruff clean.
+up findings that limit what the twelve runs show. 301 tests green, ruff clean.
 
 **Phase:** Evaluation. No new model run was made today.
 

@@ -44,16 +44,19 @@ _REDACTED = "***"
 # A value: quoted with either quote, or bare up to the next space or quote.
 _VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"']+)"""
 
+# Words that mark a name as holding a secret, shared by both name patterns.
+_SECRET_WORDS = r"(?:key|token|secret|password|passwd|credential)"
+
 _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (
-        re.compile(r"(?i)(authorization\s*[:=]\s*)(?:bearer\s+)?[^\s\"']+"),
+        re.compile(r"(?i)(authorization\s*[:=]\s*)(?:bearer\s+)?" + _VALUE),
         r"\1" + _REDACTED,
     ),
     (re.compile(r"(?i)\b(bearer\s+)[^\s\"']+"), r"\1" + _REDACTED),
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{4,}"), _REDACTED),
     (
         re.compile(
-            r"(?i)(\b[\w-]*(?:api[_-]?key|key|token|secret|password)\s*[=:]\s*)" + _VALUE
+            r"(?i)(\b[\w-]*" + _SECRET_WORDS + r"[\w-]*\s*[=:]\s*)" + _VALUE
         ),
         r"\1" + _REDACTED,
     ),
@@ -61,7 +64,7 @@ _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # recognisable and stays. Over-redacts harmless flags such as --max-tokens.
     (
         re.compile(
-            r"(?i)(--?[\w-]*(?:key|token|secret|password|passwd|credential)[\w-]*\s+)"
+            r"(?i)(--?[\w-]*" + _SECRET_WORDS + r"[\w-]*\s+)"
             r"(?!-)" + _VALUE
         ),
         r"\1" + _REDACTED,
@@ -76,12 +79,13 @@ class RunMetadataError(RuntimeError):
 def redact(text: str) -> str:
     """Replace values that look like keys or tokens with `***`.
 
-    Best effort. Covers `sk-...`, `key=...`, `x-api-key: ...`, `--api-key VALUE`
-    and other flags whose name contains key, token, secret, password or
-    credential, with the value bare or in quotes, `Bearer ...` and
-    `Authorization: ...`. The built-in preset templates pass through unchanged.
-    Not covered: a secret behind a flag with an unrelated name, a quoted value
-    with an escaped quote inside, and anything this list does not name.
+    Best effort. Covers `sk-...`, a name that contains key, token, secret,
+    password, passwd or credential followed by `=`, `:` or, for a flag, a
+    space, with the value bare or in quotes (`key=...`, `x-api-key: ...`,
+    `--api-key VALUE`), `Authorization: ...` in the same forms, and a bare
+    `Bearer ...`. The built-in preset templates pass through unchanged.
+    Not covered: a secret behind a name without one of these words, a quoted
+    value with an escaped quote inside, and anything this list does not name.
     """
     for pattern, replacement in _REDACT_PATTERNS:
         text = pattern.sub(replacement, text)

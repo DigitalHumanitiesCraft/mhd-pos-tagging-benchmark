@@ -292,6 +292,10 @@ class TestRedact:
         "mytool --api-key 'AIzaSyFAKE123' -m x",
         'mytool --api-key "AIzaSyFAKE123" -m x',
         "mytool --api-key='AIzaSyFAKE123'",
+        "mytool --credential=AIzaSyFAKE123",
+        "mytool --client-credential='AIzaSyFAKE123'",
+        "mytool --passwd=AIzaSyFAKE123",
+        """mytool -H 'Authorization: "AIzaSyFAKE123"'""",
         """mytool -H "x-api-key: 'AIzaSyFAKE123'" """,
     ])
     def test_flag_and_header_values_removed(self, command):
