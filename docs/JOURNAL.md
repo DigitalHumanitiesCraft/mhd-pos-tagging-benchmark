@@ -1248,3 +1248,65 @@ Writes `docs/analysis/v2-2026-12/`: `stats-c{200,2000}-{raw,va-excluded}.json`,
 - **The API adapter has no `command_hash`**, and the sign-flip test is
   unweighted. Both raised in the review of wave 1.
 - The eight documents are still not a designed sample.
+
+## 2026-12-18: What a dissent list finds
+
+Question from the blog post: does the list of tokens on which two model
+families differ find more errors than the list of tokens on which repeated
+runs of one model differ? Computed from the frozen full-text runs, no model
+call (`scripts/review_sets.py`, output in
+`docs/analysis/v2-2026-12/review-sets.json`).
+
+A list is scored against one reference run, the run somebody would correct
+with it. Hit rate is the share of the list on which the reference run is
+wrong. Catch rate is the share of all errors of the reference run that are on
+the list. An error is a tag that differs from the mapped gold tag, not a
+hand-checked one.
+
+Reference `gemini-4-carbon-low` run 1 (557 errors in 7,531 tokens, without the
+310 `VA*` tokens 341 in 7,221):
+
+| List | Runs | Tokens | Hit rate | Catch rate | No VA: tokens | Hit rate | Catch rate |
+|---|---|---|---|---|---|---|---|
+| against `gpt-6.3-astra` | 2 | 187 | 106 (56.68 %) | 19.03 % | 182 | 103 (56.59 %) | 30.21 % |
+| against its run 2 | 2 | 117 | 79 (67.52 %) | 14.18 % | 114 | 76 (66.67 %) | 22.29 % |
+| its runs 1 to 3 | 3 | 173 | 114 (65.90 %) | 20.47 % | 169 | 111 (65.68 %) | 32.55 % |
+
+Reference `claude-fable-5-2` run 1 (539 errors in 7,531 tokens, without `VA*`
+323 in 7,221):
+
+| List | Runs | Tokens | Hit rate | Catch rate | No VA: tokens | Hit rate | Catch rate |
+|---|---|---|---|---|---|---|---|
+| against `gemini-4-neon-medium` | 2 | 138 | 86 (62.32 %) | 15.96 % | 137 | 85 (62.04 %) | 26.32 % |
+| against its run 2 | 2 | 61 | 40 (65.57 %) | 7.42 % | 60 | 39 (65.00 %) | 12.07 % |
+| its runs 1 to 3 | 3 | 101 | 55 (54.46 %) | 10.20 % | 100 | 54 (54.00 %) | 16.72 % |
+
+Scored against the other member of the pair, the two-family lists give 114 of
+187 for `gpt-6.3-astra` (catch rate 20.18 % of 565 errors) and 81 of 138 for
+`gemini-4-neon-medium` (15.17 % of 534).
+
+Reading:
+
+- **Per token checked the lists are about equally good.** On all six lists the
+  reference run is wrong on 54 to 68 % of the tokens. A list of the same size
+  drawn at random would hit 7.2 to 7.4 %, the error rate of the run. The
+  two-family lists are not the better ones here (56.68 and 62.32 %).
+- **For one additional run, the second family finds more errors than a second
+  run of the same model:** 106 against 79 for `gemini-4-carbon-low`, 86 against
+  40 for `claude-fable-5-2`. The list is longer, because two families differ
+  more often than two runs of one model.
+- **A third run of the same model closes the gap for `gemini-4-carbon-low`**
+  (114 errors on 173 tokens) and not for `claude-fable-5-2` (55 on 101), whose
+  runs differ less.
+- **Most errors are on no list.** The best list catches 20.47 % of the errors
+  of its reference run, without the `VA*` tokens 32.55 %. The rest are errors
+  that all runs of the list share. The auxiliary tokens are almost never
+  disputed (5, 3 and 4 of the 310 on the three `gemini-4-carbon-low` lists, 1
+  on each `claude-fable-5-2` list).
+
+Limits: one pair of runs per family list and three runs per model, on eight
+documents. The differences between hit rates are not tested. Whether a
+disputed token is a philological error or a debatable gold tag needs a human
+reading, which these counts do not replace.
+
+404 tests green (7 new for `evaluation/review_sets.py`).

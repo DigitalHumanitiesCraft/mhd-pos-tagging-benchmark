@@ -1,0 +1,358 @@
+{
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ],
+  "runs": {
+    "carbon-1": "variance/rep-1/gemini-4-carbon-low",
+    "carbon-2": "variance/rep-2/gemini-4-carbon-low",
+    "carbon-3": "variance/rep-3/gemini-4-carbon-low",
+    "fable-1": "variance/rep-1/claude-fable-5-2",
+    "fable-2": "variance/rep-2/claude-fable-5-2",
+    "fable-3": "variance/rep-3/claude-fable-5-2",
+    "astra": "c2000/gpt-6.3-astra",
+    "neon": "c2000/gemini-4-neon-medium"
+  },
+  "gold": {
+    "raw": {
+      "tokens": 7531,
+      "sets": [
+        {
+          "name": "carbon-low run 1 vs gpt-6.3-astra",
+          "kind": "two families",
+          "runs": [
+            "carbon-1",
+            "astra"
+          ],
+          "flagged": 187,
+          "flagged_any_run_wrong": 187,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7531,
+              "flagged": 187,
+              "reference_errors": 557,
+              "flagged_errors": 106,
+              "errors_not_flagged": 451,
+              "hit_rate": 0.5668449197860963,
+              "catch_rate": 0.19030520646319568,
+              "error_rate": 0.07396096135971318
+            },
+            {
+              "run": "astra",
+              "tokens": 7531,
+              "flagged": 187,
+              "reference_errors": 565,
+              "flagged_errors": 114,
+              "errors_not_flagged": 451,
+              "hit_rate": 0.6096256684491979,
+              "catch_rate": 0.20176991150442478,
+              "error_rate": 0.075023237285885
+            }
+          ]
+        },
+        {
+          "name": "carbon-low run 1 vs run 2",
+          "kind": "one model, 2 runs",
+          "runs": [
+            "carbon-1",
+            "carbon-2"
+          ],
+          "flagged": 117,
+          "flagged_any_run_wrong": 117,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7531,
+              "flagged": 117,
+              "reference_errors": 557,
+              "flagged_errors": 79,
+              "errors_not_flagged": 478,
+              "hit_rate": 0.6752136752136753,
+              "catch_rate": 0.14183123877917414,
+              "error_rate": 0.07396096135971318
+            }
+          ]
+        },
+        {
+          "name": "carbon-low runs 1 to 3",
+          "kind": "one model, 3 runs",
+          "runs": [
+            "carbon-1",
+            "carbon-2",
+            "carbon-3"
+          ],
+          "flagged": 173,
+          "flagged_any_run_wrong": 173,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7531,
+              "flagged": 173,
+              "reference_errors": 557,
+              "flagged_errors": 114,
+              "errors_not_flagged": 443,
+              "hit_rate": 0.6589595375722543,
+              "catch_rate": 0.20466786355475763,
+              "error_rate": 0.07396096135971318
+            }
+          ]
+        },
+        {
+          "name": "neon-medium vs fable run 1",
+          "kind": "two families",
+          "runs": [
+            "neon",
+            "fable-1"
+          ],
+          "flagged": 138,
+          "flagged_any_run_wrong": 138,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7531,
+              "flagged": 138,
+              "reference_errors": 539,
+              "flagged_errors": 86,
+              "errors_not_flagged": 453,
+              "hit_rate": 0.6231884057971014,
+              "catch_rate": 0.15955473098330242,
+              "error_rate": 0.07157084052582659
+            },
+            {
+              "run": "neon",
+              "tokens": 7531,
+              "flagged": 138,
+              "reference_errors": 534,
+              "flagged_errors": 81,
+              "errors_not_flagged": 453,
+              "hit_rate": 0.5869565217391305,
+              "catch_rate": 0.15168539325842698,
+              "error_rate": 0.0709069180719692
+            }
+          ]
+        },
+        {
+          "name": "fable run 1 vs run 2",
+          "kind": "one model, 2 runs",
+          "runs": [
+            "fable-1",
+            "fable-2"
+          ],
+          "flagged": 61,
+          "flagged_any_run_wrong": 61,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7531,
+              "flagged": 61,
+              "reference_errors": 539,
+              "flagged_errors": 40,
+              "errors_not_flagged": 499,
+              "hit_rate": 0.6557377049180327,
+              "catch_rate": 0.07421150278293136,
+              "error_rate": 0.07157084052582659
+            }
+          ]
+        },
+        {
+          "name": "fable runs 1 to 3",
+          "kind": "one model, 3 runs",
+          "runs": [
+            "fable-1",
+            "fable-2",
+            "fable-3"
+          ],
+          "flagged": 101,
+          "flagged_any_run_wrong": 101,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7531,
+              "flagged": 101,
+              "reference_errors": 539,
+              "flagged_errors": 55,
+              "errors_not_flagged": 484,
+              "hit_rate": 0.5445544554455446,
+              "catch_rate": 0.10204081632653061,
+              "error_rate": 0.07157084052582659
+            }
+          ]
+        }
+      ]
+    },
+    "va-excluded": {
+      "tokens": 7221,
+      "sets": [
+        {
+          "name": "carbon-low run 1 vs gpt-6.3-astra",
+          "kind": "two families",
+          "runs": [
+            "carbon-1",
+            "astra"
+          ],
+          "flagged": 182,
+          "flagged_any_run_wrong": 182,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7221,
+              "flagged": 182,
+              "reference_errors": 341,
+              "flagged_errors": 103,
+              "errors_not_flagged": 238,
+              "hit_rate": 0.5659340659340659,
+              "catch_rate": 0.3020527859237537,
+              "error_rate": 0.04722337626367539
+            },
+            {
+              "run": "astra",
+              "tokens": 7221,
+              "flagged": 182,
+              "reference_errors": 348,
+              "flagged_errors": 110,
+              "errors_not_flagged": 238,
+              "hit_rate": 0.6043956043956044,
+              "catch_rate": 0.3160919540229885,
+              "error_rate": 0.04819277108433735
+            }
+          ]
+        },
+        {
+          "name": "carbon-low run 1 vs run 2",
+          "kind": "one model, 2 runs",
+          "runs": [
+            "carbon-1",
+            "carbon-2"
+          ],
+          "flagged": 114,
+          "flagged_any_run_wrong": 114,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7221,
+              "flagged": 114,
+              "reference_errors": 341,
+              "flagged_errors": 76,
+              "errors_not_flagged": 265,
+              "hit_rate": 0.6666666666666666,
+              "catch_rate": 0.22287390029325513,
+              "error_rate": 0.04722337626367539
+            }
+          ]
+        },
+        {
+          "name": "carbon-low runs 1 to 3",
+          "kind": "one model, 3 runs",
+          "runs": [
+            "carbon-1",
+            "carbon-2",
+            "carbon-3"
+          ],
+          "flagged": 169,
+          "flagged_any_run_wrong": 169,
+          "references": [
+            {
+              "run": "carbon-1",
+              "tokens": 7221,
+              "flagged": 169,
+              "reference_errors": 341,
+              "flagged_errors": 111,
+              "errors_not_flagged": 230,
+              "hit_rate": 0.6568047337278107,
+              "catch_rate": 0.3255131964809384,
+              "error_rate": 0.04722337626367539
+            }
+          ]
+        },
+        {
+          "name": "neon-medium vs fable run 1",
+          "kind": "two families",
+          "runs": [
+            "neon",
+            "fable-1"
+          ],
+          "flagged": 137,
+          "flagged_any_run_wrong": 137,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7221,
+              "flagged": 137,
+              "reference_errors": 323,
+              "flagged_errors": 85,
+              "errors_not_flagged": 238,
+              "hit_rate": 0.6204379562043796,
+              "catch_rate": 0.2631578947368421,
+              "error_rate": 0.044730646724830354
+            },
+            {
+              "run": "neon",
+              "tokens": 7221,
+              "flagged": 137,
+              "reference_errors": 318,
+              "flagged_errors": 80,
+              "errors_not_flagged": 238,
+              "hit_rate": 0.583941605839416,
+              "catch_rate": 0.25157232704402516,
+              "error_rate": 0.04403822185292896
+            }
+          ]
+        },
+        {
+          "name": "fable run 1 vs run 2",
+          "kind": "one model, 2 runs",
+          "runs": [
+            "fable-1",
+            "fable-2"
+          ],
+          "flagged": 60,
+          "flagged_any_run_wrong": 60,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7221,
+              "flagged": 60,
+              "reference_errors": 323,
+              "flagged_errors": 39,
+              "errors_not_flagged": 284,
+              "hit_rate": 0.65,
+              "catch_rate": 0.12074303405572756,
+              "error_rate": 0.044730646724830354
+            }
+          ]
+        },
+        {
+          "name": "fable runs 1 to 3",
+          "kind": "one model, 3 runs",
+          "runs": [
+            "fable-1",
+            "fable-2",
+            "fable-3"
+          ],
+          "flagged": 100,
+          "flagged_any_run_wrong": 100,
+          "references": [
+            {
+              "run": "fable-1",
+              "tokens": 7221,
+              "flagged": 100,
+              "reference_errors": 323,
+              "flagged_errors": 54,
+              "errors_not_flagged": 269,
+              "hit_rate": 0.54,
+              "catch_rate": 0.16718266253869968,
+              "error_rate": 0.044730646724830354
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

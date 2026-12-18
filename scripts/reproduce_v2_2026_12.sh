@@ -81,6 +81,9 @@ for PAIR in 1:2 1:3 2:3; do
     --output "$OUT/delta-repeats-${PAIR%:*}-${PAIR#*:}.json"
 done
 
+# What a dissent list finds: two families against repeated runs of one model.
+python scripts/review_sets.py "$CORPUS" "$V2" "$OUT/review-sets.json"
+
 # The local model, chunk size 20 with --split-on-mismatch.
 mhd-bench compare "$CORPUS" --cache-dir "$V2/c20" --models "qwen2.5:14b" \
   --documents "$DOCS" --output "$OUT/local-qwen.json"
