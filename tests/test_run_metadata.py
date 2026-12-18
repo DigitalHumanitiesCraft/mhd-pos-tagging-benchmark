@@ -289,6 +289,10 @@ class TestRedact:
         "mytool --token AIzaSyFAKE123",
         'mytool -H "x-api-key: AIzaSyFAKE123"',
         "mytool --client-secret AIzaSyFAKE123 run",
+        "mytool --api-key 'AIzaSyFAKE123' -m x",
+        'mytool --api-key "AIzaSyFAKE123" -m x',
+        "mytool --api-key='AIzaSyFAKE123'",
+        """mytool -H "x-api-key: 'AIzaSyFAKE123'" """,
     ])
     def test_flag_and_header_values_removed(self, command):
         out = redact(command)

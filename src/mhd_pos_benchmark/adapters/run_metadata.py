@@ -41,6 +41,9 @@ VERSION_TIMEOUT_SECONDS = 15
 _REDACTED = "***"
 
 # Order matters: the Authorization pattern consumes a Bearer token first.
+# A value: quoted with either quote, or bare up to the next space or quote.
+_VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"']+)"""
+
 _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(r"(?i)(authorization\s*[:=]\s*)(?:bearer\s+)?[^\s\"']+"),
@@ -50,7 +53,7 @@ _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{4,}"), _REDACTED),
     (
         re.compile(
-            r"(?i)(\b[\w-]*(?:api[_-]?key|key|token|secret|password)\s*[=:]\s*)[^\s\"']+"
+            r"(?i)(\b[\w-]*(?:api[_-]?key|key|token|secret|password)\s*[=:]\s*)" + _VALUE
         ),
         r"\1" + _REDACTED,
     ),
@@ -59,7 +62,7 @@ _REDACT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
             r"(?i)(--?[\w-]*(?:key|token|secret|password|passwd|credential)[\w-]*\s+)"
-            r"(?!-)[^\s\"']+"
+            r"(?!-)" + _VALUE
         ),
         r"\1" + _REDACTED,
     ),
@@ -74,9 +77,11 @@ def redact(text: str) -> str:
     """Replace values that look like keys or tokens with `***`.
 
     Best effort. Covers `sk-...`, `key=...`, `x-api-key: ...`, `--api-key VALUE`
-    and other flags whose name contains key, token, secret or password,
-    `Bearer ...` and `Authorization: ...`. The built-in preset templates pass
-    through unchanged. A secret behind a flag with an unrelated name stays.
+    and other flags whose name contains key, token, secret, password or
+    credential, with the value bare or in quotes, `Bearer ...` and
+    `Authorization: ...`. The built-in preset templates pass through unchanged.
+    Not covered: a secret behind a flag with an unrelated name, a quoted value
+    with an escaped quote inside, and anything this list does not name.
     """
     for pattern, replacement in _REDACT_PATTERNS:
         text = pattern.sub(replacement, text)
