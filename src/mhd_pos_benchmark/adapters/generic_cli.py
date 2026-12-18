@@ -39,10 +39,11 @@ from mhd_pos_benchmark.adapters.cli_presets import (
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact
 from mhd_pos_benchmark.adapters.prompt_template import (
     SYSTEM_PROMPT,
+    USER_PROMPT_TEMPLATE,
     build_chunked_prompts,
     parse_tag_response,
 )
-from mhd_pos_benchmark.data.corpus import Document
+from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 
 logger = logging.getLogger(__name__)
 
@@ -196,7 +197,18 @@ class GenericCliAdapter(ModelAdapter):
             )
         self._resolved_executable = resolved
 
-        config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT)
+        # What reaches the model: in embed mode the user prompt is wrapped
+        # together with the system prompt, otherwise it is sent as is.
+        user_prompt_template = (
+            _build_combined_prompt("", USER_PROMPT_TEMPLATE)
+            if self._preset.system_prompt == "embed"
+            else USER_PROMPT_TEMPLATE
+        )
+        config_hash = ResultCache.make_config_hash(
+            chunk_size, SYSTEM_PROMPT,
+            input_form_version=INPUT_FORM_VERSION,
+            user_prompt_template=user_prompt_template,
+        )
         # How the CLI is called is part of the experiment: isolation flags, the
         # empty working directory and the way the system prompt is delivered
         # change what the model sees, the response format changes how its

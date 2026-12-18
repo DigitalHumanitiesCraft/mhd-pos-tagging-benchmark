@@ -88,7 +88,7 @@ When a written form contains multiple words (e.g., "inalten" = "in" + "alten"):
 
 | Element | Description | Use for Benchmark |
 |---------|-------------|-------------------|
-| `<tok_dipl>` | Diplomatic transcription (as in manuscript) | Display only |
+| `<tok_dipl>` | Diplomatic transcription (as in manuscript), one per manuscript line the word touches | **The form sent to taggers.** All parts of a `<token>` are joined, see [Words broken across a line](#words-broken-across-a-line) |
 | `<tok_anno>` | Annotatable unit (modernized) | **Primary — POS tags live here** |
 | `<pos tag="..."/>` | Instance-level POS (fine-grained, e.g., DDART, ADJA, VVFIN) | **Use this** |
 | `<pos_gen tag="..."/>` | Generalized POS (coarser, e.g., DD, ADJ, VV) | Secondary reference |
@@ -98,6 +98,22 @@ When a written form contains multiple words (e.g., "inalten" = "in" + "alten"):
 | `<lemma_idmwb tag="..."/>` | MWB lemma ID | Cross-reference |
 | `<infl tag="..."/>` | Inflection (case, number, etc.) | Future use |
 | `<token_type tag="..."/>` | MS1/MS2 for morphological splits | Detect multi-mod tokens |
+
+## Words broken across a line
+
+A word that the manuscript breaks at a line end is one `<token>` with several `<tok_dipl>` (2 to 8 parts). Across all 406 files, 64,831 `<token>` elements have more than one. In the 8 pinned documents (`M033,M174,M040,M255,M226,M021,M114,M121S`) there are 271, with 278 seams between parts.
+
+**Joining.** `form_diplomatic` is the concatenation of the `utf` values of all `<tok_dipl>` of the `<token>`, in document order, without a separator. The raw parts stay available as `Token.dipl_parts`. For multi-mod tokens (several `<tok_anno>`) nothing changes: the modernized form of each sub-token is sent.
+
+**The line break mark `⸗` (U+2E17).** It is the manuscript's hyphen at a line end. The parser removes it when it is the last character of a non-final part, that is, exactly at the seam. Reasons:
+
+- It only says that the manuscript splits the word there. It is not part of the word.
+- Most split words do not carry one. Of 63,016 seams whose preceding part ends in a letter or in `⸗`, 48,691 (77 %) end in a letter and 14,325 in `⸗`. Keeping the mark would give the same word two forms depending on where the line happened to fall.
+- Inside the 8 pinned documents `⸗` occurs 17 times at a seam and never inside a single part.
+
+A `⸗` anywhere else stays as it is (inside a part, or at the end of the last part). Editorial brackets and combining characters are not touched, they were already part of unbroken forms. `<tok_anno utf>` also holds the joined word, but without editorial brackets and with `⸗`, so it is not used for the diplomatic form.
+
+**Effect.** Until 2026-12-18 only the first part was sent (`heili` for `heiligo`, `be⸗` for `be⸗[uan]gen`): 235 of 7,531 evaluable tokens in the pinned documents. That input is `INPUT_FORM_VERSION = "1"`, the joined word is version 2. The version is part of the cache config hash, so a run under version 2 never replays version 1 predictions. `scripts/truncated_forms.py` reports both counts. Over the whole corpus 57,771 of 2,122,630 evaluable tokens get another form.
 
 ## Metadata Fields (in `<header>`)
 

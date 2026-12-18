@@ -29,10 +29,11 @@ from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact_url
 from mhd_pos_benchmark.adapters.prompt_template import (
     SYSTEM_PROMPT,
+    USER_PROMPT_TEMPLATE,
     build_chunked_prompts,
     parse_tag_response,
 )
-from mhd_pos_benchmark.data.corpus import Document
+from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +117,12 @@ class GenericApiAdapter(ModelAdapter):
         self._chunk_size = chunk_size
         self._temperature = temperature
         self._max_retries = max_retries
-        config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT, temperature=temperature)
+        config_hash = ResultCache.make_config_hash(
+            chunk_size, SYSTEM_PROMPT,
+            input_form_version=INPUT_FORM_VERSION,
+            user_prompt_template=USER_PROMPT_TEMPLATE,
+            temperature=temperature,
+        )
         self._cache = ResultCache(self.name, cache_dir, config_hash=config_hash)
         self._provider = provider
         self._custom_base = api_base is not None

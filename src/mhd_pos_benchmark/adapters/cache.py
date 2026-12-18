@@ -42,6 +42,10 @@ class ResultCache:
     def _load(self) -> dict[str, list[str]]:
         cache: dict[str, list[str]] = {}
         self._loaded_hashes: set[str | None] = set()
+        # Raw lines of entries this cache does not load (another config or
+        # command, or unreadable). _flush writes them back untouched, so a run
+        # under a new config never deletes the predictions of an older one.
+        self._kept_lines: list[str] = []
         if self._cache_file.exists():
             for lineno, line in enumerate(
                 self._cache_file.read_text(encoding="utf-8").splitlines(), 1
@@ -55,6 +59,7 @@ class ResultCache:
                         "Skipping corrupt cache line %d in %s",
                         lineno, self._cache_file,
                     )
+                    self._kept_lines.append(line)
                     continue
                 # Skip entries from different config (chunk_size, prompt, etc.)
                 if (
@@ -62,9 +67,11 @@ class ResultCache:
                     and entry.get("config_hash")
                     and entry["config_hash"] != self._config_hash
                 ):
+                    self._kept_lines.append(line)
                     continue
                 if self._command_hash and entry.get("command_hash") != self._command_hash:
                     self.foreign_documents.append(entry["document_id"])
+                    self._kept_lines.append(line)
                     continue
                 cache[entry["document_id"]] = entry["predictions"]
                 self._loaded_hashes.add(entry.get("config_hash"))
@@ -119,14 +126,17 @@ class ResultCache:
     def _flush(self) -> None:
         """Rewrite the cache file from the in-memory dict (compaction).
 
-        Writes to a temporary file first, then renames atomically to avoid
-        data loss if the process crashes mid-write.
+        Lines this cache did not load (other config or command) are written
+        back first, unchanged. Writes to a temporary file first, then renames
+        atomically to avoid data loss if the process crashes mid-write.
         """
         tmp_fd, tmp_path = tempfile.mkstemp(
             dir=self._cache_dir, suffix=".tmp", prefix="predictions_",
         )
         try:
             with open(tmp_fd, "w", encoding="utf-8") as f:
+                for kept in self._kept_lines:
+                    f.write(kept + "\n")
                 for doc_id, preds in self._cache.items():
                     entry = {"document_id": doc_id, "predictions": preds}
                     if self._config_hash:
@@ -148,9 +158,26 @@ class ResultCache:
         return len(self._cache)
 
     @staticmethod
-    def make_config_hash(chunk_size: int, prompt_text: str, *, temperature: float | None = None) -> str:
-        """Create a hash from configuration that affects results."""
-        data = f"chunk_size={chunk_size}\nprompt={prompt_text}"
+    def make_config_hash(
+        chunk_size: int,
+        prompt_text: str,
+        *,
+        input_form_version: str,
+        user_prompt_template: str,
+        temperature: float | None = None,
+    ) -> str:
+        """Create a hash from configuration that affects results.
+
+        Everything the model receives is part of it: the system prompt, the
+        user prompt template, the form of each token (INPUT_FORM_VERSION) and
+        the chunking. Both added parameters are required so that no caller can
+        leave them out and replay predictions made on other input.
+        """
+        data = (
+            f"chunk_size={chunk_size}\nprompt={prompt_text}"
+            f"\ninput_form_version={input_form_version}"
+            f"\nuser_prompt_template={user_prompt_template}"
+        )
         if temperature is not None:
             data += f"\ntemperature={temperature}"
         return hashlib.sha256(data.encode()).hexdigest()[:12]

@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 301 tests
+pytest                          # 311 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -102,9 +102,15 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
 - **Results live in `runs/`, not `results/`.** `results/` is the gitignored
   working cache. A run that is cited anywhere gets frozen under `runs/` and is
   never overwritten there.
-- **The parser sends a truncated form for words broken across a line** (235 of
-  7,531 tokens in the pinned documents). Fixing it changes the model input, so
-  it needs new runs and must not be mixed with the December runs.
+- **Until 2026-12-18 the parser sent a truncated form for words broken across a
+  line** (235 of 7,531 evaluable tokens in the pinned documents: `heili` for
+  `heiligo`). Since then all `<tok_dipl>` parts are joined and the line break
+  mark `⸗` at a seam is dropped (`INPUT_FORM_VERSION = "2"`, see
+  [CORA-XML-FORMAT.md](docs/CORA-XML-FORMAT.md)). Do not mix the December runs
+  (`runs/paper-2026-12/`, version 1) with new runs. The cache config hash
+  includes the version and the user prompt template, so a new run never replays
+  December predictions and `compare` groups the two by hash. Whoever changes
+  `form_for_tagging` raises `INPUT_FORM_VERSION`.
 - **A raw p-value below 0.05 is not a result.** Use `compare --stats` and quote
   what survives Holm at token and sentence level.
 - **Chunk size is a confounder, not a knob.** Measured on M021: 0.8981 at chunk 200

@@ -7,6 +7,14 @@ from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
 
+# Version of what Token.form_for_tagging sends to a tagger. It goes into the
+# cache config hash, so a cache made under another version is never replayed.
+# Version 1 sent the first <tok_dipl> only (a word broken across a line went out
+# as "heili" for "heiligo"). Version 2 sends the word with all its <tok_dipl>
+# parts joined. Whoever changes form_for_tagging or the parser's form handling
+# must raise this.
+INPUT_FORM_VERSION = "2"
+
 
 @dataclass
 class Token:
@@ -29,6 +37,10 @@ class Token:
     # counted over all tokens of the document (see rem_parser.assign_segments).
     sentence: int = 0
     clause: int = 0
+    # Raw utf values of every <tok_dipl> of the <token>, in document order. More
+    # than one part means the word runs across a line break. form_diplomatic is
+    # the joined word (see rem_parser.join_dipl_parts).
+    dipl_parts: tuple[str, ...] = ()
 
     @property
     def form_for_tagging(self) -> str:

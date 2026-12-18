@@ -572,8 +572,10 @@ class TestGenericCliCli:
         from click.testing import CliRunner
 
         from mhd_pos_benchmark.adapters.cache import ResultCache
-        from mhd_pos_benchmark.adapters.generic_cli import SYSTEM_PROMPT
+        from mhd_pos_benchmark.adapters.generic_cli import SYSTEM_PROMPT, _build_combined_prompt
+        from mhd_pos_benchmark.adapters.prompt_template import USER_PROMPT_TEMPLATE
         from mhd_pos_benchmark.cli import cli
+        from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION
 
         monkeypatch.setattr(
             "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/fakecli"
@@ -583,7 +585,13 @@ class TestGenericCliCli:
         old.parent.mkdir(parents=True)
         old.write_text(
             json.dumps({"document_id": "T001", "predictions": ["NOM"],
-                        "config_hash": ResultCache.make_config_hash(200, SYSTEM_PROMPT)}) + "\n",
+                        "config_hash": ResultCache.make_config_hash(
+                            200, SYSTEM_PROMPT,
+                            input_form_version=INPUT_FORM_VERSION,
+                            # a custom --cli-cmd embeds the system prompt
+                            user_prompt_template=_build_combined_prompt(
+                                "", USER_PROMPT_TEMPLATE),
+                        )}) + "\n",
             encoding="utf-8",
         )
         fixtures = Path(__file__).parent / "fixtures"

@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE text SYSTEM "cora-xml.dtd">
+<!-- Synthetic document for words broken across a line (several tok_dipl per
+     token). Invented strings, not ReM text. U+2E17 is the line break mark.
+     t1 two parts, no mark          bur|gaer           -> burgaer
+     t2 two parts, mark on seam     ge2e17|sagt        -> gesagt
+     t3 three parts, mark on seam 2 un|der2e17|wegen   -> underwegen
+     t4 multimod, two tok_dipl      in2e17|der         -> annos in, der
+     t5 mark inside one part        a2e17b             -> a2e17b
+     t6 mark on the last part       ab|cd2e17          -> abcd2e17
+     t7 one part                    sin                -> sin -->
+<text id="P001">
+  <header>
+    <title>Parts Fixture</title>
+    <genre>P</genre>
+  </header>
+  <layoutinfo/>
+  <shifttags/>
+
+  <token id="t1" trans="burgaer" type="token">
+    <tok_dipl id="t1_d1" trans="bur" utf="bur"/>
+    <tok_dipl id="t1_d2" trans="gaer" utf="gaer"/>
+    <tok_anno id="t1_m1" ascii="burgaer" trans="burgaer" utf="burgaer"><pos tag="NA"/></tok_anno>
+  </token>
+  <token id="t2" trans="gesagt" type="token">
+    <tok_dipl id="t2_d1" trans="ge" utf="ge⸗"/>
+    <tok_dipl id="t2_d2" trans="sagt" utf="sagt"/>
+    <tok_anno id="t2_m1" ascii="gesagt" trans="gesagt" utf="ge⸗sagt"><pos tag="VVPP"/></tok_anno>
+  </token>
+  <token id="t3" trans="underwegen" type="token">
+    <tok_dipl id="t3_d1" trans="un" utf="un"/>
+    <tok_dipl id="t3_d2" trans="der" utf="der⸗"/>
+    <tok_dipl id="t3_d3" trans="wegen" utf="wegen"/>
+    <tok_anno id="t3_m1" ascii="underwegen" trans="underwegen" utf="underwegen"><pos tag="PTKA"/></tok_anno>
+  </token>
+  <token id="t4" trans="inder" type="token">
+    <tok_dipl id="t4_d1" trans="in" utf="in⸗"/>
+    <tok_dipl id="t4_d2" trans="der" utf="der"/>
+    <tok_anno id="t4_m1" ascii="in" trans="in" utf="in"><pos tag="APPR"/></tok_anno>
+    <tok_anno id="t4_m2" ascii="der" trans="der" utf="der"><pos tag="DDART"/></tok_anno>
+  </token>
+  <token id="t5" trans="ab" type="token">
+    <tok_dipl id="t5_d1" trans="ab" utf="a⸗b"/>
+    <tok_anno id="t5_m1" ascii="ab" trans="ab" utf="ab"><pos tag="NA"/></tok_anno>
+  </token>
+  <token id="t6" trans="abcd" type="token">
+    <tok_dipl id="t6_d1" trans="ab" utf="ab"/>
+    <tok_dipl id="t6_d2" trans="cd" utf="cd⸗"/>
+    <tok_anno id="t6_m1" ascii="abcd" trans="abcd" utf="abcd"><pos tag="NA"/></tok_anno>
+  </token>
+  <token id="t7" trans="sin" type="token">
+    <tok_dipl id="t7_d1" trans="sin" utf="sin"/>
+    <tok_anno id="t7_m1" ascii="sin" trans="sin" utf="sin"><pos tag="VAFIN"/></tok_anno>
+  </token>
+</text>

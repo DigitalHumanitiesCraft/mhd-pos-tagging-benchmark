@@ -126,6 +126,11 @@ def build_tagging_prompt(forms: list[str], context_window: int = 0) -> str:
     return f"Tag each word with exactly one POS tag.\n\n{numbered}"
 
 
+# The user prompt with placeholders for the forms. Goes into the cache config
+# hash, so a change to the wording or the numbering starts a new cache.
+USER_PROMPT_TEMPLATE = build_tagging_prompt(["{form}", "{form}"])
+
+
 def build_chunked_prompts(
     forms: list[str],
     chunk_size: int = 200,

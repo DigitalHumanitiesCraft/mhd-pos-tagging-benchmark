@@ -117,6 +117,26 @@ def _extract_metadata(root: etree._Element) -> dict[str, str]:
     return metadata
 
 
+# U+2E17 DOUBLE OBLIQUE HYPHEN: the manuscript's hyphen at a line end.
+LINE_BREAK_MARK = "\u2e17"
+
+
+def join_dipl_parts(parts: tuple[str, ...] | list[str]) -> str:
+    """Join the <tok_dipl> parts of one <token> into the word.
+
+    Parts are concatenated in document order without a separator. The line
+    break mark at the end of a non-final part (the seam) is dropped: it only
+    says that the manuscript splits the word there, it is not part of the word,
+    and most split words carry none. The same mark anywhere else stays, and so
+    do editorial brackets and combining characters.
+    """
+    pieces = [
+        part[:-1] if i < len(parts) - 1 and part.endswith(LINE_BREAK_MARK) else part
+        for i, part in enumerate(parts)
+    ]
+    return "".join(pieces)
+
+
 def _parse_token(token_el: etree._Element) -> list[Token]:
     """Parse a <token> element into one or more Tokens.
 
@@ -125,9 +145,9 @@ def _parse_token(token_el: etree._Element) -> list[Token]:
     tokens: list[Token] = []
     skipped = 0
 
-    # Get diplomatic form from tok_dipl (first one for display)
-    dipl_el = token_el.find("tok_dipl")
-    dipl_utf = dipl_el.get("utf", "") if dipl_el is not None else ""
+    # A word broken across a line has one <tok_dipl> per line: join them all.
+    dipl_parts = tuple(d.get("utf", "") for d in token_el.findall("tok_dipl"))
+    dipl_utf = join_dipl_parts(dipl_parts)
 
     # Detect multi-mod (clitic) tokens: >1 tok_anno under one <token>
     anno_elements = token_el.findall("tok_anno")
@@ -166,6 +186,7 @@ def _parse_token(token_el: etree._Element) -> list[Token]:
             is_multimod=is_multimod,
             pos_gen=pos_gen,
             punc=punc,
+            dipl_parts=dipl_parts,
         ))
 
     if skipped:
