@@ -169,7 +169,7 @@ class GenericCliAdapter(ModelAdapter):
         )
         # Empty directory the CLI is invoked from, so it finds no project files.
         # Created lazily on first call and reused for the whole run.
-        self._workdir: str | None = None
+        self._workdir: tempfile.TemporaryDirectory[str] | None = None
 
         # Resolve executable
         self._executable = self._preset.executable or shlex.split(self._preset.command)[0]
@@ -281,9 +281,15 @@ class GenericCliAdapter(ModelAdapter):
         if not self._isolate_cwd:
             return None
         if self._workdir is None:
-            self._workdir = tempfile.mkdtemp(prefix="mhd-bench-cli-")
-            logger.debug("Isolated working directory: %s", self._workdir)
-        return self._workdir
+            self._workdir = tempfile.TemporaryDirectory(prefix="mhd-bench-cli-")
+            logger.debug("Isolated working directory: %s", self._workdir.name)
+        return self._workdir.name
+
+    def close(self) -> None:
+        """Remove the isolated working directory, if one was created."""
+        if self._workdir is not None:
+            self._workdir.cleanup()
+            self._workdir = None
 
     def _call_cli(self, user_prompt: str, expected_count: int) -> list[str]:
         """Call the CLI tool with retries and response validation."""

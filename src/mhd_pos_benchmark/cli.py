@@ -387,21 +387,26 @@ def evaluate(
         provider=provider, api_base=api_base, preset=preset, chunk_size=chunk_size,
     )
 
-    console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")
-    with Progress(console=console) as progress:
-        task = progress.add_task("Evaluating", total=len(documents))
-        alignments = align_corpus(
-            documents, model,
-            continue_on_error=continue_on_error,
-            progress_callback=lambda: progress.advance(task),
-        )
-    result = compute_metrics(alignments, model.name)
+    try:
+        console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")
+        with Progress(console=console) as progress:
+            task = progress.add_task("Evaluating", total=len(documents))
+            alignments = align_corpus(
+                documents, model,
+                continue_on_error=continue_on_error,
+                progress_callback=lambda: progress.advance(task),
+            )
+        result = compute_metrics(alignments, model.name)
 
-    print_report(result, console)
+        print_report(result, console)
 
-    if output:
-        save_json(result, output)
-        console.print(f"\nResults saved to {output}")
+        if output:
+            save_json(result, output)
+            console.print(f"\nResults saved to {output}")
+    finally:
+        close = getattr(model, "close", None)
+        if close is not None:
+            close()
 
 
 @cli.command()
@@ -573,17 +578,22 @@ def compare(
                 provider=provider, api_base=api_base, preset=preset,
                 chunk_size=chunk_size,
             )
-            console.print(f"\nRunning: [bold]{model.name}[/bold]...")
-            with Progress(console=console) as progress:
-                task = progress.add_task(f"Evaluating {model.name}", total=len(documents))
-                alignments = align_corpus(
-                    documents, model,
-                    continue_on_error=continue_on_error,
-                    progress_callback=lambda: progress.advance(task),
-                )
-            result = compute_metrics(alignments, model.name)
-            results.append(result)
-            print_report(result, console)
+            try:
+                console.print(f"\nRunning: [bold]{model.name}[/bold]...")
+                with Progress(console=console) as progress:
+                    task = progress.add_task(f"Evaluating {model.name}", total=len(documents))
+                    alignments = align_corpus(
+                        documents, model,
+                        continue_on_error=continue_on_error,
+                        progress_callback=lambda: progress.advance(task),
+                    )
+                result = compute_metrics(alignments, model.name)
+                results.append(result)
+                print_report(result, console)
+            finally:
+                close = getattr(model, "close", None)
+                if close is not None:
+                    close()
 
     # Cached runs carry the settings they were produced under. Chunk size alone
     # shifted accuracy by 1.5 points in testing, so mixing configurations

@@ -338,6 +338,25 @@ class TestWorkingDirectoryIsolation:
 
         assert calls[0] is None
 
+    def test_close_removes_isolated_directory(self, monkeypatch, tmp_path):
+        calls = self._capture_cwd(monkeypatch)
+        adapter = _make_adapter(monkeypatch, tmp_path)
+        adapter.predict(_make_document(1))
+        workdir = Path(calls[0])
+
+        assert workdir.is_dir()
+        adapter.close()
+        assert not workdir.exists()
+
+    def test_close_is_idempotent(self, monkeypatch, tmp_path):
+        calls = self._capture_cwd(monkeypatch)
+        adapter = _make_adapter(monkeypatch, tmp_path)
+        adapter.predict(_make_document(1))
+
+        adapter.close()
+        adapter.close()
+        assert not Path(calls[0]).exists()
+
 
 class TestExecutableResolution:
     """The benchmark must never measure an editor launcher or a mangled prompt."""
