@@ -1205,6 +1205,201 @@ def vex_audit(
         console.print(f"Audit saved to {output}")
 
 
+def _cached_tag_pairs(documents: list, frame, cache_dir: Path, model: str, label: str) -> list:
+    """(gold, predicted) per frame token for one cached run, or a usage error."""
+    from mhd_pos_benchmark.adapters.cached import CachedAdapter
+    from mhd_pos_benchmark.evaluation.comparator import align_corpus
+    from mhd_pos_benchmark.evaluation.stats_report import tag_pairs
+
+    try:
+        adapter = CachedAdapter(model, cache_dir)
+        return tag_pairs(frame, align_corpus(documents, adapter))
+    except (FileNotFoundError, ValueError) as e:
+        raise click.UsageError(f"{label} '{model}' in {cache_dir}: {e}") from e
+
+
+@cli.command()
+@click.argument("corpus_dir", type=click.Path(path_type=Path), default=None, required=False)
+@click.option("--models", required=True, help="Exactly two cached model names, 'a,b'.")
+@click.option(
+    "--cache-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    required=True,
+    help="Directory holding <model>/predictions.jsonl.",
+)
+@click.option(
+    "--cache-dir-b",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    default=None,
+    help="Read the second model from this directory instead (default: --cache-dir).",
+)
+@click.option(
+    "--documents", "documents_arg", required=True,
+    help="Comma-separated document IDs, e.g. 'M033,M174'.",
+)
+@click.option(
+    "--gold",
+    "gold_mode",
+    type=click.Choice(["raw", "va-excluded"]),
+    default="raw",
+    show_default=True,
+    help="'va-excluded' drops the auxiliary tokens (HiTS VA*), as in 'compare --stats'.",
+)
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Save all numbers as JSON.",
+)
+def consensus(
+    corpus_dir: Path | None,
+    models: str,
+    cache_dir: Path,
+    cache_dir_b: Path | None,
+    documents_arg: str,
+    gold_mode: str,
+    output: Path | None,
+) -> None:
+    """How often two models agree, and how often they are right when they do.
+
+    Reads two cached runs (ideally from different model families) and counts
+    the tokens with the same tag, the accuracy inside that agreement, and the
+    disagreements. No model call.
+    """
+    from mhd_pos_benchmark.evaluation.consensus import consensus_report, format_consensus
+    from mhd_pos_benchmark.evaluation.stats_report import build_frame
+
+    names = [m.strip() for m in models.split(",") if m.strip()]
+    if len(names) != 2:
+        raise click.UsageError(f"--models needs exactly two names, got {len(names)}.")
+    dir_b = cache_dir_b or cache_dir
+    if names[0] == names[1] and dir_b == cache_dir:
+        raise click.UsageError("The two models are the same run: same name, same directory.")
+
+    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    documents = _parse_and_map(corpus_dir, None, documents_arg)
+    try:
+        frame = build_frame(documents, gold_mode)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    tags_a = _cached_tag_pairs(documents, frame, cache_dir, names[0], "Model")
+    tags_b = _cached_tag_pairs(documents, frame, dir_b, names[1], "Model")
+    try:
+        result = consensus_report(frame, tags_a, tags_b, names[0], names[1])
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    result["gold"] = gold_mode
+    result["document_ids"] = [d.id for d in documents]
+    result["cache_dirs"] = [str(cache_dir), str(dir_b)]
+
+    console.print(f"\nConsensus of {names[0]} and {names[1]}, gold={gold_mode}")
+    for line in format_consensus(result):
+        console.print(line, markup=False, highlight=False)
+    if output:
+        _write_json(output, result)
+        console.print(f"\nSaved to {output}")
+
+
+@cli.command()
+@click.argument("corpus_dir", type=click.Path(path_type=Path), default=None, required=False)
+@click.option(
+    "--before-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    required=True,
+    help="Directory holding the 'before' runs.",
+)
+@click.option(
+    "--after-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    required=True,
+    help="Directory holding the 'after' runs.",
+)
+@click.option(
+    "--pairs", required=True,
+    help="Comma-separated 'before:after' model names, e.g. 'a:a-c2000,b:b-c2000'.",
+)
+@click.option(
+    "--documents", "documents_arg", required=True,
+    help="Comma-separated document IDs, e.g. 'M033,M174'.",
+)
+@click.option(
+    "--gold",
+    "gold_mode",
+    type=click.Choice(["raw", "va-excluded"]),
+    default="raw",
+    show_default=True,
+    help="'va-excluded' drops the auxiliary tokens (HiTS VA*), as in 'compare --stats'.",
+)
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Save all numbers as JSON.",
+)
+def delta(
+    corpus_dir: Path | None,
+    before_dir: Path,
+    after_dir: Path,
+    pairs: str,
+    documents_arg: str,
+    gold_mode: str,
+    output: Path | None,
+) -> None:
+    """What changed for the same model between two conditions, e.g. a parser fix.
+
+    For every 'before:after' pair: accuracy before and after, tokens that
+    changed (won, lost, wrong to other wrong) and an exact McNemar p, for all
+    tokens and separately for the tokens whose form was truncated under input
+    form version 1. No model call. The p-values are not Holm-corrected.
+    """
+    from mhd_pos_benchmark.evaluation.delta import delta_report, format_delta, truncated_flags
+    from mhd_pos_benchmark.evaluation.stats_report import build_frame
+
+    pair_list: list[tuple[str, str]] = []
+    for item in pairs.split(","):
+        if not item.strip():
+            continue
+        parts = [p.strip() for p in item.split(":")]
+        if len(parts) != 2 or not all(parts):
+            raise click.UsageError(f"--pairs: expected 'before:after', got '{item}'")
+        pair_list.append((parts[0], parts[1]))
+    if not pair_list:
+        raise click.UsageError("--pairs was empty")
+
+    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    documents = _parse_and_map(corpus_dir, None, documents_arg)
+    try:
+        frame = build_frame(documents, gold_mode)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    flags = truncated_flags(documents, gold_mode)
+
+    loaded: dict[tuple[Path, str], list] = {}
+
+    def tags(directory: Path, model: str, label: str) -> list:
+        key = (directory, model)
+        if key not in loaded:
+            loaded[key] = _cached_tag_pairs(documents, frame, directory, model, label)
+        return loaded[key]
+
+    before_tags = [tags(before_dir, b, "Before run") for b, _ in pair_list]
+    after_tags = [tags(after_dir, a, "After run") for _, a in pair_list]
+    try:
+        result = delta_report(frame, flags, pair_list, before_tags, after_tags)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    result["gold"] = gold_mode
+    result["document_ids"] = [d.id for d in documents]
+    result["cache_dirs"] = {"before": str(before_dir), "after": str(after_dir)}
+
+    console.print(f"\nDelta, gold={gold_mode}")
+    for line in format_delta(result):
+        console.print(line, markup=False, highlight=False)
+    if output:
+        _write_json(output, result)
+        console.print(f"\nSaved to {output}")
+
+
 @cli.command()
 def doctor() -> None:
     """Check prerequisites, detect available tools, suggest next steps."""

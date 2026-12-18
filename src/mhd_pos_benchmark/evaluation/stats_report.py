@@ -103,6 +103,24 @@ def correctness(frame: TokenFrame, alignments: Sequence[AlignmentResult]) -> lis
     return [hit[key] for key in frame.token_keys]
 
 
+def tag_pairs(frame: TokenFrame, alignments: Sequence[AlignmentResult]) -> list[tuple[str, str]]:
+    """(gold, predicted) per token of one run, in the order of the frame.
+
+    Same coverage rule as `correctness`: a run that lacks a token of the frame
+    is an error, never a silent gap.
+    """
+    seen: dict[tuple[str, str], tuple[str, str]] = {}
+    for alignment in alignments:
+        for pair in alignment.pairs:
+            seen[(alignment.document_id, pair.token_id)] = (pair.gold, pair.predicted)
+    missing = [key for key in frame.token_keys if key not in seen]
+    if missing:
+        raise ValueError(
+            f"run lacks {len(missing)} of {len(frame)} tokens, first: {missing[0]}"
+        )
+    return [seen[key] for key in frame.token_keys]
+
+
 def _pair_row(
     a: str,
     b: str,
