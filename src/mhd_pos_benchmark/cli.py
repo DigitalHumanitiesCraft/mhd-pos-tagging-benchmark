@@ -117,8 +117,13 @@ def _make_adapter(
     chunk_size: int | None = None,
     cache_dir: Path | None = None,
     reasoning_effort: str | None = None,
+    split_on_mismatch: bool = False,
 ):
     """Instantiate an adapter by name."""
+    if split_on_mismatch and name != "api":
+        raise click.UsageError(
+            "--split-on-mismatch is only available with --adapter api."
+        )
     # Only pass chunk_size when set, so adapter defaults stay in one place
     chunk_kwargs = {} if chunk_size is None else {"chunk_size": chunk_size}
     if cache_dir is not None:
@@ -151,6 +156,7 @@ def _make_adapter(
             model=model,
             api_key=api_key,
             api_base=api_base,
+            split_on_mismatch=split_on_mismatch,
             **chunk_kwargs,
         )
     elif name == "cli":
@@ -400,6 +406,14 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     "e.g. medium. Not checked against a list, the CLI owns that. Part of the cache "
     "identity and recorded in run_metadata.json. Without it the CLI default applies.",
 )
+@click.option(
+    "--split-on-mismatch",
+    is_flag=True,
+    help="API adapter only: when a chunk still returns the wrong number of tags "
+    "after the retries, halve it and send each half again, down to single words. "
+    "For small local models. A different protocol: part of the cache identity and "
+    "recorded in run_metadata.json together with the number of splits.",
+)
 def evaluate(
     corpus_dir: Path | None,
     cache_dir: Path | None,
@@ -418,6 +432,7 @@ def evaluate(
     preset: str | None,
     repeats: int | None,
     reasoning_effort: str | None,
+    split_on_mismatch: bool,
 ) -> None:
     """Run evaluation pipeline on the corpus."""
     from rich.progress import Progress
@@ -447,6 +462,7 @@ def evaluate(
                 provider=provider, api_base=api_base, preset=preset,
                 chunk_size=chunk_size, cache_dir=run_cache_dir,
                 reasoning_effort=reasoning_effort,
+                split_on_mismatch=split_on_mismatch,
             )
         except ValueError as e:
             raise click.UsageError(str(e)) from e

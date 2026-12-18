@@ -31,7 +31,7 @@ RUN_FIELDS = {
 }
 COUNTER_FIELDS = {
     "chunks_total", "calls_total", "retries", "timeouts", "failed_chunks",
-    "tokens_tagged",
+    "tokens_tagged", "chunk_splits",
 }
 
 
@@ -140,7 +140,7 @@ class TestRunMetadataCli:
         assert run["documents_from_cache"] == []
         assert run["counters"] == {
             "chunks_total": 1, "calls_total": 1, "retries": 0, "timeouts": 0,
-            "failed_chunks": 0, "tokens_tagged": 3,
+            "failed_chunks": 0, "tokens_tagged": 3, "chunk_splits": 0,
         }
         assert run["status"] == "completed" and run["error"] is None
 
@@ -180,7 +180,7 @@ class TestRunMetadataCli:
         counters = _read(adapter)["runs"][0]["counters"]
         assert counters == {
             "chunks_total": 1, "calls_total": 3, "retries": 2, "timeouts": 1,
-            "failed_chunks": 0, "tokens_tagged": 3,
+            "failed_chunks": 0, "tokens_tagged": 3, "chunk_splits": 0,
         }
 
     def test_second_run_appends(self, monkeypatch, tmp_path):
@@ -394,11 +394,49 @@ class TestRunMetadataApi:
         assert run["command_template"] is None
         assert run["cli_version"] is None
         assert run["isolation"] is None
-        assert run["decoding"] == {"temperature": 0.0}
+        assert run["decoding"] == {"temperature": 0.0, "split_on_mismatch": False}
         assert run["counters"] == {
             "chunks_total": 1, "calls_total": 2, "retries": 1, "timeouts": 1,
-            "failed_chunks": 0, "tokens_tagged": 3,
+            "failed_chunks": 0, "tokens_tagged": 3, "chunk_splits": 0,
         }
+
+    def test_split_on_mismatch_halves_a_chunk_that_keeps_failing(self, monkeypatch, tmp_path):
+        """19 tags for 4 words three times, then each half answers correctly."""
+        short = '["NOM","NOM","NOM"]'
+        adapter = self._adapter(
+            monkeypatch, tmp_path,
+            [short, short, short, '["DET","NOM"]', '["VRB","ADV"]'],
+            split_on_mismatch=True,
+        )
+        with record_run(adapter):
+            tags = adapter.predict(_make_document(4, "D1"))
+        assert tags == ["DET", "NOM", "VRB", "ADV"]
+        run = json.loads(adapter.run_metadata_path.read_text(encoding="utf-8"))["runs"][0]
+        assert run["counters"]["chunk_splits"] == 1
+        assert run["counters"]["calls_total"] == 5
+        assert run["counters"]["tokens_tagged"] == 4
+        assert run["decoding"]["split_on_mismatch"] is True
+
+    def test_without_the_switch_a_failing_chunk_aborts(self, monkeypatch, tmp_path):
+        short = '["NOM","NOM","NOM"]'
+        adapter = self._adapter(
+            monkeypatch, tmp_path, [short, short, short, '["DET","NOM"]', '["VRB","ADV"]'],
+        )
+        with pytest.raises(RuntimeError, match="Expected 4 tags, got 3"):
+            adapter.predict(_make_document(4, "D1"))
+
+    def test_split_stops_at_a_single_word(self, monkeypatch, tmp_path):
+        """A single word that cannot be tagged is an error, never a padded tag."""
+        adapter = self._adapter(
+            monkeypatch, tmp_path, ['["NOM","NOM"]'] * 6, split_on_mismatch=True,
+        )
+        with pytest.raises(RuntimeError, match="Expected 1 tags, got 2"):
+            adapter.predict(_make_document(1, "D1"))
+
+    def test_split_switch_is_part_of_the_cache_identity(self, monkeypatch, tmp_path):
+        plain = self._adapter(monkeypatch, tmp_path, [])
+        split = self._adapter(monkeypatch, tmp_path, [], split_on_mismatch=True)
+        assert plain._cache.config_hash != split._cache.config_hash
 
     def test_custom_base_url_route_has_no_query_or_credentials(self, monkeypatch, tmp_path):
         adapter = self._adapter(

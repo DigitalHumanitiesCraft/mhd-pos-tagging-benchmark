@@ -111,6 +111,8 @@ class RunRecorder:
     timeouts: int = 0
     failed_chunks: int = 0
     tokens_tagged: int = 0
+    # Chunks halved after a failed count (API adapter, --split-on-mismatch).
+    chunk_splits: int = 0
 
     def document(self, doc_id: str, from_cache: bool = False) -> None:
         self.documents.append(doc_id)
@@ -125,6 +127,7 @@ class RunRecorder:
             "timeouts": self.timeouts,
             "failed_chunks": self.failed_chunks,
             "tokens_tagged": self.tokens_tagged,
+            "chunk_splits": self.chunk_splits,
         }
 
 

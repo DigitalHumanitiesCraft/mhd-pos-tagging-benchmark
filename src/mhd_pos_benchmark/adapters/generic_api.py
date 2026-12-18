@@ -31,6 +31,7 @@ from mhd_pos_benchmark.adapters.prompt_template import (
     SYSTEM_PROMPT,
     USER_PROMPT_TEMPLATE,
     build_chunked_prompts,
+    build_tagging_prompt,
     parse_tag_response,
 )
 from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
@@ -87,6 +88,7 @@ class GenericApiAdapter(ModelAdapter):
         cache_dir: Path | None = None,
         temperature: float = 0.0,
         max_retries: int = 3,
+        split_on_mismatch: bool = False,
     ) -> None:
         # Resolve provider config
         provider_config = PROVIDERS.get(provider, {})
@@ -117,10 +119,19 @@ class GenericApiAdapter(ModelAdapter):
         self._chunk_size = chunk_size
         self._temperature = temperature
         self._max_retries = max_retries
+        # A small local model can return 19 tags for 20 words, and at
+        # temperature 0 every retry gives the same answer. With this switch a
+        # chunk that still fails after the retries is halved and each half is
+        # sent again, down to single words. No tag is ever invented or padded.
+        # It is another protocol (some words are tagged with less context), so
+        # it goes into the config hash and into run_metadata.json.
+        self._split_on_mismatch = split_on_mismatch
         config_hash = ResultCache.make_config_hash(
             chunk_size, SYSTEM_PROMPT,
             input_form_version=INPUT_FORM_VERSION,
-            user_prompt_template=USER_PROMPT_TEMPLATE,
+            user_prompt_template=(
+                USER_PROMPT_TEMPLATE + ("\nsplit_on_mismatch" if split_on_mismatch else "")
+            ),
             temperature=temperature,
         )
         self._cache = ResultCache(self.name, cache_dir, config_hash=config_hash)
@@ -147,7 +158,10 @@ class GenericApiAdapter(ModelAdapter):
             "chunk_size": self._chunk_size,
             "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
             # _call_api sends the temperature and nothing else
-            "decoding": {"temperature": self._temperature},
+            "decoding": {
+                "temperature": self._temperature,
+                "split_on_mismatch": self._split_on_mismatch,
+            },
             "isolation": None,
         }
 
@@ -168,14 +182,12 @@ class GenericApiAdapter(ModelAdapter):
         chunks = build_chunked_prompts(forms, chunk_size=self._chunk_size)
 
         for chunk_idx, (start, end, prompt) in enumerate(chunks):
-            expected_count = end - start
             logger.info(
                 "Document %s: chunk %d/%d (tokens %d-%d)",
                 document.id, chunk_idx + 1, len(chunks), start, end,
             )
 
-            tags = self._call_api(prompt, expected_count)
-            all_tags.extend(tags)
+            all_tags.extend(self._tag_span(forms[start:end], prompt))
 
         if len(all_tags) != len(forms):
             raise ValueError(
@@ -184,6 +196,21 @@ class GenericApiAdapter(ModelAdapter):
 
         self._cache.put(document.id, all_tags)
         return all_tags
+
+    def _tag_span(self, forms: list[str], prompt: str | None = None) -> list[str]:
+        """Tag a run of words, halving it when the model cannot keep the count."""
+        if prompt is None:
+            prompt = build_tagging_prompt(forms)
+        try:
+            return self._call_api(prompt, len(forms))
+        except RuntimeError:
+            if not self._split_on_mismatch or len(forms) < 2:
+                raise
+        self.recorder.chunk_splits += 1
+        middle = len(forms) // 2
+        logger.warning("Splitting a chunk of %d words into %d and %d",
+                       len(forms), middle, len(forms) - middle)
+        return self._tag_span(forms[:middle]) + self._tag_span(forms[middle:])
 
     def _call_api(self, prompt: str, expected_count: int) -> list[str]:
         """Call the API with retries and response validation."""
