@@ -1,0 +1,3 @@
+# Frozen run data must stay byte-identical to the files the numbers were
+# computed from. Without this, core.autocrlf rewrites their line endings.
+runs/** -text

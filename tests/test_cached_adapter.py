@@ -138,6 +138,31 @@ class TestCompareModels:
         # The actual cache test is in the unit tests above
         assert result.exit_code != 0 or "model-a" in result.output or "No cached results" in result.output
 
+    def test_cache_dir_selects_where_models_are_read_from(self, tmp_path):
+        """--cache-dir points compare at frozen runs instead of results/."""
+        from click.testing import CliRunner
+
+        from mhd_pos_benchmark.cli import cli
+
+        gold = ["NOM", "VRB", "PRP", "DET", "NOM", "PRP", "DET"]
+        wrong = ["NOM"] * 7
+        _write_cache(tmp_path, "frozen-right", {"T001": gold})
+        _write_cache(tmp_path, "frozen-wrong", {"T001": wrong})
+
+        runner = CliRunner()
+        out = tmp_path / "cmp.json"
+        result = runner.invoke(cli, [
+            "compare", "tests/fixtures",
+            "--cache-dir", str(tmp_path),
+            "--models", "frozen-right,frozen-wrong",
+            "--output", str(out),
+        ])
+
+        assert result.exit_code == 0, result.output
+        saved = {a["name"]: a for a in json.loads(out.read_text(encoding="utf-8"))["adapters"]}
+        assert saved["frozen-right"]["accuracy"] == 1.0
+        assert saved["frozen-wrong"]["accuracy"] == pytest.approx(2 / 7)
+
     def test_compare_requires_adapters_or_models(self):
         from click.testing import CliRunner
 

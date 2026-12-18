@@ -424,6 +424,13 @@ def evaluate(
     help="Comma-separated model names to compare from cache (e.g. 'claude-opus-5,gemini-3.1-pro-preview').",
 )
 @click.option(
+    "--cache-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    default=None,
+    help="Directory holding <model>/predictions.jsonl for --models "
+         "(default: results/). Use runs/paper-2026-12 for the frozen runs.",
+)
+@click.option(
     "--subset",
     type=int,
     default=None,
@@ -498,6 +505,7 @@ def compare(
     corpus_dir: Path | None,
     adapters: str | None,
     models: str | None,
+    cache_dir: Path | None,
     subset: int | None,
     documents_arg: str | None,
     chunk_size: int | None,
@@ -553,7 +561,7 @@ def compare(
         config_by_model: dict[str, set[str | None]] = {}
         for mname in model_names:
             try:
-                cached_adapter = CachedAdapter(mname)
+                cached_adapter = CachedAdapter(mname, cache_dir)
             except FileNotFoundError as e:
                 raise click.UsageError(str(e)) from e
             config_by_model[mname] = cached_adapter.config_hashes
