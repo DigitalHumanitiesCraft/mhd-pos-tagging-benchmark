@@ -372,6 +372,7 @@ def evaluate(
     """Run evaluation pipeline on the corpus."""
     from rich.progress import Progress
 
+    from mhd_pos_benchmark.adapters.run_metadata import record_run
     from mhd_pos_benchmark.evaluation.comparator import align_corpus
     from mhd_pos_benchmark.evaluation.metrics import compute_metrics
     from mhd_pos_benchmark.evaluation.report import print_report, save_json
@@ -389,13 +390,14 @@ def evaluate(
 
     try:
         console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")
-        with Progress(console=console) as progress:
-            task = progress.add_task("Evaluating", total=len(documents))
-            alignments = align_corpus(
-                documents, model,
-                continue_on_error=continue_on_error,
-                progress_callback=lambda: progress.advance(task),
-            )
+        with record_run(model):
+            with Progress(console=console) as progress:
+                task = progress.add_task("Evaluating", total=len(documents))
+                alignments = align_corpus(
+                    documents, model,
+                    continue_on_error=continue_on_error,
+                    progress_callback=lambda: progress.advance(task),
+                )
         result = compute_metrics(alignments, model.name)
 
         print_report(result, console)

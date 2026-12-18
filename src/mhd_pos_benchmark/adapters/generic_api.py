@@ -16,14 +16,17 @@ to a named model version rather than to whatever a default pointed at.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import time
 from pathlib import Path
+from typing import Any
 
 from mhd_pos_benchmark.adapters.base import ModelAdapter
 from mhd_pos_benchmark.adapters.cache import ResultCache
+from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact_url
 from mhd_pos_benchmark.adapters.prompt_template import (
     SYSTEM_PROMPT,
     build_chunked_prompts,
@@ -115,17 +118,41 @@ class GenericApiAdapter(ModelAdapter):
         self._max_retries = max_retries
         config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT, temperature=temperature)
         self._cache = ResultCache(self.name, cache_dir, config_hash=config_hash)
+        self._provider = provider
+        self._custom_base = api_base is not None
+        self.recorder = RunRecorder()
 
     @property
     def name(self) -> str:
         return self._model
+
+    @property
+    def run_metadata_path(self) -> Path:
+        return self._cache.directory / FILE_NAME
+
+    def run_info(self) -> dict[str, Any]:
+        """Static fields for run_metadata.json. Never the prompt text or the key."""
+        return {
+            "adapter": "api",
+            "model": self._model,
+            "route": redact_url(self._base_url) if self._custom_base else self._provider,
+            "command_template": None,
+            "config_hash": self._cache.config_hash,
+            "chunk_size": self._chunk_size,
+            "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+            # _call_api sends the temperature and nothing else
+            "decoding": {"temperature": self._temperature},
+            "isolation": None,
+        }
 
     def predict(self, document: Document) -> list[str]:
         mappable = document.mappable_tokens
         cached = self._cache.get(document.id, expected_count=len(mappable))
         if cached is not None:
             logger.info("Cache hit for %s", document.id)
+            self.recorder.document(document.id, from_cache=True)
             return cached
+        self.recorder.document(document.id)
         forms = [t.form_for_tagging for t in mappable]
 
         if not forms:
@@ -155,7 +182,10 @@ class GenericApiAdapter(ModelAdapter):
     def _call_api(self, prompt: str, expected_count: int) -> list[str]:
         """Call the API with retries and response validation."""
         last_error: Exception | None = None
+        rec = self.recorder
+        rec.chunks_total += 1
         for attempt in range(1, self._max_retries + 1):
+            rec.calls_total += 1
             try:
                 response = self._client.chat.completions.create(
                     model=self._model,
@@ -170,6 +200,7 @@ class GenericApiAdapter(ModelAdapter):
                 if text is None:
                     raise ValueError("API response has no content (possibly filtered)")
                 tags = parse_tag_response(text, expected_count)
+                rec.tokens_tagged += len(tags)
                 return tags
 
             except (json.JSONDecodeError, ValueError) as e:
@@ -178,16 +209,21 @@ class GenericApiAdapter(ModelAdapter):
                     "Attempt %d/%d failed: %s", attempt, self._max_retries, e
                 )
                 if attempt < self._max_retries:
+                    rec.retries += 1
                     time.sleep(min(2 ** attempt, 60))
 
             except OSError as e:
                 last_error = e
+                if isinstance(e, TimeoutError):
+                    rec.timeouts += 1
                 logger.warning(
                     "API error attempt %d/%d: %s", attempt, self._max_retries, e
                 )
                 if attempt < self._max_retries:
+                    rec.retries += 1
                     time.sleep(min(2 ** attempt, 60))
 
+        rec.failed_chunks += 1
         raise RuntimeError(
             f"Failed after {self._max_retries} attempts: {last_error}"
         ) from last_error

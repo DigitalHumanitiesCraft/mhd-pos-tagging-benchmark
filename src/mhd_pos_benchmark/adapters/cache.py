@@ -60,6 +60,15 @@ class ResultCache:
         return cache
 
     @property
+    def directory(self) -> Path:
+        """Directory holding predictions.jsonl (and run_metadata.json)."""
+        return self._cache_dir
+
+    @property
+    def config_hash(self) -> str | None:
+        return self._config_hash
+
+    @property
     def loaded_config_hashes(self) -> set[str | None]:
         """Config hashes of the entries actually loaded.
 

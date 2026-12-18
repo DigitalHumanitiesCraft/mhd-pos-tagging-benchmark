@@ -17,6 +17,7 @@ cli_presets module docstring for the measurements behind this.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import shlex
@@ -25,6 +26,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 from mhd_pos_benchmark.adapters.base import ModelAdapter
 from mhd_pos_benchmark.adapters.cache import ResultCache
@@ -33,6 +35,7 @@ from mhd_pos_benchmark.adapters.cli_presets import (
     extract_response,
     get_preset,
 )
+from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact
 from mhd_pos_benchmark.adapters.prompt_template import (
     SYSTEM_PROMPT,
     build_chunked_prompts,
@@ -41,6 +44,8 @@ from mhd_pos_benchmark.adapters.prompt_template import (
 from mhd_pos_benchmark.data.corpus import Document
 
 logger = logging.getLogger(__name__)
+
+ISOLATION_PROBE = "docs/isolation-probe-2026-12-18.json"
 
 
 def _build_combined_prompt(system_prompt: str, user_prompt: str) -> str:
@@ -192,10 +197,36 @@ class GenericCliAdapter(ModelAdapter):
 
         config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT)
         self._cache = ResultCache(self._model_name, cache_dir, config_hash=config_hash)
+        self.recorder = RunRecorder()
 
     @property
     def name(self) -> str:
         return self._model_name
+
+    @property
+    def run_metadata_path(self) -> Path:
+        return self._cache.directory / FILE_NAME
+
+    def run_info(self) -> dict[str, Any]:
+        """Static fields for run_metadata.json. Never the prompt text or a key."""
+        return {
+            "adapter": "cli",
+            "model": self._model_name,
+            "route": self._preset.name,
+            "command_template": redact(self._preset.command),
+            "config_hash": self._cache.config_hash,
+            "chunk_size": self._chunk_size,
+            "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+            "decoding": {
+                "temperature": None,
+                "note": "not controllable through this CLI",
+            },
+            "isolation": {
+                "isolate_cwd": self._isolate_cwd,
+                "probe": ISOLATION_PROBE,
+            },
+            "version_executable": self._resolved_executable,
+        }
 
     def _build_command(self, user_prompt: str) -> tuple[list[str], str | None]:
         """Build the subprocess command and optional stdin input.
@@ -246,7 +277,9 @@ class GenericCliAdapter(ModelAdapter):
         cached = self._cache.get(document.id, expected_count=len(mappable))
         if cached is not None:
             logger.info("Cache hit for %s", document.id)
+            self.recorder.document(document.id, from_cache=True)
             return cached
+        self.recorder.document(document.id)
 
         forms = [t.form_for_tagging for t in mappable]
         if not forms:
@@ -296,8 +329,11 @@ class GenericCliAdapter(ModelAdapter):
         cmd, stdin_input = self._build_command(user_prompt)
         cwd = self._get_workdir()
         last_error: Exception | None = None
+        rec = self.recorder
+        rec.chunks_total += 1
 
         for attempt in range(1, self._max_retries + 1):
+            rec.calls_total += 1
             try:
                 result = subprocess.run(
                     cmd,
@@ -316,10 +352,12 @@ class GenericCliAdapter(ModelAdapter):
 
                 response_text = extract_response(result.stdout, self._preset)
                 tags = parse_tag_response(response_text, expected_count)
+                rec.tokens_tagged += len(tags)
                 return tags
 
             except subprocess.TimeoutExpired as e:
                 last_error = e
+                rec.timeouts += 1
                 logger.warning(
                     "Attempt %d/%d timed out after %ds",
                     attempt, self._max_retries, self._timeout,
@@ -332,8 +370,10 @@ class GenericCliAdapter(ModelAdapter):
                 )
 
             if attempt < self._max_retries:
+                rec.retries += 1
                 time.sleep(min(2 ** attempt, 60))
 
+        rec.failed_chunks += 1
         raise RuntimeError(
             f"Failed after {self._max_retries} attempts: {last_error}"
         ) from last_error
