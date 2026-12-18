@@ -1034,3 +1034,8 @@ def doctor() -> None:
             for line in suggestion.splitlines():
                 console.print(f"    {line}")
             console.print()
+
+
+if __name__ == "__main__":
+    # `python -m mhd_pos_benchmark.cli ...` used to exit 0 without doing anything.
+    cli()
