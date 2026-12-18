@@ -18,6 +18,7 @@ cli_presets module docstring for the measurements behind this.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 import shlex
@@ -196,11 +197,24 @@ class GenericCliAdapter(ModelAdapter):
         self._resolved_executable = resolved
 
         config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT)
-        # The command is part of the experiment: isolation flags, and through
-        # them the user config a CLI loads, change what the model sees. A cache
-        # made with another command must not be replayed as this run's result.
-        command = " ".join([self._preset.command, *self._preset.extra_flags])
-        command_hash = hashlib.sha256(command.encode("utf-8")).hexdigest()[:12]
+        # How the CLI is called is part of the experiment: isolation flags, the
+        # empty working directory and the way the system prompt is delivered
+        # change what the model sees, the response format changes how its
+        # answer is read. A cache made with another setup must not be replayed
+        # as this run's result.
+        setup = {
+            "command": self._preset.command,
+            "extra_flags": list(self._preset.extra_flags),
+            "isolate_cwd": self._isolate_cwd,
+            "system_prompt": self._preset.system_prompt,
+            "system_prompt_flag": self._preset.system_prompt_flag,
+            "prompt_delivery": self._preset.prompt_delivery,
+            "response_format": self._preset.response_format,
+            "response_key": self._preset.response_key,
+        }
+        command_hash = hashlib.sha256(
+            json.dumps(setup, sort_keys=True).encode("utf-8")
+        ).hexdigest()[:12]
         self._cache = ResultCache(
             self._model_name, cache_dir, config_hash=config_hash, command_hash=command_hash,
         )
@@ -209,9 +223,10 @@ class GenericCliAdapter(ModelAdapter):
             raise ValueError(
                 f"{self._cache.directory} already holds predictions for {n} document(s) "
                 f"of this configuration that were made with a different or unrecorded "
-                f"command (first: {self._cache.foreign_documents[0]}). Replaying or "
-                f"overwriting them would mix two experiments. Use a fresh --cache-dir "
-                f"for this run."
+                f"command or call setup (first: {self._cache.foreign_documents[0]}). "
+                f"Replaying or overwriting them would mix two experiments. Run the new "
+                f"experiment with 'mhd-bench evaluate --cache-dir <new directory>' and "
+                f"compare the stored runs with 'compare --cache-dir ... --models ...'."
             )
         self.recorder = RunRecorder()
 
