@@ -746,7 +746,7 @@ def compare(
         if stats_result is not None:
             comparison["stats"] = stats_result
         output.parent.mkdir(parents=True, exist_ok=True)
-        with open(output, "w", encoding="utf-8") as f:
+        with open(output, "w", encoding="utf-8", newline="\n") as f:
             json.dump(comparison, f, indent=2, ensure_ascii=False)
         console.print(f"\nComparison saved to {output}")
 
@@ -844,6 +844,130 @@ def _run_stats(
         "sampling of tokens and sentences, not run-to-run variance.[/dim]"
     )
     return result
+
+
+@cli.command("vex-audit")
+@click.argument("corpus_dir", type=click.Path(path_type=Path), default=None, required=False)
+@click.option("--models", required=True, help="Comma-separated cached model names.")
+@click.option(
+    "--cache-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    default=None,
+    help="Directory holding <model>/predictions.jsonl (default: results/).",
+)
+@click.option("--subset", type=int, default=None, help="Evaluate on N sampled documents.")
+@click.option(
+    "--documents", "documents_arg", default=None,
+    help="Comma-separated document IDs (reproducible alternative to --subset).",
+)
+@click.option(
+    "--manual-labels",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="CSV with document_id, token_id, label (VEX, VRB or open) for every VA* token. "
+    "Adds a 'manual' reading next to the heuristic ones.",
+)
+@click.option(
+    "--sheet",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Write a blind annotation sheet (one row per VA* token with its sentence). "
+    "Contains ReM text under CC BY-SA 4.0: do not commit it to this repository.",
+)
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Save the audit as JSON (token IDs and classes, no text).",
+)
+def vex_audit(
+    corpus_dir: Path | None,
+    models: str,
+    cache_dir: Path | None,
+    subset: int | None,
+    documents_arg: str | None,
+    manual_labels: Path | None,
+    sheet: Path | None,
+    output: Path | None,
+) -> None:
+    """Split the VEX errors into guideline conflict and tagging error.
+
+    ReM tags every form of haben, sîn and wërden as auxiliary (VA*), and the
+    mapping turns that into VEX. The MHDBDB guideline, which the models are
+    given, wants VEX only with a past participle. This command approximates
+    that distinction from ReM's participle tags and sentence boundaries and
+    reports accuracy under four readings. It is a heuristic, not gold.
+    """
+    import json
+
+    from mhd_pos_benchmark.adapters.cached import CachedAdapter
+    from mhd_pos_benchmark.evaluation.comparator import align_corpus
+    from mhd_pos_benchmark.evaluation.vex_audit import (
+        audit,
+        read_manual_labels,
+        write_annotation_sheet,
+    )
+
+    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    documents = _parse_and_map(corpus_dir, subset, documents_arg)
+
+    alignments_by_run = {}
+    for mname in [m.strip() for m in models.split(",") if m.strip()]:
+        try:
+            adapter = CachedAdapter(mname, cache_dir)
+        except FileNotFoundError as e:
+            raise click.UsageError(str(e)) from e
+        alignments_by_run[mname] = align_corpus(documents, adapter)
+
+    try:
+        manual = read_manual_labels(manual_labels) if manual_labels else None
+        result = audit(documents, alignments_by_run, manual)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    result["document_ids"] = [d.id for d in documents]
+
+    n = result["va_tokens"]
+    console.print(f"\n[bold]VA* tokens (gold VEX by mapping): {n}[/bold]")
+    for rule, counts in result["classes"].items():
+        parts = ", ".join(f"{label} {count}" for label, count in counts.items())
+        console.print(f"  {rule}: {parts} (of {n})")
+    console.print(
+        f"  rule-a and rule-b disagree on {result['rules_disagree']} of {n} tokens"
+    )
+
+    split = Table(title="\nVA* tokens the run tagged VRB, split by rule-a class")
+    for col in ("Run", "VA* tagged VRB", "on lexical (guideline conflict)",
+                "on auxiliary (error)", "on open"):
+        split.add_column(col, justify="left" if col == "Run" else "right")
+    for r in result["runs"]:
+        v = r["vex_to_vrb"]
+        split.add_row(r["name"], f"{v['total']}/{n}", str(v["on_lexical"]),
+                      str(v["on_auxiliary"]), str(v["on_open"]))
+    console.print(split)
+
+    acc = Table(title="\nAccuracy % under each reading (tokens counted in brackets)")
+    acc.add_column("Run")
+    for variant in result["variants"]:
+        first = result["runs"][0]["variants"][variant]
+        acc.add_column(f"{variant} ({first['tokens']})", justify="right")
+    for r in result["runs"]:
+        acc.add_row(r["name"], *[
+            f"{100 * r['variants'][v]['accuracy']:.2f}" for v in result["variants"]
+        ])
+    console.print(acc)
+    console.print(
+        "[dim]rule-a, rule-b and upper-bound rest on a heuristic or on the model's own "
+        "output. Do not rank or test on them; va-excluded is the assumption-free number.[/dim]"
+    )
+
+    if sheet:
+        rows = write_annotation_sheet(documents, sheet)
+        console.print(f"\nAnnotation sheet with {rows} rows written to {sheet}")
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with open(output, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(result, f, indent=2, ensure_ascii=False)
+        console.print(f"Audit saved to {output}")
 
 
 @cli.command()
