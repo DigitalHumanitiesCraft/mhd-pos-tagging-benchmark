@@ -561,6 +561,31 @@ class TestReasoningEffort:
                 preset="antigravity", model="m", cache_dir=tmp_path, reasoning_effort="high",
             )
 
+    def test_claude_preset_pins_the_level_with_effort(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/claude"
+        )
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        free = GenericCliAdapter(preset="claude", model="m-1", cache_dir=tmp_path / "a")
+        high = GenericCliAdapter(
+            preset="claude", model="m-1", cache_dir=tmp_path / "b", reasoning_effort="high",
+        )
+        isolation = [
+            "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
+            "--setting-sources", "",
+        ]
+        head = ["-p", "--output-format", "json", "--model", "m-1"]
+        assert free._build_command("Tag.")[0][1:12] == head + isolation
+        assert high._build_command("Tag.")[0][1:14] == head + ["--effort", "high"] + isolation
+        # Without a level the hashed command is the one the earlier caches carry.
+        assert free._setup["command"] == (
+            'claude -p --output-format json --model {model} '
+            '--tools "" --strict-mcp-config --disable-slash-commands '
+            '--setting-sources ""'
+        )
+        assert free._cache._command_hash != high._cache._command_hash
+
     def test_custom_command_refuses_a_level(self, monkeypatch, tmp_path):
         with pytest.raises(ValueError, match="needs --preset"):
             _make_adapter(monkeypatch, tmp_path, reasoning_effort="high")

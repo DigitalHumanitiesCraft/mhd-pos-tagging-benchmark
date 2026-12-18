@@ -99,13 +99,17 @@ BUILTIN_PRESETS: dict[str, CliPreset] = {
     # with it, 26x reduction, zero user-rule contamination).
     # --tools "" and --strict-mcp-config only take effect together: either flag
     # alone leaves the harness prompt at ~25k tokens (see module docstring).
+    # --effort pins the reasoning level (low, medium, high, xhigh, max, read from
+    # `claude --help`, Claude Code 2.1.352, 2026-12-18). Without it the model's
+    # default applies: --setting-sources "" keeps the user's own setting out.
     "claude": CliPreset(
         name="claude",
         command=(
-            'claude -p --output-format json --model {model} '
+            'claude -p --output-format json --model {model} {reasoning} '
             '--tools "" --strict-mcp-config --disable-slash-commands '
             '--setting-sources ""'
         ),
+        reasoning_flags=["--effort", "{effort}"],
         system_prompt="flag",
         system_prompt_flag="--system-prompt",
         prompt_delivery="stdin",
