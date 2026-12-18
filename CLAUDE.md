@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 311 tests
+pytest                          # 356 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -47,6 +47,16 @@ mhd-bench evaluate corpus/ --adapter api --provider gemini --model gemini-3.1-pr
 # Reproducible run: name the documents instead of sampling them
 mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5 \
   --documents M033,M174,M040
+
+# Pin the codex reasoning level (else the model default applies)
+mhd-bench evaluate corpus/ --adapter cli --preset codex --model gpt-6.3-astra \
+  --reasoning-effort medium --documents M033,M174,M040
+
+# Run-to-run variance: 3 complete runs in <cache-dir>/rep-1..rep-3/<model>/, then a summary
+mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-fable-5-2 \
+  --documents M033,M174,M040 --repeats 3 --cache-dir results/v2-2026-12/variance
+mhd-bench repeats corpus/ --cache-dir results/v2-2026-12/variance --model claude-fable-5-2 \
+  --documents M033,M174,M040          # same summary from stored repetitions, no model call
 
 # Compare (baselines or cached results)
 mhd-bench compare corpus/ --adapters passthrough,majority --subset 3
@@ -96,6 +106,10 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   and `copilot` were not probed. Re-probe with
   `scripts/probe_isolation.py` after any CLI update, and say so next to any
   number that came through those two routes.
+- **Always pin the `codex` reasoning level with `--reasoning-effort`.** Without
+  it the model's own default applies (`evaluate` warns). The December GPT runs
+  used `medium` unnoticed, taken from the user config. The level is part of the
+  cache identity and stored in `run_metadata.json` under `decoding`.
 - **Every new experiment gets its own `evaluate --cache-dir`.** A CLI run
   refuses a cache made with another command or call setup, because replaying it would pass
   old predictions off as the new run.

@@ -486,6 +486,144 @@ class TestPresetCommands:
             GenericCliAdapter(preset="nope", cache_dir=tmp_path)
 
 
+CODEX_ARGV_TODAY = [
+    "exec", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config",
+    "--ignore-rules", "-m", "gpt-test", "-",
+]
+
+
+def _codex(monkeypatch, tmp_path, **kwargs):
+    monkeypatch.setattr(
+        "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/codex"
+    )
+    from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+    return GenericCliAdapter(preset="codex", model="gpt-test", cache_dir=tmp_path, **kwargs)
+
+
+class TestReasoningEffort:
+    def test_command_without_a_level_is_what_it_was_before(self, monkeypatch, tmp_path):
+        cmd, stdin = _codex(monkeypatch, tmp_path)._build_command("Tag.")
+        assert cmd[1:] == CODEX_ARGV_TODAY
+        assert stdin is not None
+
+    def test_level_goes_before_the_stdin_marker(self, monkeypatch, tmp_path):
+        cmd, _ = _codex(monkeypatch, tmp_path, reasoning_effort="medium")._build_command("Tag.")
+        assert cmd[1:] == [
+            "exec", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config",
+            "--ignore-rules", "-m", "gpt-test", "-c", "model_reasoning_effort=medium", "-",
+        ]
+        assert cmd[-1] == "-"
+
+    def test_level_is_part_of_the_setup_hash(self, monkeypatch, tmp_path):
+        none = _codex(monkeypatch, tmp_path / "a")
+        medium = _codex(monkeypatch, tmp_path / "b", reasoning_effort="medium")
+        high = _codex(monkeypatch, tmp_path / "c", reasoning_effort="high")
+        hashes = {none._cache._command_hash, medium._cache._command_hash,
+                  high._cache._command_hash}
+        assert len(hashes) == 3
+        # No level: the hashed setup is the one from before the {reasoning} token
+        assert "reasoning_effort" not in none._setup
+        assert none._setup["command"] == (
+            "codex exec --ephemeral --skip-git-repo-check "
+            "--ignore-user-config --ignore-rules -m {model} -"
+        )
+
+    def test_cache_made_with_another_level_is_refused(self, monkeypatch, tmp_path):
+        first = _codex(monkeypatch, tmp_path, reasoning_effort="medium")
+        first._cache.put("T001", ["NOM"])
+        assert _codex(monkeypatch, tmp_path, reasoning_effort="medium")._cache.get("T001")
+        for other in ("high", None):
+            with pytest.raises(ValueError, match="different or unrecorded"):
+                _codex(monkeypatch, tmp_path, reasoning_effort=other)
+
+    @pytest.mark.parametrize(
+        "bad", ["", "medium high", "low;ls", "High", "-c x", "a=b", "low\nhigh", "mëdium"],
+    )
+    def test_level_outside_the_character_set_is_refused(self, monkeypatch, tmp_path, bad):
+        with pytest.raises(ValueError, match="Invalid --reasoning-effort"):
+            _codex(monkeypatch, tmp_path, reasoning_effort=bad)
+
+    @pytest.mark.parametrize("good", ["low", "xhigh", "ultra", "persistent", "x_1-2"])
+    def test_any_level_of_the_character_set_passes(self, monkeypatch, tmp_path, good):
+        adapter = _codex(monkeypatch, tmp_path, reasoning_effort=good)
+        cmd, _ = adapter._build_command("Tag.")
+        assert f"model_reasoning_effort={good}" in cmd
+
+    def test_preset_without_reasoning_flags_refuses_a_level(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/x"
+        )
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        with pytest.raises(ValueError, match="gemini-4-neon-medium"):
+            GenericCliAdapter(
+                preset="antigravity", model="m", cache_dir=tmp_path, reasoning_effort="high",
+            )
+
+    def test_custom_command_refuses_a_level(self, monkeypatch, tmp_path):
+        with pytest.raises(ValueError, match="needs --preset"):
+            _make_adapter(monkeypatch, tmp_path, reasoning_effort="high")
+
+    def test_run_metadata_records_the_level(self, monkeypatch, tmp_path):
+        pinned = _codex(monkeypatch, tmp_path / "a", reasoning_effort="medium").run_info()
+        free = _codex(monkeypatch, tmp_path / "b").run_info()
+        assert pinned["decoding"]["reasoning_effort"] == "medium"
+        assert pinned["decoding"]["reasoning_effort_source"] == "flag"
+        assert free["decoding"]["reasoning_effort"] is None
+        assert free["decoding"]["reasoning_effort_source"] == "cli default"
+
+    def test_evaluate_warns_for_codex_without_a_level(self, monkeypatch, tmp_path):
+        from click.testing import CliRunner
+
+        from mhd_pos_benchmark.cli import cli
+
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/codex"
+        )
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.subprocess.run",
+            lambda *a, **kw: subprocess.CompletedProcess(
+                args=[], returncode=0, stdout=json.dumps(["NOM"] * 7), stderr="",
+            ),
+        )
+        fixtures = Path(__file__).parent / "fixtures"
+        base = ["evaluate", str(fixtures), "--adapter", "cli", "--preset", "codex",
+                "--model", "gpt-test"]
+        free = CliRunner().invoke(cli, [*base, "--cache-dir", str(tmp_path / "a")])
+        assert free.exit_code == 0, free.output
+        assert "is not pinned" in " ".join(free.output.split())
+        pinned = CliRunner().invoke(cli, [
+            *base, "--cache-dir", str(tmp_path / "b"), "--reasoning-effort", "medium",
+        ])
+        assert pinned.exit_code == 0, pinned.output
+        assert "is not pinned" not in " ".join(pinned.output.split())
+        meta = json.loads(
+            (tmp_path / "b" / "gpt-test" / "run_metadata.json").read_text(encoding="utf-8")
+        )
+        assert meta["runs"][0]["decoding"]["reasoning_effort"] == "medium"
+
+    @pytest.mark.parametrize("extra", [
+        ["--adapter", "passthrough"],
+        ["--adapter", "cli", "--cli-cmd", "fakecli -p"],
+        ["--adapter", "cli", "--preset", "antigravity"],
+    ])
+    def test_cli_refuses_a_level_without_a_flag_to_carry_it(self, monkeypatch, extra):
+        from click.testing import CliRunner
+
+        from mhd_pos_benchmark.cli import cli
+
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/x"
+        )
+        fixtures = Path(__file__).parent / "fixtures"
+        result = CliRunner().invoke(cli, [
+            "evaluate", str(fixtures), *extra, "--reasoning-effort", "high",
+        ])
+        assert result.exit_code == 2, result.output
+        assert "reasoning" in result.output.lower()
+
+
 class TestGenericCliCli:
     """Test CLI integration for --adapter cli."""
 

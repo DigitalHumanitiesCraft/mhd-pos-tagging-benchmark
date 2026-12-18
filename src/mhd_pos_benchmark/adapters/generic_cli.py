@@ -49,6 +49,35 @@ logger = logging.getLogger(__name__)
 
 ISOLATION_PROBE = "docs/isolation-probe-2026-12-18.json"
 
+REASONING_TOKEN = "{reasoning}"
+# Only these characters reach the argument list. The CLI owns the list of
+# valid levels and changes it, so the value is not checked against one.
+_EFFORT_PATTERN = re.compile(r"[a-z0-9_-]+")
+
+
+def _check_reasoning_effort(preset: CliPreset, effort: str | None) -> str | None:
+    """Validate a reasoning level for this preset, or raise ValueError."""
+    if effort is None:
+        return None
+    if not _EFFORT_PATTERN.fullmatch(effort):
+        raise ValueError(
+            f"Invalid --reasoning-effort {effort!r}: only lowercase letters, "
+            f"digits, '_' and '-' are allowed."
+        )
+    if preset.name == "custom":
+        raise ValueError(
+            "--reasoning-effort needs --preset: a custom --cli-cmd has no known "
+            "flag for it. Put the flag into the command and name the run yourself."
+        )
+    if not preset.reasoning_flags or REASONING_TOKEN not in shlex.split(preset.command):
+        raise ValueError(
+            f"Preset '{preset.name}' has no reasoning flag, so --reasoning-effort "
+            f"does nothing here. For antigravity the level is part of the model ID "
+            f"(--model gemini-4-neon-medium). Only presets with reasoning_flags "
+            f"(codex) take the flag."
+        )
+    return effort
+
 
 def _build_combined_prompt(system_prompt: str, user_prompt: str) -> str:
     """Embed system prompt into user prompt for CLIs without system prompt support.
@@ -134,6 +163,7 @@ class GenericCliAdapter(ModelAdapter):
         timeout: int | None = None,
         delay: float = 1.0,
         isolate_cwd: bool | None = None,
+        reasoning_effort: str | None = None,
     ) -> None:
         # Resolve preset or custom command
         if preset:
@@ -161,6 +191,8 @@ class GenericCliAdapter(ModelAdapter):
             self._model = model or model_name or f"cli-{shlex.split(cli_cmd)[0]}"
         else:
             raise ValueError("Either --preset or --cli-cmd is required")
+
+        self._reasoning_effort = _check_reasoning_effort(self._preset, reasoning_effort)
 
         # model_name for display/cache (--model overrides)
         self._model_name = model_name or self._model
@@ -214,8 +246,12 @@ class GenericCliAdapter(ModelAdapter):
         # change what the model sees, the response format changes how its
         # answer is read. A cache made with another setup must not be replayed
         # as this run's result.
-        setup = {
-            "command": self._preset.command,
+        # The {reasoning} token is left out of the hashed command, so a run
+        # without a pinned level keeps the hash it had before the token existed.
+        setup: dict[str, Any] = {
+            "command": " ".join(
+                p for p in self._preset.command.split(" ") if p != REASONING_TOKEN
+            ),
             "extra_flags": list(self._preset.extra_flags),
             "isolate_cwd": self._isolate_cwd,
             "system_prompt": self._preset.system_prompt,
@@ -224,6 +260,9 @@ class GenericCliAdapter(ModelAdapter):
             "response_format": self._preset.response_format,
             "response_key": self._preset.response_key,
         }
+        if self._reasoning_effort is not None:
+            setup["reasoning_effort"] = self._reasoning_effort
+        self._setup = setup
         command_hash = hashlib.sha256(
             json.dumps(setup, sort_keys=True).encode("utf-8")
         ).hexdigest()[:12]
@@ -263,6 +302,10 @@ class GenericCliAdapter(ModelAdapter):
             "decoding": {
                 "temperature": None,
                 "note": "not controllable through this CLI",
+                "reasoning_effort": self._reasoning_effort,
+                "reasoning_effort_source": (
+                    "flag" if self._reasoning_effort is not None else "cli default"
+                ),
             },
             "isolation": {
                 "isolate_cwd": self._isolate_cwd,
@@ -286,10 +329,18 @@ class GenericCliAdapter(ModelAdapter):
 
         # Split first, substitute after: model names may contain spaces
         # (e.g. Antigravity's "Gemini 3.1 Pro (High)") and must stay one argument.
-        cmd = [
-            part.replace("{model}", self._model)
-            for part in shlex.split(preset.command)
-        ]
+        # {reasoning} stands for the reasoning flags, or for nothing when no
+        # level is pinned, so that it can sit before a trailing `-`.
+        reasoning_argv = [
+            flag.replace("{effort}", self._reasoning_effort)
+            for flag in preset.reasoning_flags
+        ] if self._reasoning_effort is not None else []
+        cmd: list[str] = []
+        for part in shlex.split(preset.command):
+            if part == REASONING_TOKEN:
+                cmd.extend(reasoning_argv)
+            else:
+                cmd.append(part.replace("{model}", self._model))
 
         # Resolve executable path. For argument-delivered prompts, bypass npm
         # batch wrappers, which truncate long multi-line arguments on Windows.

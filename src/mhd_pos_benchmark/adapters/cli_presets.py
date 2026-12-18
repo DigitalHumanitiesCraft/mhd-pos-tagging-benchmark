@@ -83,6 +83,12 @@ class CliPreset:
     # Shown by `mhd-bench doctor` and on adapter construction when set.
     caveat: str | None = None
 
+    # Flags that pin the reasoning level, with {effort} for the level. They are
+    # placed where the command template has the {reasoning} token, which must
+    # stand before a trailing stdin marker such as `-`. Empty when the CLI has
+    # no such flag or the level is part of the model ID (antigravity).
+    reasoning_flags: list[str] = field(default_factory=list)
+
 
 # ── Built-in presets ─────────────────────────────────────────────
 
@@ -173,12 +179,18 @@ BUILTIN_PRESETS: dict[str, CliPreset] = {
     # isolated from user instructions, only from user config and tools.
     # --ignore-user-config also drops model_reasoning_effort from config.toml,
     # so runs made before and after this change may differ in reasoning effort.
+    # The level can be pinned with `-c model_reasoning_effort=<level>` (measured
+    # 2026-12-18, codex-cli 0.178.0: an unknown level exits 1, high produces
+    # reasoning tokens where low produces none). Without it the model's own
+    # default applies, and the December GPT runs used medium unnoticed. Pin it
+    # with --reasoning-effort. {reasoning} expands to those flags, or to nothing.
     "codex": CliPreset(
         name="codex",
         command=(
             "codex exec --ephemeral --skip-git-repo-check "
-            "--ignore-user-config --ignore-rules -m {model} -"
+            "--ignore-user-config --ignore-rules -m {model} {reasoning} -"
         ),
+        reasoning_flags=["-c", "model_reasoning_effort={effort}"],
         system_prompt="embed",
         prompt_delivery="stdin",
         response_format="raw",
@@ -244,6 +256,7 @@ def _load_yaml_profiles(yaml_path: Path | None = None) -> dict[str, CliPreset]:
                 executable=config.get("executable"),
                 isolate_cwd=config.get("isolate_cwd", True),
                 caveat=config.get("caveat"),
+                reasoning_flags=config.get("reasoning_flags", []),
             )
         except KeyError as e:
             logger.warning("cli-profiles.yaml: '%s' missing required field %s", name, e)
