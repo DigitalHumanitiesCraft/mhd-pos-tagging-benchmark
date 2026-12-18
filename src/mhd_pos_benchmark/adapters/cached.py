@@ -26,7 +26,7 @@ class CachedAdapter(ModelAdapter):
     def __init__(self, model_name: str, cache_dir: Path | None = None) -> None:
         self._model_name = model_name
         self._cache_dir = cache_dir or Path("results")
-        cache_path = self._cache_dir / model_name
+        cache_path = self._cache_dir / ResultCache.directory_name(model_name)
         if not (cache_path / "predictions.jsonl").exists():
             available = self._list_cached_models()
             msg = f"No cached results for '{model_name}'."

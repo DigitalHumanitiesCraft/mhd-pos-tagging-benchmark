@@ -174,3 +174,17 @@ class TestCompareModels:
         ])
         assert result.exit_code != 0
         assert "Provide --adapters, --models, or both" in result.output
+
+
+def test_model_name_with_colon_gets_a_portable_directory(tmp_path):
+    """An Ollama tag such as qwen2.5:14b is no valid directory name on Windows."""
+    from mhd_pos_benchmark.adapters.cache import ResultCache
+
+    cache = ResultCache("qwen2.5:14b", tmp_path, config_hash="abc")
+    cache.put("T001", ["NOM"])
+    assert cache.directory == tmp_path / "qwen2.5-14b"
+    assert (tmp_path / "qwen2.5-14b" / "predictions.jsonl").exists()
+    # compare --models finds the run under the name the user typed.
+    assert CachedAdapter("qwen2.5:14b", tmp_path)._cache.get("T001") == ["NOM"]
+    # A slash still means a subdirectory, as before.
+    assert ResultCache.directory_name("openai/gpt-oss-120b") == "openai/gpt-oss-120b"

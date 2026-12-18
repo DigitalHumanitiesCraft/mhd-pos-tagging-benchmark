@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import tempfile
 from pathlib import Path
 
@@ -34,10 +35,21 @@ class ResultCache:
         # Documents whose cached entry was made with another command, or with
         # an unknown one. Never loaded; the adapter decides what to do.
         self.foreign_documents: list[str] = []
-        self._cache_dir = (cache_dir or Path("results")) / adapter_name
+        self._cache_dir = (cache_dir or Path("results")) / self.directory_name(adapter_name)
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         self._cache_file = self._cache_dir / "predictions.jsonl"
         self._cache: dict[str, list[str]] = self._load()
+
+    @staticmethod
+    def directory_name(adapter_name: str) -> str:
+        """Directory for a model name.
+
+        Ollama tags carry a colon (`qwen2.5:14b`), which Windows refuses in a
+        directory name. Every character Windows forbids there becomes `-`, so a
+        run made on one system can be read on another. A slash stays: it has
+        always meant a subdirectory (`openai/gpt-oss-120b`).
+        """
+        return re.sub(r'[<>:"|?*]', "-", adapter_name)
 
     def _load(self) -> dict[str, list[str]]:
         cache: dict[str, list[str]] = {}
