@@ -51,9 +51,9 @@ def print_report(result: EvaluationResult, console: Console | None = None) -> No
     console.print(tag_table)
 
 
-def save_json(result: EvaluationResult, path: Path) -> None:
-    """Save evaluation results as JSON."""
-    data = {
+def result_to_dict(result: EvaluationResult) -> dict:
+    """The JSON form of one evaluation result."""
+    return {
         "adapter": result.adapter_name,
         "summary": {
             "accuracy": result.accuracy,
@@ -83,6 +83,11 @@ def save_json(result: EvaluationResult, path: Path) -> None:
             "matrix": result.confusion,
         },
     }
+
+
+def save_json(result: EvaluationResult, path: Path) -> None:
+    """Save evaluation results as JSON."""
+    data = result_to_dict(result)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)

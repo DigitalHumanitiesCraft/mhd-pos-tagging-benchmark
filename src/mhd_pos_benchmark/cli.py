@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -115,12 +116,19 @@ def _make_adapter(
     preset: str | None = None,
     chunk_size: int | None = None,
     cache_dir: Path | None = None,
+    reasoning_effort: str | None = None,
 ):
     """Instantiate an adapter by name."""
     # Only pass chunk_size when set, so adapter defaults stay in one place
     chunk_kwargs = {} if chunk_size is None else {"chunk_size": chunk_size}
     if cache_dir is not None:
         chunk_kwargs["cache_dir"] = cache_dir
+    if reasoning_effort is not None and not (name == "cli" and preset):
+        raise click.UsageError(
+            "--reasoning-effort needs --adapter cli with --preset codex. "
+            "For antigravity the level is part of the model ID "
+            "(--model gemini-4-neon-medium)."
+        )
     if name == "passthrough":
         from mhd_pos_benchmark.adapters.gold_passthrough import GoldPassthroughAdapter
 
@@ -155,8 +163,19 @@ def _make_adapter(
             preset_config = get_preset(preset)
             if preset_config is not None and preset_config.caveat:
                 console.print(f"[yellow]Note: {preset_config.caveat}[/yellow]")
+            if (
+                preset_config is not None
+                and preset_config.reasoning_flags
+                and reasoning_effort is None
+            ):
+                console.print(
+                    f"[yellow]Warning: the reasoning level of '{preset}' is not pinned. "
+                    f"The model's own default applies (the December GPT runs used "
+                    f"medium unnoticed). Pin it with --reasoning-effort <level>.[/yellow]"
+                )
             return GenericCliAdapter(
-                preset=preset, model=model, model_name=model, **chunk_kwargs,
+                preset=preset, model=model, model_name=model,
+                reasoning_effort=reasoning_effort, **chunk_kwargs,
             )
         elif cli_cmd:
             return GenericCliAdapter(cli_cmd=cli_cmd, model_name=model, **chunk_kwargs)
@@ -361,7 +380,25 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     type=click.Path(file_okay=False, path_type=Path),
     default=None,
     help="Where this run's predictions and run_metadata.json go, as "
-    "<cache-dir>/<model>/ (default: results/). Give every new experiment its own.",
+    "<cache-dir>/<model>/ (default: results/). Give every new experiment its own. "
+    "With --repeats: <cache-dir>/rep-<k>/<model>/.",
+)
+@click.option(
+    "--repeats",
+    type=click.IntRange(min=1),
+    default=None,
+    help="Run the whole evaluation N times, each repetition complete and in its own "
+    "<cache-dir>/rep-<k>/<model>/ with its own run_metadata.json, then summarise how "
+    "far the runs scatter. Needs a model adapter (api, cli). A repetition whose "
+    "cache is already complete is served from it, which resumes an interrupted run.",
+)
+@click.option(
+    "--reasoning-effort",
+    type=str,
+    default=None,
+    help="Pin the reasoning level of a CLI preset that has a flag for it (codex), "
+    "e.g. medium. Not checked against a list, the CLI owns that. Part of the cache "
+    "identity and recorded in run_metadata.json. Without it the CLI default applies.",
 )
 def evaluate(
     corpus_dir: Path | None,
@@ -379,6 +416,8 @@ def evaluate(
     provider: str | None,
     api_base: str | None,
     preset: str | None,
+    repeats: int | None,
+    reasoning_effort: str | None,
 ) -> None:
     """Run evaluation pipeline on the corpus."""
     from rich.progress import Progress
@@ -386,44 +425,196 @@ def evaluate(
     from mhd_pos_benchmark.adapters.run_metadata import record_run
     from mhd_pos_benchmark.evaluation.comparator import align_corpus
     from mhd_pos_benchmark.evaluation.metrics import compute_metrics
-    from mhd_pos_benchmark.evaluation.report import print_report, save_json
+    from mhd_pos_benchmark.evaluation.report import print_report, result_to_dict, save_json
 
     if verbose:
         logging.basicConfig(level=logging.DEBUG)
 
+    if repeats is not None and adapter not in ("api", "cli"):
+        raise click.UsageError(
+            f"--repeats needs a model adapter (api or cli), not '{adapter}': "
+            "a baseline makes no model call, so there is no variance to measure."
+        )
+
     corpus_dir = _resolve_corpus_dir(corpus_dir)
     api_key = _resolve_api_key(api_key)
     documents = _parse_and_map(corpus_dir, subset, documents_arg)
-    try:
-        model = _make_adapter(
-            adapter, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
-            provider=provider, api_base=api_base, preset=preset, chunk_size=chunk_size,
-            cache_dir=cache_dir,
-        )
-    except ValueError as e:
-        raise click.UsageError(str(e)) from e
 
-    try:
-        console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")
-        with record_run(model):
-            with Progress(console=console) as progress:
-                task = progress.add_task("Evaluating", total=len(documents))
-                alignments = align_corpus(
-                    documents, model,
-                    continue_on_error=continue_on_error,
-                    progress_callback=lambda: progress.advance(task),
-                )
-        result = compute_metrics(alignments, model.name)
+    def run_once(run_cache_dir: Path | None):
+        try:
+            model = _make_adapter(
+                adapter, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
+                provider=provider, api_base=api_base, preset=preset,
+                chunk_size=chunk_size, cache_dir=run_cache_dir,
+                reasoning_effort=reasoning_effort,
+            )
+        except ValueError as e:
+            raise click.UsageError(str(e)) from e
+        try:
+            console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")
+            with record_run(model):
+                with Progress(console=console) as progress:
+                    task = progress.add_task("Evaluating", total=len(documents))
+                    alignments = align_corpus(
+                        documents, model,
+                        continue_on_error=continue_on_error,
+                        progress_callback=lambda: progress.advance(task),
+                    )
+            result = compute_metrics(alignments, model.name)
+            print_report(result, console)
+            return result, alignments
+        finally:
+            close = getattr(model, "close", None)
+            if close is not None:
+                close()
 
-        print_report(result, console)
-
+    if repeats is None:
+        result, _ = run_once(cache_dir)
         if output:
             save_json(result, output)
             console.print(f"\nResults saved to {output}")
-    finally:
-        close = getattr(model, "close", None)
-        if close is not None:
-            close()
+        return
+
+    base = cache_dir or Path("results")
+    names: list[str] = []
+    results = []
+    alignments_by_run = []
+    for k in range(1, repeats + 1):
+        console.print(f"\n[bold]Repetition {k} of {repeats}[/bold] ({REPEAT_PREFIX}{k})")
+        result, alignments = run_once(base / f"{REPEAT_PREFIX}{k}")
+        names.append(f"{REPEAT_PREFIX}{k}")
+        results.append(result)
+        alignments_by_run.append(alignments)
+
+    summary = _print_repeats_summary(names, alignments_by_run) if repeats >= 2 else None
+    if summary is None:
+        console.print("\n[dim]One repetition: no variance to summarise.[/dim]")
+    if output:
+        _write_json(output, {
+            "repeats": [result_to_dict(r) for r in results],
+            "summary": summary,
+        })
+        console.print(f"\nResults saved to {output}")
+
+
+REPEAT_PREFIX = "rep-"
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def _print_repeats_summary(names: list[str], alignments_by_run: list[list]) -> dict:
+    """Summarise repeated runs, print the lines, and return the summary."""
+    from mhd_pos_benchmark.evaluation.repeats import format_summary, summarize_repeats
+
+    try:
+        summary = summarize_repeats(names, alignments_by_run)
+    except ValueError as e:
+        raise click.UsageError(f"Cannot summarise the repetitions: {e}") from e
+    console.print()
+    for line in format_summary(summary):
+        console.print(line, markup=False, highlight=False)
+    return summary
+
+
+@cli.command()
+@click.argument("corpus_dir", type=click.Path(path_type=Path), default=None, required=False)
+@click.option(
+    "--cache-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    required=True,
+    help="Directory holding rep-1, rep-2, ... as written by 'evaluate --repeats'.",
+)
+@click.option("--model", "model_name", required=True, help="Model name (cache subfolder).")
+@click.option("--subset", type=int, default=None, help="Evaluate on N sampled documents.")
+@click.option(
+    "--documents", "documents_arg", default=None,
+    help="Comma-separated document IDs. Must be covered by every repetition.",
+)
+@click.option(
+    "--output",
+    type=click.Path(path_type=Path),
+    default=None,
+    help="Save the summary and the per-repetition results as JSON.",
+)
+def repeats(
+    corpus_dir: Path | None,
+    cache_dir: Path,
+    model_name: str,
+    subset: int | None,
+    documents_arg: str | None,
+    output: Path | None,
+) -> None:
+    """Summarise run-to-run variance from stored repetitions, without a model call.
+
+    Reads <cache-dir>/rep-<k>/<model>/predictions.jsonl for k = 1..N. Fewer than
+    two repetitions, a gap in the numbering, a repetition that lacks a document
+    or has another length, and repetitions made under different configs are
+    errors.
+    """
+    from mhd_pos_benchmark.adapters.cached import CachedAdapter
+    from mhd_pos_benchmark.evaluation.comparator import align_corpus
+    from mhd_pos_benchmark.evaluation.metrics import compute_metrics
+    from mhd_pos_benchmark.evaluation.report import result_to_dict
+
+    found: dict[int, Path] = {}
+    for d in cache_dir.iterdir():
+        if d.is_dir() and d.name.startswith(REPEAT_PREFIX):
+            suffix = d.name[len(REPEAT_PREFIX):]
+            if not (suffix.isascii() and suffix.isdigit() and int(suffix) >= 1):
+                raise click.UsageError(f"Unexpected directory {d}: not rep-<k> with k >= 1.")
+            found[int(suffix)] = d
+    if len(found) < 2:
+        raise click.UsageError(
+            f"Need at least 2 repetitions in {cache_dir}, found {len(found)}."
+        )
+    expected = list(range(1, max(found) + 1))
+    if sorted(found) != expected:
+        missing = [f"{REPEAT_PREFIX}{k}" for k in expected if k not in found]
+        raise click.UsageError(f"Repetitions are not contiguous, missing: {', '.join(missing)}.")
+
+    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    documents = _parse_and_map(corpus_dir, subset, documents_arg)
+
+    names: list[str] = []
+    results = []
+    alignments_by_run = []
+    config_by_rep: dict[str, set] = {}
+    for k in expected:
+        rep = f"{REPEAT_PREFIX}{k}"
+        try:
+            adapter = CachedAdapter(model_name, found[k])
+        except FileNotFoundError as e:
+            raise click.UsageError(f"{rep}: {e}") from e
+        try:
+            alignments = align_corpus(documents, adapter)
+        except ValueError as e:
+            raise click.UsageError(f"{rep} is incomplete: {e}") from e
+        config_by_rep[rep] = adapter.config_hashes
+        names.append(rep)
+        results.append(compute_metrics(alignments, rep))
+        alignments_by_run.append(alignments)
+
+    if len({frozenset(h) for h in config_by_rep.values()}) > 1:
+        shown = "; ".join(
+            f"{rep}: {', '.join(sorted(h or 'pre-hash' for h in hashes))}"
+            for rep, hashes in config_by_rep.items()
+        )
+        raise click.UsageError(
+            f"The repetitions were made under different configs ({shown}). "
+            "That is no repetition of one experiment."
+        )
+
+    summary = _print_repeats_summary(names, alignments_by_run)
+    if output:
+        _write_json(output, {
+            "repeats": [result_to_dict(r) for r in results],
+            "summary": summary,
+        })
+        console.print(f"\nSummary saved to {output}")
 
 
 @cli.command()
@@ -519,6 +710,12 @@ def evaluate(
     help="CLI preset for 'cli' adapter entries (claude, gemini, codex, copilot).",
 )
 @click.option(
+    "--reasoning-effort",
+    type=str,
+    default=None,
+    help="Pin the reasoning level of a live CLI preset that has a flag for it (codex).",
+)
+@click.option(
     "--stats",
     is_flag=True,
     help="Add Wilson and sentence-bootstrap intervals, exact McNemar, Holm correction, "
@@ -563,6 +760,7 @@ def compare(
     provider: str | None,
     api_base: str | None,
     preset: str | None,
+    reasoning_effort: str | None,
     stats: bool,
     gold_mode: str,
     contrasts_arg: str | None,
@@ -647,11 +845,12 @@ def compare(
                     name, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
                     provider=provider, api_base=api_base, preset=preset,
                     chunk_size=chunk_size,
+                    reasoning_effort=reasoning_effort,
                 )
             except ValueError as e:
                 raise click.UsageError(str(e)) from e
             try:
-                console.print(f"\nRunning: [bold]{model.name}[/bold]...")
+                console.print(f"\nRunning:[bold]{model.name}[/bold]...")
                 with Progress(console=console) as progress:
                     task = progress.add_task(f"Evaluating {model.name}", total=len(documents))
                     alignments = align_corpus(

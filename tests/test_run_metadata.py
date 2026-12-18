@@ -129,6 +129,7 @@ class TestRunMetadataCli:
         assert len(run["prompt_sha256"]) == 64
         assert run["decoding"] == {
             "temperature": None, "note": "not controllable through this CLI",
+            "reasoning_effort": None, "reasoning_effort_source": "cli default",
         }
         assert run["isolation"] == {
             "isolate_cwd": True, "probe": "docs/isolation-probe-2026-12-18.json",
