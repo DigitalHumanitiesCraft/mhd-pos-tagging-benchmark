@@ -29,11 +29,13 @@ All twelve runs cover the same 8 documents (7,531 evaluable tokens):
 
 ## What these files do not prove
 
-- **Ten of the twelve runs were not isolated from the user's setup.** A probe
-  on 2026-12-18 (`docs/isolation-probe-2026-12-18.json`) found that the
-  `codex` and `antigravity` presets, as used here, load the user's global
-  instruction file and give the model tools. Only the `claude` preset keeps
-  both out. Whether that moved any score is not known.
+- **Ten of the twelve runs were very likely not isolated from the user's
+  setup.** A probe on 2026-12-18 (`docs/isolation-probe-2026-12-18.json`)
+  found that the `codex` and `antigravity` presets load the user's global
+  instruction file and give the model tools, with the CLI versions of that
+  day. The versions of the day before, when the runs were made, were not
+  logged. Of the three presets probed, only `claude` keeps both out. Whether
+  any score moved is not known.
 - **235 of the 7,531 tokens were sent as a truncated form.** Words broken
   across a line reached the models as their first part only
   (`scripts/truncated_forms.py`). The runs score 64 to 82 % on those tokens and
@@ -43,7 +45,8 @@ All twelve runs cover the same 8 documents (7,531 evaluable tokens):
   produced which file. Runs made after 2026-12-18 carry a `run_metadata.json`
   that records it.
 - **Retries, timeouts, runtimes and CLI versions were not logged** for these
-  twelve runs. They cannot be reconstructed.
+  twelve runs. The paper draft gives runtimes and timeouts from the session that
+  made the runs. They cannot be checked here.
 - **File date is not run date.** The `gemini-3.1-pro-preview` predictions were
   produced on 2026-03-19 (see `docs/JOURNAL.md`), and its route is undocumented.
 - **The eight documents are not a designed sample.** They are the 8 of 10
@@ -60,8 +63,8 @@ mhd-bench compare --cache-dir runs/paper-2026-12 \
   --documents M033,M174,M040,M255,M226,M021,M114,M121S
 ```
 
-Everything reported in `docs/JOURNAL.md` (2026-12-18), with intervals, tests
-and the VEX audit, in one step and without calling a model:
+The accuracy, significance and VEX numbers of `docs/JOURNAL.md` (2026-12-18)
+in one step and without calling a model:
 
 ```bash
 bash scripts/reproduce_paper_2026_12.sh <path-to-ReM-cora-xml>

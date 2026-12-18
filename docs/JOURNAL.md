@@ -742,10 +742,11 @@ comparative numbers were produced today.
 **Summary:** Twelve complete runs over the eight pinned documents existed in the
 gitignored `results/` folder, and their evaluation existed only in a paper
 draft. This entry puts both into the repository: the predictions are frozen
-under `runs/paper-2026-12/`, and every number below is recomputed from them by
-code that is tested here. Four method gaps were closed (clustered significance
+under `runs/paper-2026-12/`, and the accuracy, significance and VEX numbers
+below are recomputed from them by code that is tested here. The other numbers
+name the script or file they come from. Four method gaps were closed (clustered significance
 tests, the VEX question, run metadata, CLI isolation), and two of them turned
-up findings that limit what the twelve runs show. 284 tests green, ruff clean.
+up findings that limit what the twelve runs show. 292 tests green, ruff clean.
 
 **Phase:** Evaluation. No new model run was made today.
 
@@ -777,11 +778,12 @@ route column is taken from that draft: nothing here logged it. Chunk 200 and
 chunk 2000 are different experiments and belong in separate tables. They share
 one table above only to list the runs.
 
-What the files cannot tell us, and nothing else can any more: runtimes, retries,
-timeouts and CLI versions of these runs, the reasoning effort of the three GPT
-runs (the Codex user config, last changed on 2026-12-16, sets `medium`, and the
-preset set nothing),
-and the route and temperature of the March Gemini run. Every configuration was
+Not logged in this repository: runtimes, retries, timeouts and CLI versions of
+these runs, the reasoning effort of the three GPT runs (the Codex user config,
+last changed on 2026-12-16, sets `medium`, and the preset set nothing), and the
+route and temperature of the March Gemini run. The paper draft gives runtimes
+and timeouts. Like the routes they come from the session that made the runs
+and cannot be checked here. Every configuration was
 run once, so there is no measure of run-to-run variation.
 
 ### Significance: what holds
@@ -841,7 +843,7 @@ participles.
 
 | Reading of the 310 `VA*` tokens | VRB | VEX | Open |
 |---|---:|---:|---:|
-| Rule A: each participle claims the nearest `VA*` of its sentence | 216 | 90 | 4 |
+| Rule A: each participle claims the nearest `VA*` of its sentence, same clause preferred | 216 | 90 | 4 |
 | Rule B: any participle in the sentence | 189 | 118 | 3 |
 
 "Open" are constructions the guideline has to decide, such as a participle
@@ -873,19 +875,24 @@ labels come back in through `--manual-labels`.
 `scripts/probe_isolation.py` asks each CLI, through its preset, three things:
 does an instruction file in the working directory reach the model, does the
 user's own instruction file reach it, and can the model write a file. Each CLI
-has a control without the preset, and all nine control probes hit.
+also runs a control without isolation flags, and all nine control probes hit.
+For `codex` the preset had no such flags, so control and preset were the same
+command.
 
-| Preset, as used for the December runs | Project file | User instructions | Can write files |
+| Preset as shipped on 2026-12-17, CLI version of 2026-12-18 | Project file | User instructions | Can write files |
 |---|---|---|---|
 | `claude` (Claude Code 2.1.352) | no | no | no |
 | `codex` (codex-cli 0.178.0) | yes | yes | yes |
 | `antigravity` (agy 1.6.0) | yes | yes | yes |
 
-Ten of the twelve runs went through `codex` or `antigravity`. Their calls
-carried the user's global instruction file and had tools. The working directory
-was empty, so no project file was read, but that rested on the empty directory
-and on no flag. This does not show that any score moved. It shows that those
-ten runs are not the clean zero-shot calls the `claude` run is, and the gap
+Ten of the twelve runs went through `codex` or `antigravity`, according to the
+draft. With the CLI versions of 2026-12-18, calls through these presets carry
+the user's global instruction file and have tools. The CLI versions of
+2026-12-17 were not logged, so for the runs themselves this is an inference
+from the next day's probe, not a measurement. The working directory was empty,
+so no project file was read, but that rested on the empty directory and on no
+flag. This does not show that any score moved. It shows that those ten runs
+cannot be taken as the clean zero-shot calls the `claude` run is, and the gap
 between `claude-fable-5-2` (isolated) and the others mixes model, wrapper and
 whatever the user instructions did.
 
@@ -917,9 +924,13 @@ form" is not accurate for 3 % of the tokens.
 
 `bash scripts/reproduce_paper_2026_12.sh <cora-xml-dir>` recomputes the three
 result files in `docs/analysis/2026-12-18/` from the frozen runs without
-calling a model. New runs write a `run_metadata.json` next to their
-predictions (CLI version, route, command template, times, retry and timeout
-counters).
+calling a model. The truncated-form numbers come from
+`scripts/truncated_forms.py`, the isolation table from
+`scripts/probe_isolation.py`, which calls the three CLIs. New runs write a
+`run_metadata.json` next to their predictions (CLI version, route, command
+template, times, retry and timeout counters). A CLI run now refuses a cache
+that was made with another command, so a hardened preset cannot hand out the
+predictions of the old one: give each experiment its own `--cache-dir`.
 
 ### Open
 

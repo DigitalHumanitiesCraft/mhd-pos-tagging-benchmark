@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 284 tests
+pytest                          # 292 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -54,7 +54,7 @@ mhd-bench compare corpus/ --adapters passthrough,majority --subset 3
 # Frozen runs: intervals, paired tests with Holm correction, VEX audit
 mhd-bench compare corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ... --stats
 mhd-bench vex-audit corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ...
-bash scripts/reproduce_paper_2026_12.sh corpus/   # every number of the 2026-12-18 journal entry
+bash scripts/reproduce_paper_2026_12.sh corpus/   # stats and VEX numbers of the 2026-12-18 journal entry
 ```
 
 Adapters: `passthrough`, `majority`, `api` (any OpenAI-compatible API), `cli` (any CLI tool)
@@ -90,11 +90,15 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   scores differ by route, we are measuring the harness, so record the route.
 - `claude --bare` isolates best but never reads OAuth, so it requires an
   `ANTHROPIC_API_KEY`.
-- **Only the `claude` preset is isolated (probed 2026-12-18).** `codex` and
-  `antigravity` load the user's global instruction file, and `antigravity` can
-  write files. Neither CLI has a flag against it. Re-probe with
+- **Of the three presets probed on 2026-12-18, only `claude` is isolated.**
+  `codex` and `antigravity` load the user's global instruction file, and
+  `antigravity` can write files. Neither CLI has a flag against it. `gemini`
+  and `copilot` were not probed. Re-probe with
   `scripts/probe_isolation.py` after any CLI update, and say so next to any
   number that came through those two routes.
+- **Every new experiment gets its own `evaluate --cache-dir`.** A CLI run
+  refuses a cache made with another command, because replaying it would pass
+  old predictions off as the new run.
 - **Results live in `runs/`, not `results/`.** `results/` is the gitignored
   working cache. A run that is cited anywhere gets frozen under `runs/` and is
   never overwritten there.

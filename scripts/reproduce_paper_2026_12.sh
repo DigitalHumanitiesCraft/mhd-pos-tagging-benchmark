@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Recompute every number of the 2026-12-18 journal entry from the frozen runs.
+# Recompute the accuracy, significance and VEX numbers of the 2026-12-18
+# journal entry from the frozen runs.
 #
 #   bash scripts/reproduce_paper_2026_12.sh <path-to-ReM-cora-xml> [out-dir]
 #
