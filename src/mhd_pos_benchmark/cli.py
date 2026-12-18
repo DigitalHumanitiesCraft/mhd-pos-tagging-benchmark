@@ -15,19 +15,29 @@ ADAPTER_CHOICES = ["passthrough", "majority", "api", "cli"]
 CLI_PRESETS = ["claude", "antigravity", "gemini", "codex", "copilot"]
 
 
-def _resolve_corpus_dir(corpus_dir: Path | None) -> Path:
-    """Resolve corpus directory: use explicit path or auto-detect."""
+def _resolve_corpus_dir(corpus_dir: Path | None, allow_extract: bool = True) -> Path:
+    """Resolve corpus directory: use explicit path or auto-detect.
+
+    An explicit directory is returned as is. With allow_extract, the bundled
+    extract is the fallback when no corpus is passed or found. `_parse_and_map`
+    loads a directory holding gold.jsonl with `load_gold` instead of parsing XML.
+    """
+    from mhd_pos_benchmark.data.gold_extract import is_gold_extract
+
     if corpus_dir is not None:
         if not corpus_dir.exists():
             raise click.UsageError(f"Corpus directory not found: {corpus_dir}")
         return corpus_dir
 
-    from mhd_pos_benchmark.doctor import find_corpus_dir
+    from mhd_pos_benchmark.doctor import BUNDLED_EXTRACT, find_corpus_dir
 
     found = find_corpus_dir()
     if found is not None:
         console.print(f"Auto-detected corpus: [bold]{found}[/bold]")
         return found
+
+    if allow_extract and is_gold_extract(BUNDLED_EXTRACT):
+        return BUNDLED_EXTRACT
 
     raise click.UsageError(
         "Corpus directory not found. Either:\n"
@@ -53,13 +63,28 @@ def _parse_and_map(
             "  --documents ID,ID  names them exactly (reproducible runs)"
         )
 
-    console.print(f"Parsing corpus from {corpus_dir}...")
-    documents = parse_corpus(corpus_dir)
-    console.print(f"Parsed {len(documents)} documents")
+    from mhd_pos_benchmark.data.gold_extract import GoldExtractError, is_gold_extract, load_gold
 
-    mapper = TagsetMapper()
-    for doc in documents:
-        mapper.map_document(doc)
+    if is_gold_extract(corpus_dir):
+        try:
+            documents = load_gold(corpus_dir)
+        except GoldExtractError as e:
+            raise click.UsageError(f"Gold extract {corpus_dir} is not usable: {e}") from e
+        from mhd_pos_benchmark.doctor import BUNDLED_EXTRACT
+
+        kind = "bundled gold extract" if corpus_dir == BUNDLED_EXTRACT else "gold extract"
+        console.print(
+            f"Using the {kind} {corpus_dir.as_posix()} ({len(documents)} documents). "
+            "Pass a corpus directory for the full ReM."
+        )
+    else:
+        console.print(f"Parsing corpus from {corpus_dir}...")
+        documents = parse_corpus(corpus_dir)
+        console.print(f"Parsed {len(documents)} documents")
+
+        mapper = TagsetMapper()
+        for doc in documents:
+            mapper.map_document(doc)
 
     if documents_arg:
         from mhd_pos_benchmark.data.subset import (
@@ -205,7 +230,7 @@ def parse(corpus_dir: Path | None, stats: bool) -> None:
     """Parse ReM CORA-XML files and optionally show statistics."""
     from mhd_pos_benchmark.data.rem_parser import parse_corpus
 
-    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    corpus_dir = _resolve_corpus_dir(corpus_dir, allow_extract=False)
     documents = parse_corpus(corpus_dir)
     console.print(f"Parsed {len(documents)} documents")
 
@@ -255,7 +280,7 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     if validate:
         from mhd_pos_benchmark.data.rem_parser import parse_corpus
 
-        corpus_dir = _resolve_corpus_dir(corpus_dir)
+        corpus_dir = _resolve_corpus_dir(corpus_dir, allow_extract=False)
         documents = parse_corpus(corpus_dir)
         unmapped = mapper.find_unmapped(documents)
 
@@ -988,6 +1013,115 @@ def vex_audit(
         with open(output, "w", encoding="utf-8", newline="\n") as f:
             json.dump(result, f, indent=2, ensure_ascii=False)
         console.print(f"Audit saved to {output}")
+
+
+@cli.command("export-gold")
+@click.argument("corpus_dir", type=click.Path(path_type=Path))
+@click.option(
+    "--documents", "documents_arg", required=True,
+    help="Comma-separated document IDs to export, in the order they are stored.",
+)
+@click.option(
+    "--out", "out_dir", type=click.Path(path_type=Path), default=Path("benchmark/v1"),
+    show_default=True, help="Directory to write the extract to.",
+)
+def export_gold_cmd(corpus_dir: Path, documents_arg: str, out_dir: Path) -> None:
+    """Write a gold extract (gold.jsonl, tokens.tsv, input.tsv, VERSION.json) from ReM."""
+    from mhd_pos_benchmark.data.gold_extract import export_gold
+    from mhd_pos_benchmark.data.subset import parse_document_ids
+
+    if not corpus_dir.is_dir():
+        raise click.UsageError(f"Corpus directory not found: {corpus_dir}")
+    ids = parse_document_ids(documents_arg)
+    if not ids:
+        raise click.UsageError("--documents was empty")
+    try:
+        version = export_gold(corpus_dir, ids, out_dir)
+    except (FileNotFoundError, ValueError) as e:
+        raise click.UsageError(str(e)) from e
+
+    table = Table(title=f"Gold extract written to {out_dir}")
+    table.add_column("Document", style="bold")
+    table.add_column("Tokens", justify="right")
+    table.add_column("Evaluable", justify="right")
+    for doc_id, c in version["tokens"]["per_document"].items():
+        table.add_row(doc_id, str(c["total"]), str(c["evaluable"]))
+    table.add_row("Total", str(version["tokens"]["total"]), str(version["tokens"]["evaluable"]))
+    console.print(table)
+
+
+@cli.command()
+@click.argument("predictions", type=click.Path(path_type=Path, exists=True, dir_okay=False))
+@click.option(
+    "--gold", "gold_dir", type=click.Path(path_type=Path), default=Path("benchmark/v1"),
+    show_default=True, help="Gold extract directory.",
+)
+@click.option(
+    "--documents", "documents_arg", default=None,
+    help="Score only these document IDs (default: every document of the extract).",
+)
+@click.option("--save-as", "save_as", default=None, help="Save the predictions under this name.")
+@click.option(
+    "--cache-dir", type=click.Path(path_type=Path), default=None,
+    help="Parent directory for --save-as (default: results/).",
+)
+def score(
+    predictions: Path,
+    gold_dir: Path,
+    documents_arg: str | None,
+    save_as: str | None,
+    cache_dir: Path | None,
+) -> None:
+    """Score a filled-in input.tsv (columns document_id, n, token_id, form, tag).
+
+    Take benchmark/v1/input.tsv, add a `tag` column with one of the 16 MHDBDB
+    tags per row, and run: mhd-bench score my-tagger.tsv
+    """
+    from mhd_pos_benchmark.data.gold_extract import GoldExtractError, load_gold
+    from mhd_pos_benchmark.evaluation.comparator import align_corpus
+    from mhd_pos_benchmark.evaluation.metrics import compute_metrics
+    from mhd_pos_benchmark.evaluation.report import print_report
+    from mhd_pos_benchmark.scoring import (
+        PredictionsAdapter,
+        PredictionsError,
+        read_predictions,
+        save_predictions,
+    )
+
+    try:
+        documents = load_gold(gold_dir)
+    except GoldExtractError as e:
+        raise click.UsageError(f"Gold extract {gold_dir} is not usable: {e}") from e
+    if documents_arg:
+        from mhd_pos_benchmark.data.subset import parse_document_ids, select_by_ids
+
+        try:
+            documents = select_by_ids(documents, parse_document_ids(documents_arg))
+        except ValueError as e:
+            raise click.UsageError(str(e)) from e
+
+    if save_as is not None:
+        target = (cache_dir or Path("results")) / save_as / "predictions.jsonl"
+        if target.exists():
+            raise click.UsageError(
+                f"{target} already exists. A saved run is never overwritten: "
+                "pick another --save-as name."
+            )
+
+    try:
+        tags = read_predictions(predictions, documents)
+    except PredictionsError as e:
+        raise click.UsageError(str(e)) from e
+
+    name = save_as or predictions.stem
+    model = PredictionsAdapter(name, tags)
+    alignments = align_corpus(documents, model)
+    result = compute_metrics(alignments, name)
+    print_report(result, console)
+
+    if save_as is not None:
+        saved = save_predictions(save_as, tags, cache_dir)
+        console.print(f"\nPredictions saved to {saved}")
 
 
 @cli.command()

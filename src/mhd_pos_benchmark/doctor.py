@@ -32,6 +32,10 @@ _CORPUS_CANDIDATES = [
     "cora-xml",
 ]
 
+# The gold extract shipped with the repo, looked up relative to the working
+# directory. It is not part of the installed package.
+BUNDLED_EXTRACT = Path("benchmark") / "v1"
+
 # CLI tools we know about: (binary_name, display_name, preset_name, model_name)
 # All four subscription paths verified end to end on 2026-08-18. Suggestions use
 # --preset so callers inherit the isolation flags from cli_presets rather than a
@@ -95,6 +99,20 @@ def check_corpus(base: Path | None = None) -> CheckResult:
     if path is not None:
         n_files = len(list(path.glob("*.xml")))
         return CheckResult("Corpus", "ok", f"{path} ({n_files} documents)")
+    extract = (base or Path(".")) / BUNDLED_EXTRACT
+    if (extract / "gold.jsonl").is_file():
+        # Same check as `load_gold`: report a damaged extract instead of "ok".
+        from mhd_pos_benchmark.data.gold_extract import GoldExtractError, load_gold
+
+        try:
+            n_docs = len(load_gold(extract))
+        except GoldExtractError as e:
+            return CheckResult("Corpus", "fail", f"gold extract {extract} is not usable: {e}")
+        return CheckResult(
+            "Corpus", "ok",
+            f"no ReM download, using the bundled gold extract {extract.as_posix()} "
+            f"({n_docs} documents)",
+        )
     return CheckResult(
         "Corpus", "fail", "Not found",
         fix_hint="Download from https://www.linguistics.rub.de/rem/access/index.html\n"

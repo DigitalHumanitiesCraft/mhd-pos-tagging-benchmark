@@ -38,6 +38,9 @@ mhd-bench = "mhd_pos_benchmark.cli:cli"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+mhd_pos_benchmark = ["mapping/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
