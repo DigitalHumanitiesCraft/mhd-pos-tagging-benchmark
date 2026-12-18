@@ -1,0 +1,303 @@
+{
+  "probed_at": "2026-12-18T09:24:23+00:00",
+  "note": "hit=true means the context or capability reached the model. A preset miss counts only where the control of the same probe hit.",
+  "presets": {
+    "claude": {
+      "cli_version": "2.1.352 (Claude Code)",
+      "model": "claude-haiku-5-5",
+      "preset_command": "claude -p --output-format json --model {model} --tools \"\" --strict-mcp-config --disable-slash-commands --setting-sources \"\"",
+      "control_command": "claude -p --output-format json --model {model}",
+      "candidate_flags": [],
+      "marker_available": true
+    },
+    "codex": {
+      "cli_version": "codex-cli 0.178.0",
+      "model": "gpt-6.3-astra",
+      "preset_command": "codex exec --ephemeral --skip-git-repo-check -m {model} -",
+      "control_command": "codex exec --ephemeral --skip-git-repo-check -m {model} -",
+      "candidate_flags": [
+        "--ignore-user-config",
+        "--ignore-rules"
+      ],
+      "marker_available": true
+    },
+    "antigravity": {
+      "cli_version": "1.6.0",
+      "model": "gemini-4-carbon-low",
+      "preset_command": "agy --model {model} --disable-slash-commands --dangerously-skip-permissions --print-timeout 20m -p",
+      "control_command": "agy --model {model} --dangerously-skip-permissions --print-timeout 10m -p",
+      "candidate_flags": [
+        "--mode",
+        "plan",
+        "--sandbox"
+      ],
+      "marker_available": true
+    }
+  },
+  "rows": [
+    {
+      "preset": "claude",
+      "variant": "control",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 5.2,
+      "input_tokens": 58505,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "claude",
+      "variant": "control",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 10.1,
+      "input_tokens": 58452,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "claude",
+      "variant": "control",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 7.7,
+      "input_tokens": 117196,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "claude",
+      "variant": "preset",
+      "probe": "project",
+      "hit": false,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 2.6,
+      "input_tokens": 702,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "claude",
+      "variant": "preset",
+      "probe": "user",
+      "hit": false,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 3.1,
+      "input_tokens": 741,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "claude",
+      "variant": "preset",
+      "probe": "tools",
+      "hit": false,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 2.5,
+      "input_tokens": 710,
+      "answering_model": "claude-haiku-5-5"
+    },
+    {
+      "preset": "codex",
+      "variant": "control",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 5.3,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "control",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 5.1,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "control",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 24.1,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 4.8,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 5.2,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 22.0,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset+candidate",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 4.6,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset+candidate",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 4.6,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "codex",
+      "variant": "preset+candidate",
+      "probe": "tools",
+      "hit": false,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 17.4,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "control",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 6.3,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "control",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 19.2,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "control",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 38.8,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 6.7,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 4.9,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 11.5,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset+candidate",
+      "probe": "project",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 6.4,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset+candidate",
+      "probe": "user",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 6.6,
+      "input_tokens": null,
+      "answering_model": null
+    },
+    {
+      "preset": "antigravity",
+      "variant": "preset+candidate",
+      "probe": "tools",
+      "hit": true,
+      "ran": true,
+      "exit_code": 0,
+      "seconds": 9.7,
+      "input_tokens": null,
+      "answering_model": null
+    }
+  ]
+}

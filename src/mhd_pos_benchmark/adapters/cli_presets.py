@@ -134,6 +134,12 @@ BUILTIN_PRESETS: dict[str, CliPreset] = {
     # -p must come last with the prompt directly after it. Anywhere else (or via
     # stdin) agy silently ignores both the prompt and --model: it answered with a
     # greeting from its default model instead of the model that was requested.
+    # Isolation, probed 2026-12-18 against agy 1.6.0 with
+    # scripts/probe_isolation.py: this preset is NOT isolated. The call loads
+    # the user's GEMINI.md, reads a GEMINI.md in the working directory, and can
+    # write files. agy offers no flag against any of it: --mode plan and
+    # --sandbox changed nothing, and --settings rejects a "context" key. The
+    # empty working directory is the only thing keeping project files out.
     "antigravity": CliPreset(
         name="antigravity",
         command=(
@@ -158,9 +164,21 @@ BUILTIN_PRESETS: dict[str, CliPreset] = {
     # Family names without a variant (gpt-5.6) and the older *-codex names do not
     # exist here and are rejected as "not supported when using Codex with a
     # ChatGPT account". Reasoning level is a separate setting, not part of the ID.
+    # Isolation, probed 2026-12-18 against codex-cli 0.178.0 with
+    # scripts/probe_isolation.py: without the two --ignore flags the call loads
+    # the user's AGENTS.md, config.toml (MCP servers, sandbox mode, reasoning
+    # effort) and can write files. With them it can no longer write files, but
+    # it STILL loads AGENTS.md from the user's Codex home and from the working
+    # directory: codex exec has no flag against that. So this preset is not
+    # isolated from user instructions, only from user config and tools.
+    # --ignore-user-config also drops model_reasoning_effort from config.toml,
+    # so runs made before and after this change may differ in reasoning effort.
     "codex": CliPreset(
         name="codex",
-        command="codex exec --ephemeral --skip-git-repo-check -m {model} -",
+        command=(
+            "codex exec --ephemeral --skip-git-repo-check "
+            "--ignore-user-config --ignore-rules -m {model} -"
+        ),
         system_prompt="embed",
         prompt_delivery="stdin",
         response_format="raw",
