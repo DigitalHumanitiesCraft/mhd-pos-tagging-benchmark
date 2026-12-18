@@ -545,6 +545,14 @@ class TestGenericCliCli:
         with pytest.raises(ValueError, match="different or unrecorded command"):
             GenericCliAdapter(cli_cmd="fakecli --isolated -p", model_name="m", cache_dir=tmp_path)
 
+        # Same command, but called from the repo instead of an empty directory:
+        # the model sees other files, so this is another experiment too.
+        with pytest.raises(ValueError, match="call setup"):
+            GenericCliAdapter(
+                cli_cmd="fakecli -p", model_name="m", cache_dir=tmp_path,
+                isolate_cwd=not again._isolate_cwd,
+            )
+
         # A cache from before commands were recorded counts as unknown, not as equal.
         legacy = tmp_path / "old" / "predictions.jsonl"
         legacy.parent.mkdir()
@@ -556,6 +564,35 @@ class TestGenericCliCli:
         with pytest.raises(ValueError, match="first: T001"):
             GenericCliAdapter(cli_cmd="fakecli -p", model_name="old", cache_dir=tmp_path)
         assert len(legacy.read_text(encoding="utf-8").splitlines()) == 1
+
+    def test_compare_reports_a_foreign_cache_as_usage_error(self, monkeypatch, tmp_path):
+        """compare must not die with a traceback on the same refusal."""
+        import json
+
+        from click.testing import CliRunner
+
+        from mhd_pos_benchmark.adapters.cache import ResultCache
+        from mhd_pos_benchmark.adapters.generic_cli import SYSTEM_PROMPT
+        from mhd_pos_benchmark.cli import cli
+
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/fakecli"
+        )
+        monkeypatch.chdir(tmp_path)
+        old = tmp_path / "results" / "old-model" / "predictions.jsonl"
+        old.parent.mkdir(parents=True)
+        old.write_text(
+            json.dumps({"document_id": "T001", "predictions": ["NOM"],
+                        "config_hash": ResultCache.make_config_hash(200, SYSTEM_PROMPT)}) + "\n",
+            encoding="utf-8",
+        )
+        fixtures = Path(__file__).parent / "fixtures"
+        result = CliRunner().invoke(cli, [
+            "compare", str(fixtures), "--adapters", "cli",
+            "--cli-cmd", "fakecli -p", "--model", "old-model",
+        ])
+        assert result.exit_code == 2, result.output
+        assert "evaluate --cache-dir" in result.output
 
     def test_cached_adapter_still_reads_caches_without_command_hash(self, tmp_path):
         """compare must keep reading the frozen December runs."""

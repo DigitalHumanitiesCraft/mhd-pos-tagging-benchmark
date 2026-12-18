@@ -642,11 +642,14 @@ def compare(
     if adapters:
         adapter_names = [a.strip() for a in adapters.split(",")]
         for name in adapter_names:
-            model = _make_adapter(
-                name, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
-                provider=provider, api_base=api_base, preset=preset,
-                chunk_size=chunk_size,
-            )
+            try:
+                model = _make_adapter(
+                    name, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
+                    provider=provider, api_base=api_base, preset=preset,
+                    chunk_size=chunk_size,
+                )
+            except ValueError as e:
+                raise click.UsageError(str(e)) from e
             try:
                 console.print(f"\nRunning: [bold]{model.name}[/bold]...")
                 with Progress(console=console) as progress:
