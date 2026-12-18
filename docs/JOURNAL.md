@@ -1232,7 +1232,8 @@ bash scripts/reproduce_v2_2026_12.sh <path-to-ReM-cora-xml>
 
 Writes `docs/analysis/v2-2026-12/`: `stats-c{200,2000}-{raw,va-excluded}.json`,
 `holm-all-pairs-*.txt`, `vex-audit-c*.json`, `delta-*.json`, `consensus-*.json`,
-`repeats-*.json`, `local-qwen.json`. No model is called.
+`repeats-*.json`, `local-qwen.json`, and `review-sets.json` for the entry
+below. No model is called.
 
 ### Open
 
