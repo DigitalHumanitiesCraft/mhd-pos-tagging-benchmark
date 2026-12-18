@@ -1,0 +1,94 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE text SYSTEM "cora-xml.dtd">
+<!-- Synthetic document for sentence and clause segmentation. Not ReM text.
+     Sentences: [t1-t4] [t5-t10] [t11-t14] [t15-t18]
+     Clauses:   [t1-t4] [t5-t7] [t8-t10] [t11-t14] [t15-t16] [t17] [t18] -->
+<text id="S001">
+  <header>
+    <title>Segmentation Fixture</title>
+    <genre>P</genre>
+  </header>
+  <layoutinfo/>
+  <shifttags/>
+
+  <!-- Sentence 0: copula, closed by DE on the word and $E on the mark -->
+  <token id="t1" trans="er" type="token">
+    <tok_dipl id="t1_d1" trans="er" utf="er"/>
+    <tok_anno id="t1_m1" ascii="er" trans="er" utf="er"><pos tag="PPER"/><pos_gen tag="PPER"/></tok_anno>
+  </token>
+  <token id="t2" trans="was" type="token">
+    <tok_dipl id="t2_d1" trans="was" utf="was"/>
+    <tok_anno id="t2_m1" ascii="was" trans="was" utf="was"><pos tag="VAFIN"/><pos_gen tag="VAFIN"/></tok_anno>
+  </token>
+  <token id="t3" trans="guot" type="token">
+    <tok_dipl id="t3_d1" trans="guot" utf="guot"/>
+    <tok_anno id="t3_m1" ascii="guot" trans="guot" utf="guot"><pos tag="ADJD"/><pos_gen tag="ADJ"/><punc tag="DE"/></tok_anno>
+  </token>
+  <token id="t4" trans="." type="punc">
+    <tok_dipl id="t4_d1" trans="." utf="."/>
+    <tok_anno id="t4_m1" ascii="." trans="." utf="."><pos tag="$_"/><pos_gen tag="$_"/><punc tag="$E"/></tok_anno>
+  </token>
+
+  <!-- Sentence 1: subordinate clause closed by S* on a word, then perfect tense,
+       closed by DE without a handwritten mark -->
+  <token id="t5" trans="do" type="token">
+    <tok_dipl id="t5_d1" trans="do" utf="do"/>
+    <tok_anno id="t5_m1" ascii="do" trans="do" utf="do"><pos tag="KOUS"/><pos_gen tag="KOUS"/></tok_anno>
+  </token>
+  <token id="t6" trans="er" type="token">
+    <tok_dipl id="t6_d1" trans="er" utf="er"/>
+    <tok_anno id="t6_m1" ascii="er" trans="er" utf="er"><pos tag="PPER"/><pos_gen tag="PPER"/></tok_anno>
+  </token>
+  <token id="t7" trans="kam" type="token">
+    <tok_dipl id="t7_d1" trans="kam" utf="kam"/>
+    <tok_anno id="t7_m1" ascii="kam" trans="kam" utf="kam"><pos tag="VVFIN"/><pos_gen tag="VVFIN"/><punc tag="S*"/></tok_anno>
+  </token>
+  <token id="t8" trans="hat" type="token">
+    <tok_dipl id="t8_d1" trans="hat" utf="hat"/>
+    <tok_anno id="t8_m1" ascii="hat" trans="hat" utf="hat"><pos tag="VAFIN"/><pos_gen tag="VAFIN"/></tok_anno>
+  </token>
+  <token id="t9" trans="er" type="token">
+    <tok_dipl id="t9_d1" trans="er" utf="er"/>
+    <tok_anno id="t9_m1" ascii="er" trans="er" utf="er"><pos tag="PPER"/><pos_gen tag="PPER"/></tok_anno>
+  </token>
+  <token id="t10" trans="gesungen" type="token">
+    <tok_dipl id="t10_d1" trans="gesungen" utf="gesungen"/>
+    <tok_anno id="t10_m1" ascii="gesungen" trans="gesungen" utf="gesungen"><pos tag="VVPP"/><pos_gen tag="VVPP"/><punc tag="DE"/></tok_anno>
+  </token>
+
+  <!-- Sentence 2: question, QE on the word and $E on the mark -->
+  <token id="t11" trans="waz" type="token">
+    <tok_dipl id="t11_d1" trans="waz" utf="waz"/>
+    <tok_anno id="t11_m1" ascii="waz" trans="waz" utf="waz"><pos tag="PW"/><pos_gen tag="PW"/></tok_anno>
+  </token>
+  <token id="t12" trans="ist" type="token">
+    <tok_dipl id="t12_d1" trans="ist" utf="ist"/>
+    <tok_anno id="t12_m1" ascii="ist" trans="ist" utf="ist"><pos tag="VAFIN"/><pos_gen tag="VAFIN"/></tok_anno>
+  </token>
+  <token id="t13" trans="daz" type="token">
+    <tok_dipl id="t13_d1" trans="daz" utf="daz"/>
+    <tok_anno id="t13_m1" ascii="daz" trans="daz" utf="daz"><pos tag="DDS"/><pos_gen tag="DD"/><punc tag="QE"/></tok_anno>
+  </token>
+  <token id="t14" trans="." type="punc">
+    <tok_dipl id="t14_d1" trans="." utf="."/>
+    <tok_anno id="t14_m1" ascii="." trans="." utf="."><pos tag="$_"/><pos_gen tag="$_"/><punc tag="$E"/></tok_anno>
+  </token>
+
+  <!-- Sentence 3: apposition (N* on the mark, NE on a word), then imperative -->
+  <token id="t15" trans="herre" type="token">
+    <tok_dipl id="t15_d1" trans="herre" utf="herre"/>
+    <tok_anno id="t15_m1" ascii="herre" trans="herre" utf="herre"><pos tag="NA"/><pos_gen tag="NA"/></tok_anno>
+  </token>
+  <token id="t16" trans="." type="punc">
+    <tok_dipl id="t16_d1" trans="." utf="."/>
+    <tok_anno id="t16_m1" ascii="." trans="." utf="."><pos tag="$_"/><pos_gen tag="$_"/><punc tag="N*"/></tok_anno>
+  </token>
+  <token id="t17" trans="got" type="token">
+    <tok_dipl id="t17_d1" trans="got" utf="got"/>
+    <tok_anno id="t17_m1" ascii="got" trans="got" utf="got"><pos tag="NA"/><pos_gen tag="NA"/><punc tag="NE"/></tok_anno>
+  </token>
+  <token id="t18" trans="hilf" type="token">
+    <tok_dipl id="t18_d1" trans="hilf" utf="hilf"/>
+    <tok_anno id="t18_m1" ascii="hilf" trans="hilf" utf="hilf"><pos tag="VVIMP"/><pos_gen tag="VVIMP"/><punc tag="IE"/></tok_anno>
+  </token>
+</text>

@@ -18,6 +18,59 @@ _HEADER_FIELDS = [
 ]
 
 
+# The <punc> layer, after Klein & Dipper (2016), Handbuch zum Referenzkorpus
+# Mittelhochdeutsch, section 6 "Interpunktion" (pp. 10-11). Tags sit on the
+# last token of the unit they close ("am letzten Wort im Satz oder Teilsatz").
+#
+# Sentence ends, by sentence type: declarative, imperative, exclamative,
+# interrogative.
+SENTENCE_END_TAGS = frozenset({"DE", "IE", "EE", "QE"})
+# A handwritten punctuation mark with sentence-final function. It follows the
+# word that carries the sentence-type tag and still belongs to that sentence.
+SENTENCE_MARK_TAG = "$E"
+# Boundaries below the sentence: S* between clauses and around dislocations,
+# N* between members of an enumeration or apposition, NE at its end.
+CLAUSE_END_TAGS = frozenset({"S*", "N*", "NE"})
+KNOWN_PUNC_TAGS = SENTENCE_END_TAGS | CLAUSE_END_TAGS | {SENTENCE_MARK_TAG}
+
+
+def assign_segments(tokens: list[Token]) -> None:
+    """Number sentences and clauses from the <punc> annotation, in place.
+
+    A sentence closes after a token tagged DE, IE, EE or QE. If the next token
+    is the handwritten mark ($E), the sentence closes after that mark instead,
+    so the mark never forms a sentence of its own. A clause closes wherever a
+    sentence closes and additionally after S*, N* and NE.
+
+    Runs over every token, including punctuation that is later excluded from
+    evaluation: the boundary tags sit on those tokens as often as on words.
+    """
+    sentence = 0
+    clause = 0
+    for i, token in enumerate(tokens):
+        token.sentence = sentence
+        token.clause = clause
+        if token.punc is None:
+            continue
+        if token.punc not in KNOWN_PUNC_TAGS:
+            raise ValueError(
+                f"Token {token.id}: unknown <punc> tag {token.punc!r}. "
+                f"Known: {', '.join(sorted(KNOWN_PUNC_TAGS))}"
+            )
+        if token.punc in CLAUSE_END_TAGS:
+            clause += 1
+        elif token.punc == SENTENCE_MARK_TAG:
+            sentence += 1
+            clause += 1
+        else:  # sentence-type tag on a word
+            followed_by_mark = (
+                i + 1 < len(tokens) and tokens[i + 1].punc == SENTENCE_MARK_TAG
+            )
+            if not followed_by_mark:
+                sentence += 1
+                clause += 1
+
+
 def parse_document(path: Path) -> Document:
     """Parse a single CORA-XML file into a Document."""
     tree = etree.parse(path)
@@ -29,6 +82,10 @@ def parse_document(path: Path) -> Document:
     tokens: list[Token] = []
     for token_el in root.iter("token"):
         tokens.extend(_parse_token(token_el))
+    try:
+        assign_segments(tokens)
+    except ValueError as e:
+        raise ValueError(f"{path.name}: {e}") from e
 
     return Document(
         id=doc_id,
@@ -77,21 +134,28 @@ def _parse_token(token_el: etree._Element) -> list[Token]:
     is_multimod = len(anno_elements) > 1
 
     for anno_el in anno_elements:
-        pos_el = anno_el.find("pos")
-        if pos_el is None:
-            skipped += 1
-            continue
-
-        pos_tag = pos_el.get("tag", "")
-        if not pos_tag:
-            skipped += 1
-            continue
-
         anno_id = anno_el.get("id", "")
+        punc_el = anno_el.find("punc")
+        punc = punc_el.get("tag") if punc_el is not None else None
+
+        pos_el = anno_el.find("pos")
+        pos_tag = pos_el.get("tag", "") if pos_el is not None else ""
+        if not pos_tag:
+            # Dropping this element would silently drop a sentence or clause
+            # boundary. ReM v2.1 has no such case (0 of 443,389 punc elements).
+            if punc is not None:
+                raise ValueError(
+                    f"tok_anno {anno_id or '?'} carries <punc tag={punc!r}> but no POS tag"
+                )
+            skipped += 1
+            continue
+
         mod_utf = anno_el.get("utf", "")
 
         lemma_el = anno_el.find("lemma")
         lemma = lemma_el.get("tag") if lemma_el is not None else None
+        pos_gen_el = anno_el.find("pos_gen")
+        pos_gen = pos_gen_el.get("tag") if pos_gen_el is not None else None
 
         tokens.append(Token(
             id=anno_id,
@@ -100,6 +164,8 @@ def _parse_token(token_el: etree._Element) -> list[Token]:
             pos_hits=pos_tag,
             lemma=lemma,
             is_multimod=is_multimod,
+            pos_gen=pos_gen,
+            punc=punc,
         ))
 
     if skipped:

@@ -19,6 +19,16 @@ class Token:
     pos_mhdbdb: str | None = None
     lemma: str | None = None
     is_multimod: bool = False
+    # Lemma-level POS (<pos_gen>): what the word is as a lexeme, where <pos> says
+    # how it is used here. A participle used as an adjective has pos ADJD and
+    # pos_gen VVPP.
+    pos_gen: str | None = None
+    # ReM sentence-type annotation (<punc>) on the last token of a unit, or None.
+    punc: str | None = None
+    # Running index of the sentence and of the clause this token belongs to,
+    # counted over all tokens of the document (see rem_parser.assign_segments).
+    sentence: int = 0
+    clause: int = 0
 
     @property
     def form_for_tagging(self) -> str:
