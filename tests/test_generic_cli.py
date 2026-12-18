@@ -516,10 +516,59 @@ class TestGenericCliCli:
             "--adapter", "cli",
             "--cli-cmd", "fakecli -p",
             "--model", "test-model",
+            "--cache-dir", str(tmp_path),
         ])
         assert result.exit_code == 0, result.output
         assert "test-model" in result.output
         assert "Accuracy" in result.output
+        # The run lands in the directory it was given, not in results/.
+        assert (tmp_path / "test-model" / "predictions.jsonl").exists()
+        assert (tmp_path / "test-model" / "run_metadata.json").exists()
+
+    def test_cache_made_with_another_command_is_not_replayed(self, monkeypatch, tmp_path):
+        """A hardened preset must not hand out predictions of the unhardened one."""
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/fakecli"
+        )
+        first = GenericCliAdapter(cli_cmd="fakecli -p", model_name="m", cache_dir=tmp_path)
+        first._cache.put("T001", ["NOM"])
+        first.close()
+
+        # Same command: the cache is reused.
+        again = GenericCliAdapter(cli_cmd="fakecli -p", model_name="m", cache_dir=tmp_path)
+        assert again._cache.get("T001") == ["NOM"]
+        again.close()
+
+        # Another command, same chunk size and prompt: refused, nothing overwritten.
+        with pytest.raises(ValueError, match="different or unrecorded command"):
+            GenericCliAdapter(cli_cmd="fakecli --isolated -p", model_name="m", cache_dir=tmp_path)
+
+        # A cache from before commands were recorded counts as unknown, not as equal.
+        legacy = tmp_path / "old" / "predictions.jsonl"
+        legacy.parent.mkdir()
+        legacy.write_text(
+            json.dumps({"document_id": "T001", "predictions": ["NOM"],
+                        "config_hash": again._cache.config_hash}) + "\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="first: T001"):
+            GenericCliAdapter(cli_cmd="fakecli -p", model_name="old", cache_dir=tmp_path)
+        assert len(legacy.read_text(encoding="utf-8").splitlines()) == 1
+
+    def test_cached_adapter_still_reads_caches_without_command_hash(self, tmp_path):
+        """compare must keep reading the frozen December runs."""
+        import json
+
+        from mhd_pos_benchmark.adapters.cached import CachedAdapter
+
+        (tmp_path / "frozen").mkdir()
+        (tmp_path / "frozen" / "predictions.jsonl").write_text(
+            json.dumps({"document_id": "T001", "predictions": ["NOM"], "config_hash": "abc"}) + "\n",
+            encoding="utf-8",
+        )
+        assert CachedAdapter("frozen", tmp_path)._cache.get("T001") == ["NOM"]
 
     def test_cli_adapter_requires_preset_or_cli_cmd(self):
         from pathlib import Path

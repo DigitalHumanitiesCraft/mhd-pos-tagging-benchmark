@@ -23,9 +23,17 @@ class ResultCache:
         adapter_name: str,
         cache_dir: Path | None = None,
         config_hash: str | None = None,
+        command_hash: str | None = None,
     ) -> None:
         self._adapter_name = adapter_name
         self._config_hash = config_hash
+        # Identifies the command that produces the predictions (CLI adapter).
+        # Kept apart from config_hash, which names the protocol (chunk size,
+        # prompt) and is what `compare` groups runs by.
+        self._command_hash = command_hash
+        # Documents whose cached entry was made with another command, or with
+        # an unknown one. Never loaded; the adapter decides what to do.
+        self.foreign_documents: list[str] = []
         self._cache_dir = (cache_dir or Path("results")) / adapter_name
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         self._cache_file = self._cache_dir / "predictions.jsonl"
@@ -54,6 +62,9 @@ class ResultCache:
                     and entry.get("config_hash")
                     and entry["config_hash"] != self._config_hash
                 ):
+                    continue
+                if self._command_hash and entry.get("command_hash") != self._command_hash:
+                    self.foreign_documents.append(entry["document_id"])
                     continue
                 cache[entry["document_id"]] = entry["predictions"]
                 self._loaded_hashes.add(entry.get("config_hash"))
@@ -99,6 +110,8 @@ class ResultCache:
             entry = {"document_id": document_id, "predictions": predictions}
             if self._config_hash:
                 entry["config_hash"] = self._config_hash
+            if self._command_hash:
+                entry["command_hash"] = self._command_hash
             line = json.dumps(entry, ensure_ascii=False)
             with open(self._cache_file, "a", encoding="utf-8") as f:
                 f.write(line + "\n")
@@ -118,6 +131,8 @@ class ResultCache:
                     entry = {"document_id": doc_id, "predictions": preds}
                     if self._config_hash:
                         entry["config_hash"] = self._config_hash
+                    if self._command_hash:
+                        entry["command_hash"] = self._command_hash
                     f.write(json.dumps(entry, ensure_ascii=False) + "\n")
             Path(tmp_path).replace(self._cache_file)
         except BaseException:

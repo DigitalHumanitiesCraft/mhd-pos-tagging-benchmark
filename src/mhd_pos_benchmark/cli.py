@@ -114,10 +114,13 @@ def _make_adapter(
     api_base: str | None = None,
     preset: str | None = None,
     chunk_size: int | None = None,
+    cache_dir: Path | None = None,
 ):
     """Instantiate an adapter by name."""
     # Only pass chunk_size when set, so adapter defaults stay in one place
     chunk_kwargs = {} if chunk_size is None else {"chunk_size": chunk_size}
+    if cache_dir is not None:
+        chunk_kwargs["cache_dir"] = cache_dir
     if name == "passthrough":
         from mhd_pos_benchmark.adapters.gold_passthrough import GoldPassthroughAdapter
 
@@ -353,8 +356,16 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     default=None,
     help="CLI preset for --adapter cli (claude, gemini, codex, copilot). Knows flags, output format, etc.",
 )
+@click.option(
+    "--cache-dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Where this run's predictions and run_metadata.json go, as "
+    "<cache-dir>/<model>/ (default: results/). Give every new experiment its own.",
+)
 def evaluate(
     corpus_dir: Path | None,
+    cache_dir: Path | None,
     adapter: str,
     subset: int | None,
     documents_arg: str | None,
@@ -383,10 +394,14 @@ def evaluate(
     corpus_dir = _resolve_corpus_dir(corpus_dir)
     api_key = _resolve_api_key(api_key)
     documents = _parse_and_map(corpus_dir, subset, documents_arg)
-    model = _make_adapter(
-        adapter, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
-        provider=provider, api_base=api_base, preset=preset, chunk_size=chunk_size,
-    )
+    try:
+        model = _make_adapter(
+            adapter, documents, api_key=api_key, cli_cmd=cli_cmd, model=model_name,
+            provider=provider, api_base=api_base, preset=preset, chunk_size=chunk_size,
+            cache_dir=cache_dir,
+        )
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
 
     try:
         console.print(f"\nRunning evaluation with adapter: [bold]{model.name}[/bold]...")

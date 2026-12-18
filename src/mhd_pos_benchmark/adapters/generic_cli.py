@@ -196,7 +196,23 @@ class GenericCliAdapter(ModelAdapter):
         self._resolved_executable = resolved
 
         config_hash = ResultCache.make_config_hash(chunk_size, SYSTEM_PROMPT)
-        self._cache = ResultCache(self._model_name, cache_dir, config_hash=config_hash)
+        # The command is part of the experiment: isolation flags, and through
+        # them the user config a CLI loads, change what the model sees. A cache
+        # made with another command must not be replayed as this run's result.
+        command = " ".join([self._preset.command, *self._preset.extra_flags])
+        command_hash = hashlib.sha256(command.encode("utf-8")).hexdigest()[:12]
+        self._cache = ResultCache(
+            self._model_name, cache_dir, config_hash=config_hash, command_hash=command_hash,
+        )
+        if self._cache.foreign_documents:
+            n = len(self._cache.foreign_documents)
+            raise ValueError(
+                f"{self._cache.directory} already holds predictions for {n} document(s) "
+                f"of this configuration that were made with a different or unrecorded "
+                f"command (first: {self._cache.foreign_documents[0]}). Replaying or "
+                f"overwriting them would mix two experiments. Use a fresh --cache-dir "
+                f"for this run."
+            )
         self.recorder = RunRecorder()
 
     @property
