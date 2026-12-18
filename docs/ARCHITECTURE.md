@@ -162,10 +162,10 @@ Exception: `DPOS*` always → POS regardless of suffix.
 ```
 src/mhd_pos_benchmark/
 ├── __init__.py              # version
-├── cli.py                   # Click CLI: parse, mapping, evaluate, compare
+├── cli.py                   # Click CLI: parse, mapping, evaluate, compare, vex-audit, doctor
 ├── data/
 │   ├── corpus.py            # Token, Document dataclasses
-│   ├── rem_parser.py        # CORA-XML → Document (lxml)
+│   ├── rem_parser.py        # CORA-XML → Document (lxml), sentence and clause numbering from <punc>
 │   └── subset.py            # Genre-stratified sampling + explicit ID selection
 ├── mapping/
 │   ├── tagset_mapper.py     # Load YAML, map tags, find unmapped
@@ -179,10 +179,14 @@ src/mhd_pos_benchmark/
 │   ├── cli_presets.py       # Built-in CLI presets (claude, antigravity, gemini, codex, copilot) + cli-profiles.yaml loader
 │   ├── cached.py            # CachedAdapter: load predictions from previous evaluate runs
 │   ├── prompt_template.py   # Shared prompt + response parsing for all LLMs
-│   └── cache.py             # JSONL result cache with config hash
+│   ├── cache.py             # JSONL result cache with config hash
+│   └── run_metadata.py      # run_metadata.json: route, CLI version, times, retry/timeout counters
 └── evaluation/
     ├── comparator.py        # Align gold vs predicted, continue-on-error
     ├── metrics.py           # Accuracy, P/R/F1, confusion (sklearn)
+    ├── significance.py      # Wilson, exact McNemar, Holm, cluster bootstrap, sign-flip
+    ├── stats_report.py      # compare --stats: intervals and paired tests by design family
+    ├── vex_audit.py         # VA* tokens: auxiliary or lexical, accuracy under four readings
     └── report.py            # Console (rich) + JSON output
 ```
 

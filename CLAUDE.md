@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 176 tests
+pytest                          # 284 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -50,6 +50,11 @@ mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5 \
 
 # Compare (baselines or cached results)
 mhd-bench compare corpus/ --adapters passthrough,majority --subset 3
+
+# Frozen runs: intervals, paired tests with Holm correction, VEX audit
+mhd-bench compare corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ... --stats
+mhd-bench vex-audit corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ...
+bash scripts/reproduce_paper_2026_12.sh corpus/   # every number of the 2026-12-18 journal entry
 ```
 
 Adapters: `passthrough`, `majority`, `api` (any OpenAI-compatible API), `cli` (any CLI tool)
@@ -85,6 +90,19 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   scores differ by route, we are measuring the harness, so record the route.
 - `claude --bare` isolates best but never reads OAuth, so it requires an
   `ANTHROPIC_API_KEY`.
+- **Only the `claude` preset is isolated (probed 2026-12-18).** `codex` and
+  `antigravity` load the user's global instruction file, and `antigravity` can
+  write files. Neither CLI has a flag against it. Re-probe with
+  `scripts/probe_isolation.py` after any CLI update, and say so next to any
+  number that came through those two routes.
+- **Results live in `runs/`, not `results/`.** `results/` is the gitignored
+  working cache. A run that is cited anywhere gets frozen under `runs/` and is
+  never overwritten there.
+- **The parser sends a truncated form for words broken across a line** (235 of
+  7,531 tokens in the pinned documents). Fixing it changes the model input, so
+  it needs new runs and must not be mixed with the December runs.
+- **A raw p-value below 0.05 is not a result.** Use `compare --stats` and quote
+  what survives Holm at token and sentence level.
 - **Chunk size is a confounder, not a knob.** Measured on M021: 0.8981 at chunk 200
   vs 0.9135 in a single 1364-token call. Only compare models at the same
   `--chunk-size`; the cache config hash separates runs and `compare` warns on

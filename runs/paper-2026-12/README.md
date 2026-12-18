@@ -29,6 +29,15 @@ All twelve runs cover the same 8 documents (7,531 evaluable tokens):
 
 ## What these files do not prove
 
+- **Ten of the twelve runs were not isolated from the user's setup.** A probe
+  on 2026-12-18 (`docs/isolation-probe-2026-12-18.json`) found that the
+  `codex` and `antigravity` presets, as used here, load the user's global
+  instruction file and give the model tools. Only the `claude` preset keeps
+  both out. Whether that moved any score is not known.
+- **235 of the 7,531 tokens were sent as a truncated form.** Words broken
+  across a line reached the models as their first part only
+  (`scripts/truncated_forms.py`). The runs score 64 to 82 % on those tokens and
+  91 to 93 % on the rest.
 - **The route is not recorded in the data.** The column above is taken from the
   paper draft (Section 3, Table 2). Nothing in this repository logged which CLI
   produced which file. Runs made after 2026-12-18 carry a `run_metadata.json`
@@ -49,4 +58,11 @@ All twelve runs cover the same 8 documents (7,531 evaluable tokens):
 mhd-bench compare --cache-dir runs/paper-2026-12 \
   --models gemini-4-carbon-low,gpt-6.3-astra \
   --documents M033,M174,M040,M255,M226,M021,M114,M121S
+```
+
+Everything reported in `docs/JOURNAL.md` (2026-12-18), with intervals, tests
+and the VEX audit, in one step and without calling a model:
+
+```bash
+bash scripts/reproduce_paper_2026_12.sh <path-to-ReM-cora-xml>
 ```

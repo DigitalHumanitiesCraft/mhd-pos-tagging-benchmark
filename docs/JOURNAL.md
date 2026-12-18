@@ -734,3 +734,210 @@ comparative numbers were produced today.
 3. Only then touch the paper table.
 
 **Git:** committed and pushed to main on 2026-08-18.
+
+---
+
+## 2026-12-18: The December head-to-head, recomputed and audited
+
+**Summary:** Twelve complete runs over the eight pinned documents existed in the
+gitignored `results/` folder, and their evaluation existed only in a paper
+draft. This entry puts both into the repository: the predictions are frozen
+under `runs/paper-2026-12/`, and every number below is recomputed from them by
+code that is tested here. Four method gaps were closed (clustered significance
+tests, the VEX question, run metadata, CLI isolation), and two of them turned
+up findings that limit what the twelve runs show. 284 tests green, ruff clean.
+
+**Phase:** Evaluation. No new model run was made today.
+
+### The runs (made 2026-12-17, one of them 2026-03-19)
+
+Eight documents, 7,531 evaluable tokens, 756 ReM sentences. Accuracy with the
+Wilson interval over tokens and a bootstrap interval that resamples whole
+sentences within each document (10,000 resamples, seed 20261218).
+
+| Run | Chunk | Route | Correct | Acc % | Wilson 95 % | Sentence bootstrap 95 % |
+|---|---:|---|---:|---:|---|---|
+| `gemini-4-carbon-low-c2000` | 2000 | antigravity | 6963 | 92.46 | 91.84 to 93.03 | 91.85 to 93.07 |
+| `gemini-4-neon-medium-c2000` | 2000 | antigravity | 6942 | 92.18 | 91.55 to 92.76 | 91.51 to 92.83 |
+| `gemini-4-neon-medium` | 200 | antigravity | 6935 | 92.09 | 91.45 to 92.67 | 91.44 to 92.73 |
+| `gemini-4-carbon-low` | 200 | antigravity | 6929 | 92.01 | 91.37 to 92.60 | 91.36 to 92.65 |
+| `gpt-6.3-astra-c2000` | 2000 | codex | 6919 | 91.87 | 91.23 to 92.47 | 91.21 to 92.52 |
+| `gemini-4-neon-low` | 200 | antigravity | 6909 | 91.74 | 91.10 to 92.34 | 91.08 to 92.40 |
+| `gpt-6.3-astra` | 200 | codex | 6875 | 91.29 | 90.63 to 91.91 | 90.61 to 91.97 |
+| `claude-fable-5-2` | 200 | claude | 6865 | 91.16 | 90.49 to 91.78 | 90.48 to 91.85 |
+| `gpt-6.2-sol` | 200 | codex | 6827 | 90.65 | 89.97 to 91.29 | 89.96 to 91.34 |
+| `gemini-4-hydrogen-low` | 200 | antigravity | 6824 | 90.61 | 89.93 to 91.25 | 89.92 to 91.31 |
+| `gemini-3.1-pro-preview` | 200 | not recorded | 6784 | 90.08 | 89.39 to 90.74 | 89.32 to 90.83 |
+| `claude-opus-5-5-high` | 200 | antigravity | 6777 | 89.99 | 89.29 to 90.65 | 89.26 to 90.71 |
+
+The twelve accuracies equal Table 2 of the paper draft
+(`mhdbdb-tei-only/publications/PAPER-MHD-POS-BENCHMARK-2026.md`), which was
+computed in a separate session with code that is not in this repository. The
+route column is taken from that draft: nothing here logged it. Chunk 200 and
+chunk 2000 are different experiments and belong in separate tables. They share
+one table above only to list the runs.
+
+What the files cannot tell us, and nothing else can any more: runtimes, retries,
+timeouts and CLI versions of these runs, the reasoning effort of the three GPT
+runs (the Codex user config, last changed on 2026-12-16, sets `medium`, and the
+preset set nothing),
+and the route and temperature of the March Gemini run. Every configuration was
+run once, so there is no measure of run-to-run variation.
+
+### Significance: what holds
+
+`mhd-bench compare --stats` tests each pair at three levels. Tokens: exact
+McNemar. Sentences: a paired cluster bootstrap that resamples sentences within
+documents. Documents: the per-document differences with an exact sign-flip
+test, which with eight documents cannot go below p = 0.0078 and therefore
+describes consistency instead of carrying a correction. Holm-Bonferroni is
+applied within families fixed by the design: all pairs at chunk 200 (36), all
+pairs at chunk 2000 (3), and the same model at chunk 2000 against chunk 200
+(3). The other 24 of 66 possible pairs cross configurations and are not tested.
+
+| Family | Pairs | McNemar p < 0.05, uncorrected | Holm, tokens | Holm, tokens and sentences |
+|---|---:|---:|---:|---:|
+| Chunk 200 | 36 | 31 | 23 | 22 |
+| Chunk 2000 | 3 | 1 | 1 | 1 |
+| Chunk 2000 vs 200, same model | 3 | 2 | 2 | 2 |
+
+Read the chunk-200 family as three tiers with soft edges. The three Gemini 4
+runs `neon-medium`, `carbon-low` and `neon-low` cannot be told apart from each
+other. `gpt-6.3-astra` and `claude-fable-5-2` cannot be told apart from each
+other (+0.13 points, p = 0.54) and both sit below `neon-medium` and
+`carbon-low`. `gpt-6.2-sol`, `gemini-4-hydrogen-low`, `gemini-3.1-pro-preview`
+and `claude-opus-5-5-high` form the lower group, within which no difference
+survives the correction. Nine of the 31 uncorrected "significant" pairs do not
+hold. The uncorrected p-values agree with Table 3 of the draft where both exist
+(`neon-medium` vs `carbon-low` 0.695, `carbon-low` vs `neon-low` 0.147,
+`neon-medium` vs `neon-low` 0.0157).
+
+Chunk size: the whole-document gain holds for `gpt-6.3-astra` (+0.58 points)
+and `gemini-4-carbon-low` (+0.45) and not for `gemini-4-neon-medium` (+0.09,
+p = 0.57). At chunk 2000 only `carbon-low` over `astra` holds.
+
+The document level qualifies several token-level results. `gpt-6.2-sol` beats
+`claude-opus-5-5-high` on 7 of 8 documents and still has a sign-flip p of 1.00,
+because the one remaining document outweighs the other seven. With eight texts
+of 94 to 1,619 tokens, one text can carry or cancel a difference.
+
+Repeating all of it without the auxiliary tokens (`--gold va-excluded`, 7,221
+tokens) changes one verdict: 22 instead of 23 pairs survive Holm at token level
+in the chunk-200 family, and 22 hold at both levels, as before.
+
+### The VEX question, measured instead of bounded
+
+ReM tags every form of *haben*, *sîn/wësen* and *wërden* as `VA*`, whatever it
+does in the sentence. The mapping sends all of them to VEX. The MHDBDB
+guideline, which is in the prompt, wants VEX only with a past participle and
+VRB for copula and full verb. The draft handled this with an upper bound that
+credits every such disagreement to the model (95.31 % for the best run).
+
+`mhd-bench vex-audit` replaces the bound with a classification. The parser now
+reads ReM's sentence and clause boundaries (`<punc>`, after Klein and Dipper
+2016, section 6), so the question "is there a past participle in this
+sentence" can be asked. The eight documents have 310 `VA*` tokens and 97 past
+participles.
+
+| Reading of the 310 `VA*` tokens | VRB | VEX | Open |
+|---|---:|---:|---:|
+| Rule A: each participle claims the nearest `VA*` of its sentence | 216 | 90 | 4 |
+| Rule B: any participle in the sentence | 189 | 118 | 3 |
+
+"Open" are constructions the guideline has to decide, such as a participle
+used as predicative adjective or *wërden* with an infinitive. They count
+neither way. The two rules disagree on 28 tokens, which is the list to check
+by hand first.
+
+Every run tags 215 to 219 of the 310 as VRB. Under rule A, 206 to 211 of those
+fall on copula and full-verb uses and 2 to 8 on real auxiliaries. So the VEX
+"errors" are almost entirely the guideline conflict, and the models separate
+the two uses about as rule A does.
+
+| Run | Raw (7,531) | `VA*` excluded (7,221) | Rule A (7,527) | Rule B (7,528) | Upper bound (7,531) |
+|---|---:|---:|---:|---:|---:|
+| `gemini-4-carbon-low-c2000` | 92.46 | 95.11 | 95.20 | 94.85 | 95.31 |
+| `gemini-4-neon-medium` | 92.09 | 94.72 | 94.83 | 94.47 | 94.94 |
+| `gpt-6.3-astra` | 91.29 | 93.95 | 93.99 | 93.64 | 94.18 |
+| `claude-fable-5-2` | 91.16 | 93.84 | 93.90 | 93.54 | 94.06 |
+| `claude-opus-5-5-high` | 89.99 | 92.60 | 92.68 | 92.32 | 92.86 |
+
+All twelve rows are in `docs/analysis/2026-12-18/vex-audit.json`. The honest
+single number is the one without the `VA*` tokens, because it assumes nothing.
+Rules A and B are a heuristic, not gold: do not rank or test on them. A blind
+annotation sheet for the 310 tokens can be written with `--sheet`, and hand
+labels come back in through `--manual-labels`.
+
+### Isolation: only one of the three routes is isolated
+
+`scripts/probe_isolation.py` asks each CLI, through its preset, three things:
+does an instruction file in the working directory reach the model, does the
+user's own instruction file reach it, and can the model write a file. Each CLI
+has a control without the preset, and all nine control probes hit.
+
+| Preset, as used for the December runs | Project file | User instructions | Can write files |
+|---|---|---|---|
+| `claude` (Claude Code 2.1.352) | no | no | no |
+| `codex` (codex-cli 0.178.0) | yes | yes | yes |
+| `antigravity` (agy 1.6.0) | yes | yes | yes |
+
+Ten of the twelve runs went through `codex` or `antigravity`. Their calls
+carried the user's global instruction file and had tools. The working directory
+was empty, so no project file was read, but that rested on the empty directory
+and on no flag. This does not show that any score moved. It shows that those
+ten runs are not the clean zero-shot calls the `claude` run is, and the gap
+between `claude-fable-5-2` (isolated) and the others mixes model, wrapper and
+whatever the user instructions did.
+
+What could be fixed: `codex` now runs with `--ignore-user-config
+--ignore-rules`, after which the write probe fails. It still loads `AGENTS.md`.
+`agy` has no flag for any of it: `--mode plan --sandbox` changed nothing and
+`--settings` rejects a `context` key. Token overhead is known for `claude` only
+(702 to 741 input tokens against 58,452 and more in the control), since the
+other two print no usage in this mode. Result file:
+`docs/isolation-probe-2026-12-18.json`. `agy` updated itself on the morning of
+the probe, so its version on the day of the runs is unknown.
+
+### Truncated word forms
+
+The parser takes the first `<tok_dipl>` of a token as its diplomatic form. A
+word broken across a line has several, so the models were sent `heili` for
+`heiligo`. `scripts/truncated_forms.py` counts 235 such tokens among the 7,531
+(3.12 %). On them the runs score 64.26 to 81.70 %, on the other 7,296 tokens
+90.80 to 92.80 %. The spread between runs is far wider on the truncated forms
+(17 points) than on the rest (2 points), so part of the measured difference
+between models is how well each guesses a word from its first syllables.
+
+The parser is not changed here. The twelve runs were made with these inputs,
+and a fix is a new input condition that needs new runs. Until then every
+accuracy above is a lower estimate, and the draft's phrase "diplomatic surface
+form" is not accurate for 3 % of the tokens.
+
+### Reproduce
+
+`bash scripts/reproduce_paper_2026_12.sh <cora-xml-dir>` recomputes the three
+result files in `docs/analysis/2026-12-18/` from the frozen runs without
+calling a model. New runs write a `run_metadata.json` next to their
+predictions (CLI version, route, command template, times, retry and timeout
+counters).
+
+### Open
+
+- **Hand labels for the 310 `VA*` tokens** (Katharina). Until then the VEX
+  split is a heuristic and the number to quote is the one without `VA*`.
+- **Re-run under clean conditions**: full diplomatic forms, isolated routes
+  where they exist, metadata logged, and repeats to measure run-to-run
+  variation. Routes that cannot be isolated should be reached through an API
+  instead.
+- **Three single-document caches are byte-identical** (`gemini-4-carbon-high`,
+  `gemini-4-carbon-medium`, `gemini-4-neon-high`, M033 only). They are not part
+  of the twelve runs. Identical output from three configurations needs an
+  explanation before any of them is cited.
+- **The eight documents are not a designed sample.** They are what the March
+  run completed out of a `--subset 10` draw. The two longest texts dropped out,
+  and no document is longer than 1,775 tokens.
+- **Macro-F1 averages over the union of gold and predicted labels**, so a
+  tagger that invents a seventeenth tag changes the denominator. Not touched
+  today.
+- Older items unchanged: KO* still excluded, inter-annotator consistency in ReM
+  unchecked, RESEARCH.md citations unverified, edition matching deferred.
