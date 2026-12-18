@@ -1,0 +1,79 @@
+{
+  "runs": [
+    {
+      "adapter": "api",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 20,
+      "cli_version": null,
+      "command_template": null,
+      "config_hash": "0a679097a857",
+      "counters": {
+        "calls_total": 8,
+        "chunks_total": 6,
+        "failed_chunks": 1,
+        "retries": 2,
+        "timeouts": 0,
+        "tokens_tagged": 94
+      },
+      "decoding": {
+        "temperature": 0.0
+      },
+      "documents": [
+        "M033",
+        "M174"
+      ],
+      "documents_from_cache": [],
+      "error": "RuntimeError",
+      "finished_at": "2026-12-18T11:30:15Z",
+      "isolation": null,
+      "model": "qwen2.5:14b",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "route": "http://localhost:11434/v1",
+      "started_at": "2026-12-18T11:28:39Z",
+      "status": "failed",
+      "wall_seconds": 95.6
+    },
+    {
+      "adapter": "api",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 20,
+      "cli_version": null,
+      "command_template": null,
+      "config_hash": "5cc6facb30f4",
+      "counters": {
+        "calls_total": 520,
+        "chunk_splits": 34,
+        "chunks_total": 449,
+        "failed_chunks": 34,
+        "retries": 71,
+        "timeouts": 0,
+        "tokens_tagged": 7531
+      },
+      "decoding": {
+        "split_on_mismatch": true,
+        "temperature": 0.0
+      },
+      "documents": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ],
+      "documents_from_cache": [],
+      "error": null,
+      "finished_at": "2026-12-18T13:15:37Z",
+      "isolation": null,
+      "model": "qwen2.5:14b",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "route": "http://localhost:11434/v1",
+      "started_at": "2026-12-18T11:35:57Z",
+      "status": "completed",
+      "wall_seconds": 5980.4
+    }
+  ],
+  "schema_version": 1
+}

@@ -1,0 +1,48 @@
+{
+  "runs": [
+    {
+      "adapter": "cli",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 2000,
+      "cli_version": "1.6.0",
+      "command_template": "agy --model {model} --disable-slash-commands --dangerously-skip-permissions --print-timeout 20m -p",
+      "config_hash": "e41c8327cffc",
+      "counters": {
+        "calls_total": 8,
+        "chunks_total": 8,
+        "failed_chunks": 0,
+        "retries": 0,
+        "timeouts": 0,
+        "tokens_tagged": 7531
+      },
+      "decoding": {
+        "note": "not controllable through this CLI",
+        "temperature": null
+      },
+      "documents": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ],
+      "documents_from_cache": [],
+      "error": null,
+      "finished_at": "2026-12-18T11:01:28Z",
+      "isolation": {
+        "isolate_cwd": true,
+        "probe": "docs/isolation-probe-2026-12-18.json"
+      },
+      "model": "gemini-4-neon-medium",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "route": "antigravity",
+      "started_at": "2026-12-18T10:41:43Z",
+      "status": "completed",
+      "wall_seconds": 1184.4
+    }
+  ],
+  "schema_version": 1
+}

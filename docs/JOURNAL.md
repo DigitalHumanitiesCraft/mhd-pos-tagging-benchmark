@@ -953,3 +953,282 @@ predictions of the old one: give each experiment its own `--cache-dir`.
   today.
 - Older items unchanged: KO* still excluded, inter-annotator consistency in ReM
   unchecked, RESEARCH.md citations unverified, edition matching deferred.
+
+---
+
+## 2026-12-18: Wave 2, the re-run with whole word forms
+
+**Summary:** The parser now sends the whole word where a word is broken across
+a line, and all runs were made again on the eight pinned documents: eight
+configurations at chunk size 200, five on the full text, three repetitions of
+two of them, the same model by two routes, and one local model. Every run has a
+`run_metadata.json`. The runs are frozen under `runs/v2-2026-12/`, and every
+number below is recomputed from them by `scripts/reproduce_v2_2026_12.sh`.
+The December runs under `runs/paper-2026-12/` are unchanged. The short version:
+all scores rise, the five best configurations can no longer be told apart, and
+a paired test between two runs of one model already reaches p = 0.0046.
+397 tests green, ruff clean.
+
+**Phase:** Evaluation, with new model runs.
+
+### What changed in the code
+
+- **Parser, input form version 2.** `form_diplomatic` joins all `<tok_dipl>`
+  parts of a token and drops the line break mark `⸗` at a seam. Reasoning in
+  [CORA-XML-FORMAT.md](CORA-XML-FORMAT.md). `scripts/truncated_forms.py`
+  reports 0 of 7,531 truncated forms, against 235 under version 1. The config
+  hash includes the form version and the user prompt template, so no December
+  prediction can be replayed as a new run.
+- **`evaluate --repeats N`** writes complete runs to `<cache-dir>/rep-1..N/` and
+  prints the variance. `mhd-bench repeats` recomputes it from stored runs.
+- **`--reasoning-effort`** pins the level for `codex` (`-c
+  model_reasoning_effort=`) and `claude` (`--effort`). It is part of the cache
+  identity and stored under `decoding` in `run_metadata.json`. `antigravity`
+  carries the level in the model ID.
+- **`--split-on-mismatch`** (API adapter): a chunk that still returns the wrong
+  number of tags after the retries is halved and sent again, down to single
+  words. No tag is invented. Needed for the local model.
+- **`mhd-bench consensus`** and **`mhd-bench delta`** compare two cached runs
+  without a model call. `delta` splits the tokens into those truncated under
+  form version 1 and the rest.
+- A model name with a colon (`qwen2.5:14b`) gets a portable cache directory.
+
+### The runs (all made 2026-12-18)
+
+Eight documents, 7,531 evaluable tokens, 756 ReM sentences. Wilson interval over
+tokens. "No VA" leaves out the 310 auxiliary tokens (7,221 tokens). Time is the
+wall time of the model calls from `run_metadata.json`, without parsing. No run
+had a timeout. Source: `stats-c200-raw.json`, `stats-c200-va-excluded.json` and
+the two `c2000` files in `docs/analysis/v2-2026-12/`.
+
+Chunk size 200 (42 calls per run):
+
+| Run | Route | Accuracy | Wilson 95 % | No VA | Macro-F1 | Time |
+|---|---|---:|---|---:|---:|---:|
+| `claude-fable-5-2` | claude | 92.55 % (6,970) | 91.94 to 93.12 | 95.22 % | 0.8848 | 19.1 min |
+| `gemini-4-carbon-low` | antigravity | 92.54 % (6,969) | 91.92 to 93.11 | 95.21 % | 0.8847 | 13.8 min |
+| `gemini-4-neon-medium` | antigravity | 92.47 % (6,964) | 91.85 to 93.05 | 95.13 % | 0.8918 | 51.2 min |
+| `gemini-4-neon-low` | antigravity | 92.46 % (6,963) | 91.84 to 93.03 | 95.11 % | 0.8833 | 19.8 min |
+| `gpt-6.3-astra` | codex, medium | 92.34 % (6,954) | 91.72 to 92.92 | 94.99 % | 0.8820 | 17.0 min |
+| `gpt-6.2-sol` | codex, medium | 91.90 % (6,921) | 91.26 to 92.50 | 94.53 % | 0.8781 | 35.9 min |
+| `claude-opus-5-5` | claude, high | 91.89 % (6,920) | 91.25 to 92.48 | 94.52 % | 0.8769 | 14.3 min |
+| `claude-opus-5-5-high` | antigravity | 91.34 % (6,879) | 90.69 to 91.96 | 93.96 % | 0.8725 | 20.0 min |
+
+Full text (`--chunk-size 2000`, 8 calls per run). For the two repeated models
+the row is the first of three repetitions:
+
+| Run | Route | Accuracy | Wilson 95 % | No VA | Macro-F1 | Time |
+|---|---|---:|---|---:|---:|---:|
+| `gemini-4-neon-medium` | antigravity | 92.91 % (6,997) | 92.31 to 93.47 | 95.60 % | 0.8924 | 19.7 min |
+| `claude-fable-5-2` | claude | 92.84 % (6,992) | 92.24 to 93.40 | 95.53 % | 0.8874 | 15.2 min |
+| `gemini-4-carbon-low` | antigravity | 92.60 % (6,974) | 91.99 to 93.17 | 95.28 % | 0.8901 | 3.8 min |
+| `gpt-6.3-astra` | codex, medium | 92.50 % (6,966) | 91.88 to 93.07 | 95.18 % | 0.8863 | 9.2 min |
+| `claude-opus-5-5` | claude, high | 92.29 % (6,950) | 91.66 to 92.87 | 94.93 % | 0.8837 | 11.3 min |
+
+Notes on the tables:
+
+- The first attempt of `gemini-4-neon-medium` at chunk 200 failed after 5 calls
+  with `RESOURCE_EXHAUSTED` (weekly quota of the subscription). It is kept as a
+  failed run in the metadata. The completed run started after the reset.
+- `claude-opus-5-5-high` on the full text through `antigravity` failed on the
+  quota for third-party models and is not part of the frozen runs.
+- `gemini-4-hydrogen-low` was not run again.
+- The times mix model time and waiting at the provider. `gemini-4-carbon-low`
+  needed 3.8, 10.8 and 3.8 minutes for the same eight calls.
+- `claude-fable-5-2` ran without a pinned level (model default), `claude-opus-5-5`
+  with `--effort high` to match the Antigravity ID. A smoke run on M033 gave the
+  same score with and without the flag, so that the flag changes the reasoning
+  is accepted by the CLI but not measured.
+
+### Run-to-run variance
+
+Three complete full-text runs each (`repeats-*.json`):
+
+| Model | Run 1 | Run 2 | Run 3 | Mean | Range | Same tag in all three |
+|---|---:|---:|---:|---:|---:|---|
+| `claude-fable-5-2` | 92.84 % | 92.95 % | 92.78 % | 92.86 % | 0.17 pp | 7,430 of 7,531 (98.66 %) |
+| `gemini-4-carbon-low` | 92.60 % | 92.83 % | 93.02 % | 92.82 % | 0.41 pp | 7,358 of 7,531 (97.70 %) |
+
+Two runs of the same model differ on 61 to 72 tokens for `claude-fable-5-2` and
+on 100 to 138 tokens for `gemini-4-carbon-low`. The paired test that compares
+two models, applied to two runs of one model (`delta-repeats-*.json`, exact
+McNemar, uncorrected):
+
+| Pair | `claude-fable-5-2` | `gemini-4-carbon-low` |
+|---|---|---|
+| run 1 against 2 | +0.11 pp, p 0.32 | +0.23 pp, p 0.097 |
+| run 1 against 3 | -0.07 pp, p 0.60 | +0.41 pp, p 0.0046 |
+| run 2 against 3 | -0.17 pp, p 0.11 | +0.19 pp, p 0.17 |
+
+**So a raw p of 0.005 and a difference of 0.4 points occur between two runs of
+the same model.** The paired tests treat the two outputs as fixed. They say
+that these two outputs differ, not that the two models do. With one run per
+configuration, a difference between models below about half a point cannot be
+separated from run-to-run variation. Three runs of two models are a small
+basis for that threshold.
+
+### Significance: what holds
+
+`compare --stats` groups runs by config hash. The `claude` preset passes the
+system prompt by flag and the other presets embed it, so the two Claude Code
+runs form a group of their own. All pairs between the groups were named as
+contrasts, and `scripts/holm_all_pairs.py` then corrects over all pairs of a
+chunk size as one family. That is stricter than the three families of the
+command, and it is the result quoted here (`holm-all-pairs-*.txt`).
+
+- **Chunk 200, 28 pairs: 9 hold** at token and sentence level. Five of them are
+  the five best runs each against `claude-opus-5-5-high` (1.00 to 1.21 pp). The
+  other four: `claude-fable-5-2` over `claude-opus-5-5` (0.66 pp) and over
+  `gpt-6.2-sol` (0.65 pp), `gemini-4-neon-low` and `gemini-4-carbon-low` over
+  `claude-opus-5-5` (0.57 and 0.65 pp).
+- **None of the 10 pairs among the five best runs holds** (`claude-fable-5-2`,
+  `gemini-4-carbon-low`, `gemini-4-neon-medium`, `gemini-4-neon-low`,
+  `gpt-6.3-astra`). Their differences are 0.01 to 0.21 pp, the smallest raw p
+  is 0.24.
+- **Full text, 10 pairs: 3 hold.** `gemini-4-neon-medium` over `claude-opus-5-5`
+  (0.62 pp), `claude-fable-5-2` over `claude-opus-5-5` (0.56 pp), and
+  `gemini-4-neon-medium` over `gpt-6.3-astra` (0.41 pp, raw p 0.0039). The
+  third has the size of the difference between two runs of `gemini-4-carbon-low`.
+- Without the auxiliary tokens the same 9 and the same 3 pairs hold.
+
+Read with the variance section: the ranking among the five best is not
+established, and neither is the December order with Gemini 4 ahead of GPT and
+Claude.
+
+### Before and after the parser fix
+
+Same model and chunk size, December run against new run (`delta-parser-*.json`).
+The 235 tokens are those sent truncated under form version 1.
+
+| Model, chunk | All 7,531 | On the 235 | On the other 7,296 |
+|---|---|---|---|
+| `claude-fable-5-2`, 200 | 91.16 to 92.55 (+1.39) | 70.64 to 91.06 | 91.82 to 92.60 (+0.78) |
+| `claude-opus-5-5-high`, 200 | 89.99 to 91.34 (+1.35) | 64.68 to 91.49 | 90.80 to 91.34 (+0.53) |
+| `gpt-6.2-sol`, 200 | 90.65 to 91.90 (+1.25) | 68.94 to 90.21 | 91.35 to 91.95 (+0.60) |
+| `gpt-6.3-astra`, 200 | 91.29 to 92.34 (+1.05) | 67.23 to 91.49 | 92.06 to 92.37 (+0.30) |
+| `gemini-4-neon-low`, 200 | 91.74 to 92.46 (+0.72) | 73.19 to 91.49 | 92.34 to 92.49 (+0.15) |
+| `gemini-4-carbon-low`, 200 | 92.01 to 92.54 (+0.53) | 79.15 to 92.34 | 92.42 to 92.54 (+0.12) |
+| `gemini-4-neon-medium`, 200 | 92.09 to 92.47 (+0.39) | 77.87 to 92.34 | 92.54 to 92.48 (-0.07) |
+| `gpt-6.3-astra`, full text | 91.87 to 92.50 (+0.62) | 78.72 to 94.47 | 92.30 to 92.43 (+0.14) |
+| `gemini-4-neon-medium`, full text | 92.18 to 92.91 (+0.73) | 81.28 to 93.19 | 92.53 to 92.90 (+0.37) |
+| `gemini-4-carbon-low`, full text | 92.46 to 92.60 (+0.15) | 81.70 to 94.04 | 92.80 to 92.56 (-0.25) |
+
+- On the 235 tokens every run now scores 90 to 94 %, like on the rest. In
+  December the runs spread over 14.5 points there at chunk 200 (64.68 to
+  79.15 %), now over 2.1.
+- The spread of the seven chunk-200 runs over all tokens shrinks from 2.10 to
+  1.21 points. The truncated forms had hit the models unequally, and part of
+  the December ranking was that.
+- The rest column is not zero and not all of it is the parser: it also holds
+  the run-to-run variation, and for the Claude Code and `codex` rows a change of
+  setup (`codex` now runs with `--ignore-user-config --ignore-rules` and a
+  pinned level, the Claude Code version may differ). The fix cannot be isolated
+  from those.
+
+### Chunk 200 against the full text
+
+Same model, new runs (`delta-chunk.json`, McNemar uncorrected):
+
+| Model | Chunk 200 | Full text | Diff | p |
+|---|---:|---:|---:|---:|
+| `gemini-4-neon-medium` | 92.47 % | 92.91 % | +0.44 pp | 0.0012 |
+| `claude-opus-5-5` | 91.89 % | 92.29 % | +0.40 pp | 0.013 |
+| `claude-fable-5-2` | 92.55 % | 92.84 % | +0.29 pp | 0.018 |
+| `gpt-6.3-astra` | 92.34 % | 92.50 % | +0.16 pp | 0.33 |
+| `gemini-4-carbon-low` | 92.54 % | 92.60 % | +0.07 pp | 0.75 |
+
+All five gain, by 0.27 points on average. In December the gain of
+`gpt-6.3-astra` was 0.58 points and came almost entirely from the truncated
+tokens (67.23 to 78.72 % there, 92.06 to 92.30 % on the rest). With whole word
+forms it is 0.16. The direction is the same for all five models, but no single
+gain is larger than the run-to-run range of `gemini-4-carbon-low`.
+
+### The same model by two routes
+
+`claude-opus-5-5` at chunk 200, once through Antigravity (`claude-opus-5-5-high`)
+and once through Claude Code with `--effort high` (`delta-route-opus.json`):
+91.34 % against 91.89 %, +0.54 pp for Claude Code, 214 tokens tagged differently
+(118 won, 77 lost, 19 wrong to another wrong tag), raw p 0.0041. As one of the
+28 pairs it does not hold after Holm (0.061 at token level). The routes differ
+in more than one thing: Claude Code is isolated and Antigravity loads the user's
+global instruction file, and whether `--effort high` equals the `-high` of the
+Antigravity ID is not known. One run per route, so the difference has the size
+of run-to-run variation seen elsewhere. A route effect is neither shown nor
+excluded.
+
+### VEX
+
+The auxiliary conflict is untouched by the parser fix (`vex-audit-c200.json`,
+`vex-audit-c2000.json`). Every run tags 212 to 216 of the 310 `VA*` tokens as
+VRB. That is 33 to 40 % of the errors of a run (216 of 534 for
+`gemini-4-neon-medium` on the full text). Under the two heuristic rules the
+best run reaches 95.68 % (rule A) and 95.32 % (rule B), against 95.60 % without
+the `VA*` tokens. The hand labels are still open.
+
+### Agreement of two model families
+
+Full text, `consensus-carbon-astra.json`: `gemini-4-carbon-low` and
+`gpt-6.3-astra` give the same tag on 7,344 of 7,531 tokens (97.52 %). In
+consensus 6,893 are right (93.86 % of 7,344) and 451 wrong, 213 of those VEX to
+VRB. They differ on 187 tokens (2.48 %): only Gemini right 81, only GPT right
+73, both wrong 33. In December the same pair agreed on 7,352 tokens and
+differed on 179 (99, 55, 25).
+
+`gemini-4-neon-medium` and `claude-fable-5-2` (`consensus-neon-fable.json`)
+agree on 7,393 tokens (98.17 %), 6,940 right, and differ on 138: 57, 52, 29.
+For comparison, three runs of `gemini-4-carbon-low` alone agree on 97.70 %. Two
+families agree with each other about as much as one model agrees with itself.
+
+### A local model
+
+`qwen2.5:14b` through Ollama 0.40.4 on a laptop GPU with 8 GB: 62.65 % (4,718 of
+7,531), Macro-F1 0.5654, 99.7 minutes, 520 calls. Not comparable with the rows
+above without these three notes: chunk size 20 instead of 200, because the
+model loses count on longer lists with its context of 4,096 tokens. 34 of 449
+chunks still returned the wrong number of tags after three attempts and were
+halved by `--split-on-mismatch`. Temperature 0 through the API, no harness.
+
+### Corrections to earlier entries
+
+- **`codex` does report token usage**, with `codex exec --json`. The entry above
+  says the other two CLIs print no usage. Measured today: 13,558 to 14,327
+  input tokens for a one-sentence question, which is the harness overhead of
+  that route.
+- **The three byte-identical single-document caches are explained.** On M033
+  (94 tokens) all Gemini 4 runs of December and today's `claude-fable-5-2` and
+  `gemini-4-carbon-low` runs give the same 94 tags. The short text leaves
+  little room to differ. It is no sign that a reasoning level did not arrive.
+- **The December GPT runs used reasoning level `medium`** from the user config,
+  unrecorded. Today's runs pin `medium` by flag.
+
+### Isolation
+
+Unchanged from the probe of this morning: of the three routes only `claude` is
+isolated. `codex` and `antigravity` load the user's global instruction file. So
+4 of the 13 runs in the two tables are isolated (the Claude Code runs), and
+9 are not. The probe was not repeated after the runs.
+
+### Reproduce
+
+```bash
+bash scripts/reproduce_v2_2026_12.sh <path-to-ReM-cora-xml>
+```
+
+Writes `docs/analysis/v2-2026-12/`: `stats-c{200,2000}-{raw,va-excluded}.json`,
+`holm-all-pairs-*.txt`, `vex-audit-c*.json`, `delta-*.json`, `consensus-*.json`,
+`repeats-*.json`, `local-qwen.json`. No model is called.
+
+### Open
+
+- **One run per configuration** outside the two repeated models. The variance
+  result says that this is too little to rank the five best.
+- **Variance at chunk 200** is not measured, only on the full text.
+- **Hand labels for the 310 `VA*` tokens** (Katharina), unchanged.
+- **`antigravity` and `codex` cannot be isolated** by flag. An API route would
+  be the clean comparison.
+- **`compare --stats` splits runs that differ only in prompt delivery** into
+  separate Holm families. `holm_all_pairs.py` works around it. Whether the
+  command should offer one family is undecided.
+- **The API adapter has no `command_hash`**, and the sign-flip test is
+  unweighted. Both raised in the review of wave 1.
+- The eight documents are still not a designed sample.

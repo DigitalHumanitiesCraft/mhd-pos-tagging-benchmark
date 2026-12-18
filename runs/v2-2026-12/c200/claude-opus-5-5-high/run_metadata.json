@@ -1,0 +1,51 @@
+{
+  "runs": [
+    {
+      "adapter": "cli",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 200,
+      "cli_version": "1.6.0",
+      "command_template": "agy --model {model} --disable-slash-commands --dangerously-skip-permissions --print-timeout 20m -p",
+      "config_hash": "195ee49c2e9b",
+      "counters": {
+        "calls_total": 42,
+        "chunk_splits": 0,
+        "chunks_total": 42,
+        "failed_chunks": 0,
+        "retries": 0,
+        "timeouts": 0,
+        "tokens_tagged": 7531
+      },
+      "decoding": {
+        "note": "not controllable through this CLI",
+        "reasoning_effort": null,
+        "reasoning_effort_source": "cli default",
+        "temperature": null
+      },
+      "documents": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ],
+      "documents_from_cache": [],
+      "error": null,
+      "finished_at": "2026-12-18T12:34:58Z",
+      "isolation": {
+        "isolate_cwd": true,
+        "probe": "docs/isolation-probe-2026-12-18.json"
+      },
+      "model": "claude-opus-5-5-high",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "route": "antigravity",
+      "started_at": "2026-12-18T12:14:59Z",
+      "status": "completed",
+      "wall_seconds": 1199.3
+    }
+  ],
+  "schema_version": 1
+}

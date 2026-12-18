@@ -1,0 +1,133 @@
+{
+  "tokens": 7531,
+  "truncated_tokens": 235,
+  "pairs": [
+    {
+      "before": "claude-fable-5-2",
+      "after": "claude-fable-5-2",
+      "all": {
+        "tokens": 7531,
+        "before_correct": 6992,
+        "after_correct": 7000,
+        "before": 0.9284291594741734,
+        "after": 0.9294914354003453,
+        "diff_pp": 0.10622759261718231,
+        "changed": 61,
+        "won": 29,
+        "lost": 21,
+        "wrong_to_other_wrong": 11,
+        "p_mcnemar": 0.3222363203575469
+      },
+      "truncated": {
+        "tokens": 235,
+        "before_correct": 218,
+        "after_correct": 219,
+        "before": 0.9276595744680851,
+        "after": 0.9319148936170213,
+        "diff_pp": 0.425531914893617,
+        "changed": 1,
+        "won": 1,
+        "lost": 0,
+        "wrong_to_other_wrong": 0,
+        "p_mcnemar": 1.0
+      },
+      "rest": {
+        "tokens": 7296,
+        "before_correct": 6774,
+        "after_correct": 6781,
+        "before": 0.928453947368421,
+        "after": 0.9294133771929824,
+        "diff_pp": 0.09594298245614036,
+        "changed": 60,
+        "won": 28,
+        "lost": 21,
+        "wrong_to_other_wrong": 11,
+        "p_mcnemar": 0.3916029105474905
+      }
+    },
+    {
+      "before": "gemini-4-carbon-low",
+      "after": "gemini-4-carbon-low",
+      "all": {
+        "tokens": 7531,
+        "before_correct": 6974,
+        "after_correct": 6991,
+        "before": 0.9260390386402868,
+        "after": 0.9282963749834019,
+        "diff_pp": 0.22573363431151242,
+        "changed": 117,
+        "won": 55,
+        "lost": 38,
+        "wrong_to_other_wrong": 24,
+        "p_mcnemar": 0.09656519729770463
+      },
+      "truncated": {
+        "tokens": 235,
+        "before_correct": 221,
+        "after_correct": 219,
+        "before": 0.9404255319148936,
+        "after": 0.9319148936170213,
+        "diff_pp": -0.851063829787234,
+        "changed": 4,
+        "won": 0,
+        "lost": 2,
+        "wrong_to_other_wrong": 2,
+        "p_mcnemar": 0.5
+      },
+      "rest": {
+        "tokens": 7296,
+        "before_correct": 6753,
+        "after_correct": 6772,
+        "before": 0.9255756578947368,
+        "after": 0.9281798245614035,
+        "diff_pp": 0.2604166666666667,
+        "changed": 113,
+        "won": 55,
+        "lost": 36,
+        "wrong_to_other_wrong": 22,
+        "p_mcnemar": 0.058573528410188855
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "pairs": 2,
+      "mean_diff_pp": 0.16598061346434737,
+      "min_diff_pp": 0.10622759261718231,
+      "max_diff_pp": 0.22573363431151242,
+      "range_before_pp": 0.23901208338865665,
+      "range_after_pp": 0.11950604169433943
+    },
+    "truncated": {
+      "pairs": 2,
+      "mean_diff_pp": -0.2127659574468085,
+      "min_diff_pp": -0.851063829787234,
+      "max_diff_pp": 0.425531914893617,
+      "range_before_pp": 1.276595744680853,
+      "range_after_pp": 0.0
+    },
+    "rest": {
+      "pairs": 2,
+      "mean_diff_pp": 0.17817982456140352,
+      "min_diff_pp": 0.09594298245614036,
+      "max_diff_pp": 0.2604166666666667,
+      "range_before_pp": 0.28782894736841813,
+      "range_after_pp": 0.12335526315789824
+    }
+  },
+  "gold": "raw",
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ],
+  "cache_dirs": {
+    "before": "runs\\v2-2026-12\\variance\\rep-1",
+    "after": "runs\\v2-2026-12\\variance\\rep-2"
+  }
+}

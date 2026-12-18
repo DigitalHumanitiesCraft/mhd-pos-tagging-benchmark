@@ -1,0 +1,90 @@
+{
+  "tokens": 7531,
+  "truncated_tokens": 235,
+  "pairs": [
+    {
+      "before": "claude-opus-5-5-high",
+      "after": "claude-opus-5-5",
+      "all": {
+        "tokens": 7531,
+        "before_correct": 6879,
+        "after_correct": 6920,
+        "before": 0.9134245120169964,
+        "after": 0.918868676138627,
+        "diff_pp": 0.5444164121630594,
+        "changed": 214,
+        "won": 118,
+        "lost": 77,
+        "wrong_to_other_wrong": 19,
+        "p_mcnemar": 0.004060633132423738
+      },
+      "truncated": {
+        "tokens": 235,
+        "before_correct": 215,
+        "after_correct": 214,
+        "before": 0.9148936170212766,
+        "after": 0.9106382978723404,
+        "diff_pp": -0.425531914893617,
+        "changed": 3,
+        "won": 1,
+        "lost": 2,
+        "wrong_to_other_wrong": 0,
+        "p_mcnemar": 1.0
+      },
+      "rest": {
+        "tokens": 7296,
+        "before_correct": 6664,
+        "after_correct": 6706,
+        "before": 0.9133771929824561,
+        "after": 0.9191337719298246,
+        "diff_pp": 0.5756578947368421,
+        "changed": 211,
+        "won": 117,
+        "lost": 75,
+        "wrong_to_other_wrong": 19,
+        "p_mcnemar": 0.0029872785599105427
+      }
+    }
+  ],
+  "summary": {
+    "all": {
+      "pairs": 1,
+      "mean_diff_pp": 0.5444164121630594,
+      "min_diff_pp": 0.5444164121630594,
+      "max_diff_pp": 0.5444164121630594,
+      "range_before_pp": 0.0,
+      "range_after_pp": 0.0
+    },
+    "truncated": {
+      "pairs": 1,
+      "mean_diff_pp": -0.425531914893617,
+      "min_diff_pp": -0.425531914893617,
+      "max_diff_pp": -0.425531914893617,
+      "range_before_pp": 0.0,
+      "range_after_pp": 0.0
+    },
+    "rest": {
+      "pairs": 1,
+      "mean_diff_pp": 0.5756578947368421,
+      "min_diff_pp": 0.5756578947368421,
+      "max_diff_pp": 0.5756578947368421,
+      "range_before_pp": 0.0,
+      "range_after_pp": 0.0
+    }
+  },
+  "gold": "raw",
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ],
+  "cache_dirs": {
+    "before": "runs\\v2-2026-12\\c200",
+    "after": "runs\\v2-2026-12\\c200"
+  }
+}

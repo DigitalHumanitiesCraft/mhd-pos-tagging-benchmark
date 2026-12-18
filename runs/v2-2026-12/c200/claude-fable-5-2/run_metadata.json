@@ -1,0 +1,48 @@
+{
+  "runs": [
+    {
+      "adapter": "cli",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 200,
+      "cli_version": "2.1.352 (Claude Code)",
+      "command_template": "claude -p --output-format json --model {model} --tools \"\" --strict-mcp-config --disable-slash-commands --setting-sources \"\"",
+      "config_hash": "03451cebf191",
+      "counters": {
+        "calls_total": 42,
+        "chunks_total": 42,
+        "failed_chunks": 0,
+        "retries": 0,
+        "timeouts": 0,
+        "tokens_tagged": 7531
+      },
+      "decoding": {
+        "note": "not controllable through this CLI",
+        "temperature": null
+      },
+      "documents": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ],
+      "documents_from_cache": [],
+      "error": null,
+      "finished_at": "2026-12-18T11:00:48Z",
+      "isolation": {
+        "isolate_cwd": true,
+        "probe": "docs/isolation-probe-2026-12-18.json"
+      },
+      "model": "claude-fable-5-2",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "route": "claude",
+      "started_at": "2026-12-18T10:41:43Z",
+      "status": "completed",
+      "wall_seconds": 1144.8
+    }
+  ],
+  "schema_version": 1
+}

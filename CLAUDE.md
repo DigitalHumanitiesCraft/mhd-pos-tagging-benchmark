@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 392 tests
+pytest                          # 397 tests
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -66,9 +66,14 @@ mhd-bench compare corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --docume
 mhd-bench vex-audit corpus/ --cache-dir runs/paper-2026-12 --models a,b,c --documents ...
 
 # Two cached runs, no model call: agreement of two families, and before/after of one model
-mhd-bench consensus corpus/ --cache-dir runs/v2-2026-12 --models a,b --documents ... [--gold va-excluded]
-mhd-bench delta corpus/ --before-dir runs/paper-2026-12 --after-dir runs/v2-2026-12 --pairs old:new,... --documents ...
+mhd-bench consensus corpus/ --cache-dir runs/v2-2026-12/c2000 --models a,b --documents ... [--gold va-excluded]
+mhd-bench delta corpus/ --before-dir runs/paper-2026-12 --after-dir runs/v2-2026-12/c200 --pairs old:new,... --documents ...
 bash scripts/reproduce_paper_2026_12.sh corpus/   # stats and VEX numbers of the 2026-12-18 journal entry
+bash scripts/reproduce_v2_2026_12.sh corpus/      # every number of the wave 2 entry (runs/v2-2026-12)
+
+# A local model that loses count: halve a chunk that keeps the wrong number of tags
+mhd-bench evaluate corpus/ --adapter api --api-base http://localhost:11434/v1 --model qwen2.5:14b \
+  --chunk-size 20 --split-on-mismatch --documents M033,M174,M040
 ```
 
 Adapters: `passthrough`, `majority`, `api` (any OpenAI-compatible API), `cli` (any CLI tool)
@@ -110,7 +115,8 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   and `copilot` were not probed. Re-probe with
   `scripts/probe_isolation.py` after any CLI update, and say so next to any
   number that came through those two routes.
-- **Always pin the `codex` reasoning level with `--reasoning-effort`.** Without
+- **Always pin the reasoning level of `codex` and `claude` with
+  `--reasoning-effort`** (`claude` passes it as `--effort`). Without
   it the model's own default applies (`evaluate` warns). The December GPT runs
   used `medium` unnoticed, taken from the user config. The level is part of the
   cache identity and stored in `run_metadata.json` under `decoding`.
@@ -131,6 +137,16 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   `form_for_tagging` raises `INPUT_FORM_VERSION`.
 - **A raw p-value below 0.05 is not a result.** Use `compare --stats` and quote
   what survives Holm at token and sentence level.
+- **One run per configuration cannot rank models that are half a point apart.**
+  Measured 2026-12-18 on the full text: three runs of `gemini-4-carbon-low`
+  range over 0.41 points (`claude-fable-5-2`: 0.17), and the paired test
+  between two of them gives p = 0.0046. Use `--repeats 3` before claiming an
+  order, and read a paired test as a statement about two outputs.
+- **The `claude` preset has another config hash than `codex` and `antigravity`**
+  at the same chunk size (system prompt by flag instead of embedded), so
+  `compare --stats` tests them in separate Holm families. Name the pairs
+  between them with `--contrasts` and correct over all pairs with
+  `scripts/holm_all_pairs.py`.
 - **Chunk size is a confounder, not a knob.** Measured on M021: 0.8981 at chunk 200
   vs 0.9135 in a single 1364-token call. Only compare models at the same
   `--chunk-size`; the cache config hash separates runs and `compare` warns on

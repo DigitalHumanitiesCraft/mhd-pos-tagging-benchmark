@@ -1,0 +1,891 @@
+{
+  "adapters": [
+    {
+      "name": "claude-fable-5-2",
+      "accuracy": 0.9255079006772009,
+      "macro_f1": 0.8848011826667395,
+      "micro_f1": 0.9255079006772009,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "claude-opus-5-5",
+      "accuracy": 0.918868676138627,
+      "macro_f1": 0.8768603448836674,
+      "micro_f1": 0.918868676138627,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "gemini-4-carbon-low",
+      "accuracy": 0.9253751161864294,
+      "macro_f1": 0.8847351163234931,
+      "micro_f1": 0.9253751161864294,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "gemini-4-neon-medium",
+      "accuracy": 0.924711193732572,
+      "macro_f1": 0.8917891011488922,
+      "micro_f1": 0.924711193732572,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "gemini-4-neon-low",
+      "accuracy": 0.9245784092418006,
+      "macro_f1": 0.8832820861407389,
+      "micro_f1": 0.9245784092418006,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "gpt-6.3-astra",
+      "accuracy": 0.9233833488248573,
+      "macro_f1": 0.8819604059870341,
+      "micro_f1": 0.9233833488248573,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "gpt-6.2-sol",
+      "accuracy": 0.9190014606293985,
+      "macro_f1": 0.878087189761596,
+      "micro_f1": 0.9190014606293985,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    },
+    {
+      "name": "claude-opus-5-5-high",
+      "accuracy": 0.9134245120169964,
+      "macro_f1": 0.8725317012587375,
+      "micro_f1": 0.9134245120169964,
+      "evaluated_tokens": 7531,
+      "document_ids": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ]
+    }
+  ],
+  "stats": {
+    "tokens": 7221,
+    "sentences": 756,
+    "documents": 8,
+    "n_resamples": 10000,
+    "seed": 20261218,
+    "alpha": 0.05,
+    "runs": [
+      {
+        "name": "claude-fable-5-2",
+        "group": "config 03451cebf191",
+        "correct": 6876,
+        "tokens": 7221,
+        "accuracy": 0.9522226838388035,
+        "wilson_ci": [
+          0.9470580730766595,
+          0.956906399669854
+        ],
+        "sentence_ci": [
+          0.9469889648787164,
+          0.9573634531499506
+        ]
+      },
+      {
+        "name": "gemini-4-carbon-low",
+        "group": "config 195ee49c2e9b",
+        "correct": 6875,
+        "tokens": 7221,
+        "accuracy": 0.9520841988644232,
+        "wilson_ci": [
+          0.946912908758413,
+          0.9567747413046687
+        ],
+        "sentence_ci": [
+          0.9466947744902626,
+          0.9571849198162202
+        ]
+      },
+      {
+        "name": "gemini-4-neon-medium",
+        "group": "config 195ee49c2e9b",
+        "correct": 6869,
+        "tokens": 7221,
+        "accuracy": 0.9512532890181415,
+        "wilson_ci": [
+          0.9460421585370252,
+          0.9559845554254657
+        ],
+        "sentence_ci": [
+          0.9455499263738777,
+          0.9566362912412676
+        ]
+      },
+      {
+        "name": "gemini-4-neon-low",
+        "group": "config 195ee49c2e9b",
+        "correct": 6868,
+        "tokens": 7221,
+        "accuracy": 0.9511148040437613,
+        "wilson_ci": [
+          0.9458970723576434,
+          0.9558528189214157
+        ],
+        "sentence_ci": [
+          0.9455840214741505,
+          0.9564055891092974
+        ]
+      },
+      {
+        "name": "gpt-6.3-astra",
+        "group": "config 195ee49c2e9b",
+        "correct": 6859,
+        "tokens": 7221,
+        "accuracy": 0.9498684392743387,
+        "wilson_ci": [
+          0.9445917857612679,
+          0.9546667013669051
+        ],
+        "sentence_ci": [
+          0.944665563817882,
+          0.9549438692345933
+        ]
+      },
+      {
+        "name": "gpt-6.2-sol",
+        "group": "config 195ee49c2e9b",
+        "correct": 6826,
+        "tokens": 7221,
+        "accuracy": 0.9452984351197895,
+        "wilson_ci": [
+          0.9398128626789338,
+          0.95031047589599
+        ],
+        "sentence_ci": [
+          0.9399889537607802,
+          0.9505466617591107
+        ]
+      },
+      {
+        "name": "claude-opus-5-5",
+        "group": "config 03451cebf191",
+        "correct": 6825,
+        "tokens": 7221,
+        "accuracy": 0.9451599501454092,
+        "wilson_ci": [
+          0.9396682124868387,
+          0.9501783034046534
+        ],
+        "sentence_ci": [
+          0.9395620844641718,
+          0.950565603068528
+        ]
+      },
+      {
+        "name": "claude-opus-5-5-high",
+        "group": "config 195ee49c2e9b",
+        "correct": 6785,
+        "tokens": 7221,
+        "accuracy": 0.939620551170198,
+        "wilson_ci": [
+          0.9338895261309627,
+          0.9448840824232579
+        ],
+        "sentence_ci": [
+          0.9337940182969466,
+          0.9453138256154237
+        ]
+      }
+    ],
+    "families": [
+      {
+        "family": "within config 03451cebf191",
+        "kind": "group",
+        "pairs": [
+          {
+            "a": "claude-fable-5-2",
+            "b": "claude-opus-5-5",
+            "diff": 0.007062733693394266,
+            "n10": 106,
+            "n01": 55,
+            "p_mcnemar": 7.149120725847537e-05,
+            "sentence_ci": [
+              0.0035240542738503135,
+              0.010760404329487872
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 6,
+            "docs_b_better": 2,
+            "docs_tied": 0,
+            "p_sign_flip": 0.25,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 7.149120725847537e-05,
+            "holm_sentence": 0.00019998000199980003,
+            "robust": true
+          }
+        ]
+      },
+      {
+        "family": "within config 195ee49c2e9b",
+        "kind": "group",
+        "pairs": [
+          {
+            "a": "gemini-4-carbon-low",
+            "b": "gemini-4-neon-medium",
+            "diff": 0.0008309098462816784,
+            "n10": 71,
+            "n01": 65,
+            "p_mcnemar": 0.6682658523131814,
+            "sentence_ci": [
+              -0.0028003556505211994,
+              0.004621058560268161
+            ],
+            "p_sentence": 0.7125287471252875,
+            "docs_a_better": 4,
+            "docs_b_better": 3,
+            "docs_tied": 1,
+            "p_sign_flip": 0.71875,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-carbon-low",
+            "b": "gemini-4-neon-low",
+            "diff": 0.0009693948206619581,
+            "n10": 71,
+            "n01": 64,
+            "p_mcnemar": 0.6057422651905522,
+            "sentence_ci": [
+              -0.0023212573837199197,
+              0.004257033414367437
+            ],
+            "p_sentence": 0.6025397460253975,
+            "docs_a_better": 3,
+            "docs_b_better": 3,
+            "docs_tied": 2,
+            "p_sign_flip": 0.9375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-carbon-low",
+            "b": "gpt-6.3-astra",
+            "diff": 0.002215759590084476,
+            "n10": 93,
+            "n01": 77,
+            "p_mcnemar": 0.24988603184543634,
+            "sentence_ci": [
+              -0.0015277990087085417,
+              0.00599205373174504
+            ],
+            "p_sentence": 0.2713728627137286,
+            "docs_a_better": 5,
+            "docs_b_better": 2,
+            "docs_tied": 1,
+            "p_sign_flip": 0.40625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-carbon-low",
+            "b": "gpt-6.2-sol",
+            "diff": 0.006785763744633707,
+            "n10": 138,
+            "n01": 89,
+            "p_mcnemar": 0.0013898648592768146,
+            "sentence_ci": [
+              0.0021693521545183233,
+              0.01124262654795823
+            ],
+            "p_sentence": 0.0051994800519948,
+            "docs_a_better": 4,
+            "docs_b_better": 3,
+            "docs_tied": 1,
+            "p_sign_flip": 0.390625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.01528851345204496,
+            "holm_sentence": 0.051994800519948,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-carbon-low",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.012463647694225177,
+            "n10": 164,
+            "n01": 74,
+            "p_mcnemar": 5.290420086509496e-09,
+            "sentence_ci": [
+              0.007796165922243469,
+              0.017102449625840673
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 6,
+            "docs_b_better": 1,
+            "docs_tied": 1,
+            "p_sign_flip": 0.125,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 7.406588121113294e-08,
+            "holm_sentence": 0.0029997000299970007,
+            "robust": true
+          },
+          {
+            "a": "gemini-4-neon-medium",
+            "b": "gemini-4-neon-low",
+            "diff": 0.00013848497438027975,
+            "n10": 49,
+            "n01": 48,
+            "p_mcnemar": 1.0,
+            "sentence_ci": [
+              -0.0034665049370793365,
+              0.0034568922783147584
+            ],
+            "p_sentence": 0.9475052494750525,
+            "docs_a_better": 3,
+            "docs_b_better": 3,
+            "docs_tied": 2,
+            "p_sign_flip": 0.6875,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-neon-medium",
+            "b": "gpt-6.3-astra",
+            "diff": 0.0013848497438027974,
+            "n10": 77,
+            "n01": 67,
+            "p_mcnemar": 0.4533716994309743,
+            "sentence_ci": [
+              -0.0023469153771276843,
+              0.004986880155792842
+            ],
+            "p_sentence": 0.46935306469353066,
+            "docs_a_better": 3,
+            "docs_b_better": 3,
+            "docs_tied": 2,
+            "p_sign_flip": 0.65625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-neon-medium",
+            "b": "gpt-6.2-sol",
+            "diff": 0.005954853898352029,
+            "n10": 116,
+            "n01": 73,
+            "p_mcnemar": 0.0021659721611007577,
+            "sentence_ci": [
+              0.0014996540577547931,
+              0.010185496401992523
+            ],
+            "p_sentence": 0.011198880111988802,
+            "docs_a_better": 5,
+            "docs_b_better": 3,
+            "docs_tied": 0,
+            "p_sign_flip": 0.53125,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.021659721611007578,
+            "holm_sentence": 0.08959104089591041,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-neon-medium",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.011632737847943497,
+            "n10": 147,
+            "n01": 63,
+            "p_mcnemar": 6.464779819153537e-09,
+            "sentence_ci": [
+              0.007220707999709527,
+              0.016020052753694218
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 7,
+            "docs_b_better": 1,
+            "docs_tied": 0,
+            "p_sign_flip": 0.0625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 8.404213764899598e-08,
+            "holm_sentence": 0.0029997000299970007,
+            "robust": true
+          },
+          {
+            "a": "gemini-4-neon-low",
+            "b": "gpt-6.3-astra",
+            "diff": 0.0012463647694225177,
+            "n10": 76,
+            "n01": 67,
+            "p_mcnemar": 0.5036394897297813,
+            "sentence_ci": [
+              -0.0021276671204305425,
+              0.004572382471467747
+            ],
+            "p_sentence": 0.49195080491950804,
+            "docs_a_better": 5,
+            "docs_b_better": 2,
+            "docs_tied": 1,
+            "p_sign_flip": 0.140625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "gemini-4-neon-low",
+            "b": "gpt-6.2-sol",
+            "diff": 0.005816368923971749,
+            "n10": 112,
+            "n01": 70,
+            "p_mcnemar": 0.002282364179276689,
+            "sentence_ci": [
+              0.0019404019404019404,
+              0.009670531357728029
+            ],
+            "p_sentence": 0.0033996600339966003,
+            "docs_a_better": 5,
+            "docs_b_better": 3,
+            "docs_tied": 0,
+            "p_sign_flip": 0.3984375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.021659721611007578,
+            "holm_sentence": 0.037396260373962605,
+            "robust": true
+          },
+          {
+            "a": "gemini-4-neon-low",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.011494252873563218,
+            "n10": 139,
+            "n01": 56,
+            "p_mcnemar": 2.4906019125079666e-09,
+            "sentence_ci": [
+              0.007310168541194473,
+              0.015741356002387068
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 7,
+            "docs_b_better": 1,
+            "docs_tied": 0,
+            "p_sign_flip": 0.0703125,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 3.73590286876195e-08,
+            "holm_sentence": 0.0029997000299970007,
+            "robust": true
+          },
+          {
+            "a": "gpt-6.3-astra",
+            "b": "gpt-6.2-sol",
+            "diff": 0.004570004154549232,
+            "n10": 96,
+            "n01": 63,
+            "p_mcnemar": 0.01092456069174485,
+            "sentence_ci": [
+              0.000986975556379319,
+              0.008165681862118164
+            ],
+            "p_sentence": 0.014198580141985802,
+            "docs_a_better": 5,
+            "docs_b_better": 3,
+            "docs_tied": 0,
+            "p_sign_flip": 0.7109375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.07647192484221395,
+            "holm_sentence": 0.09939006099390062,
+            "robust": false
+          },
+          {
+            "a": "gpt-6.3-astra",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.010247888104140701,
+            "n10": 135,
+            "n01": 61,
+            "p_mcnemar": 1.3240945319970203e-07,
+            "sentence_ci": [
+              0.0063039104591670145,
+              0.01423986562467305
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 5,
+            "docs_b_better": 2,
+            "docs_tied": 1,
+            "p_sign_flip": 0.140625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.5889134383964243e-06,
+            "holm_sentence": 0.0029997000299970007,
+            "robust": true
+          },
+          {
+            "a": "gpt-6.2-sol",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.00567788394959147,
+            "n10": 134,
+            "n01": 93,
+            "p_mcnemar": 0.0077943105866330065,
+            "sentence_ci": [
+              0.0015004314290737297,
+              0.009882936503887295
+            ],
+            "p_sentence": 0.0093990600939906,
+            "docs_a_better": 6,
+            "docs_b_better": 1,
+            "docs_tied": 1,
+            "p_sign_flip": 0.046875,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.06235448469306405,
+            "holm_sentence": 0.08459154084591541,
+            "robust": false
+          }
+        ]
+      },
+      {
+        "family": "planned contrasts",
+        "kind": "contrasts",
+        "pairs": [
+          {
+            "a": "claude-fable-5-2",
+            "b": "gemini-4-carbon-low",
+            "diff": 0.00013848497438027975,
+            "n10": 80,
+            "n01": 79,
+            "p_mcnemar": 1.0,
+            "sentence_ci": [
+              -0.0035281209029550784,
+              0.003861582205925665
+            ],
+            "p_sentence": 0.9745025497450255,
+            "docs_a_better": 4,
+            "docs_b_better": 3,
+            "docs_tied": 1,
+            "p_sign_flip": 0.9375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "claude-fable-5-2",
+            "b": "gemini-4-neon-medium",
+            "diff": 0.0009693948206619581,
+            "n10": 78,
+            "n01": 71,
+            "p_mcnemar": 0.623194498441137,
+            "sentence_ci": [
+              -0.002933009336823214,
+              0.00497447129896383
+            ],
+            "p_sentence": 0.6563343665633437,
+            "docs_a_better": 3,
+            "docs_b_better": 2,
+            "docs_tied": 3,
+            "p_sign_flip": 0.5,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "claude-fable-5-2",
+            "b": "gemini-4-neon-low",
+            "diff": 0.001107879795042238,
+            "n10": 71,
+            "n01": 63,
+            "p_mcnemar": 0.5455343664798735,
+            "sentence_ci": [
+              -0.0024155104614928024,
+              0.004639112119030038
+            ],
+            "p_sentence": 0.5641435856414359,
+            "docs_a_better": 4,
+            "docs_b_better": 1,
+            "docs_tied": 3,
+            "p_sign_flip": 0.625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "claude-fable-5-2",
+            "b": "gpt-6.3-astra",
+            "diff": 0.0023542445644647554,
+            "n10": 89,
+            "n01": 72,
+            "p_mcnemar": 0.20717984725922284,
+            "sentence_ci": [
+              -0.0013034127717665807,
+              0.006072420585646726
+            ],
+            "p_sentence": 0.22497750224977503,
+            "docs_a_better": 5,
+            "docs_b_better": 1,
+            "docs_tied": 2,
+            "p_sign_flip": 0.0625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "claude-fable-5-2",
+            "b": "gpt-6.2-sol",
+            "diff": 0.006924248719013987,
+            "n10": 117,
+            "n01": 67,
+            "p_mcnemar": 0.00028062150627415476,
+            "sentence_ci": [
+              0.002857870481823989,
+              0.010950728857959847
+            ],
+            "p_sentence": 0.0017998200179982,
+            "docs_a_better": 5,
+            "docs_b_better": 3,
+            "docs_tied": 0,
+            "p_sign_flip": 0.34375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.0030868365690157025,
+            "holm_sentence": 0.0161983801619838,
+            "robust": true
+          },
+          {
+            "a": "claude-fable-5-2",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.012602132668605456,
+            "n10": 133,
+            "n01": 42,
+            "p_mcnemar": 3.2530569519001083e-12,
+            "sentence_ci": [
+              0.008951926122538128,
+              0.01636616383631057
+            ],
+            "p_sentence": 0.00019998000199980003,
+            "docs_a_better": 7,
+            "docs_b_better": 1,
+            "docs_tied": 0,
+            "p_sign_flip": 0.046875,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 3.90366834228013e-11,
+            "holm_sentence": 0.0023997600239976003,
+            "robust": true
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "gemini-4-carbon-low",
+            "diff": -0.006924248719013987,
+            "n10": 86,
+            "n01": 136,
+            "p_mcnemar": 0.0009634160591858356,
+            "sentence_ci": [
+              -0.011260382790233536,
+              -0.002674757225042772
+            ],
+            "p_sentence": 0.0011998800119988001,
+            "docs_a_better": 3,
+            "docs_b_better": 5,
+            "docs_tied": 0,
+            "p_sign_flip": 0.3359375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.00867074453267252,
+            "holm_sentence": 0.0131986801319868,
+            "robust": true
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "gemini-4-neon-medium",
+            "diff": -0.0060933388727323085,
+            "n10": 70,
+            "n01": 114,
+            "p_mcnemar": 0.0014563008113307294,
+            "sentence_ci": [
+              -0.010297486872529167,
+              -0.0019589672274780627
+            ],
+            "p_sentence": 0.004399560043995601,
+            "docs_a_better": 2,
+            "docs_b_better": 6,
+            "docs_tied": 0,
+            "p_sign_flip": 0.3828125,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.011650406490645835,
+            "holm_sentence": 0.03519648035196481,
+            "robust": true
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "gemini-4-neon-low",
+            "diff": -0.005954853898352029,
+            "n10": 52,
+            "n01": 95,
+            "p_mcnemar": 0.0004896357481684603,
+            "sentence_ci": [
+              -0.009589639000820155,
+              -0.002435801118723112
+            ],
+            "p_sentence": 0.0015998400159984002,
+            "docs_a_better": 2,
+            "docs_b_better": 6,
+            "docs_tied": 0,
+            "p_sign_flip": 0.2734375,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.004896357481684603,
+            "holm_sentence": 0.015998400159984,
+            "robust": true
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "gpt-6.3-astra",
+            "diff": -0.004708489128929511,
+            "n10": 77,
+            "n01": 111,
+            "p_mcnemar": 0.015867962156487742,
+            "sentence_ci": [
+              -0.008695807231904731,
+              -0.0008494853600940703
+            ],
+            "p_sentence": 0.0183981601839816,
+            "docs_a_better": 3,
+            "docs_b_better": 5,
+            "docs_tied": 0,
+            "p_sign_flip": 0.5625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.09520777293892646,
+            "holm_sentence": 0.1103889611038896,
+            "robust": false
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "gpt-6.2-sol",
+            "diff": -0.00013848497438027975,
+            "n10": 107,
+            "n01": 108,
+            "p_mcnemar": 1.0,
+            "sentence_ci": [
+              -0.004485584993395355,
+              0.004082299268926328
+            ],
+            "p_sentence": 0.9727027297270273,
+            "docs_a_better": 3,
+            "docs_b_better": 2,
+            "docs_tied": 3,
+            "p_sign_flip": 0.8125,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 1.0,
+            "holm_sentence": 1.0,
+            "robust": false
+          },
+          {
+            "a": "claude-opus-5-5",
+            "b": "claude-opus-5-5-high",
+            "diff": 0.00553939897521119,
+            "n10": 115,
+            "n01": 75,
+            "p_mcnemar": 0.004537135222797169,
+            "sentence_ci": [
+              0.001487853745823426,
+              0.009589679700250157
+            ],
+            "p_sentence": 0.008999100089991,
+            "docs_a_better": 5,
+            "docs_b_better": 2,
+            "docs_tied": 1,
+            "p_sign_flip": 0.0625,
+            "min_p_sign_flip": 0.0078125,
+            "holm_token": 0.031759946559580185,
+            "holm_sentence": 0.062993700629937,
+            "robust": false
+          }
+        ]
+      }
+    ],
+    "pairs_tested": 28,
+    "pairs_possible": 28,
+    "gold": "va-excluded",
+    "document_ids": [
+      "M033",
+      "M174",
+      "M040",
+      "M255",
+      "M226",
+      "M021",
+      "M114",
+      "M121S"
+    ]
+  }
+}

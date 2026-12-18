@@ -1,0 +1,211 @@
+{
+  "tokens": 7531,
+  "a": {
+    "name": "gemini-4-carbon-low",
+    "correct": 6974
+  },
+  "b": {
+    "name": "gpt-6.3-astra",
+    "correct": 6966
+  },
+  "consensus": {
+    "count": 7344,
+    "right": 6893,
+    "wrong": 451
+  },
+  "dissent": {
+    "count": 187,
+    "a_right": 81,
+    "b_right": 73,
+    "both_wrong": 33
+  },
+  "top_dissent_pairs": [
+    {
+      "tags": [
+        "DET",
+        "PRO"
+      ],
+      "count": 26
+    },
+    {
+      "tags": [
+        "ADV",
+        "PRP"
+      ],
+      "count": 19
+    },
+    {
+      "tags": [
+        "ADJ",
+        "NOM"
+      ],
+      "count": 18
+    },
+    {
+      "tags": [
+        "ADV",
+        "SCNJ"
+      ],
+      "count": 18
+    },
+    {
+      "tags": [
+        "ADJ",
+        "ADV"
+      ],
+      "count": 13
+    },
+    {
+      "tags": [
+        "ADJ",
+        "DET"
+      ],
+      "count": 11
+    },
+    {
+      "tags": [
+        "NOM",
+        "VRB"
+      ],
+      "count": 10
+    },
+    {
+      "tags": [
+        "ADV",
+        "CCNJ"
+      ],
+      "count": 9
+    },
+    {
+      "tags": [
+        "ADJ",
+        "VRB"
+      ],
+      "count": 6
+    },
+    {
+      "tags": [
+        "NAM",
+        "NOM"
+      ],
+      "count": 6
+    }
+  ],
+  "top_consensus_errors": [
+    {
+      "gold": "VEX",
+      "predicted": "VRB",
+      "count": 213
+    },
+    {
+      "gold": "ADV",
+      "predicted": "PRP",
+      "count": 29
+    },
+    {
+      "gold": "DET",
+      "predicted": "PRO",
+      "count": 27
+    },
+    {
+      "gold": "PRO",
+      "predicted": "DET",
+      "count": 24
+    },
+    {
+      "gold": "ADJ",
+      "predicted": "NAM",
+      "count": 18
+    },
+    {
+      "gold": "NOM",
+      "predicted": "NEG",
+      "count": 12
+    },
+    {
+      "gold": "NOM",
+      "predicted": "VRB",
+      "count": 11
+    },
+    {
+      "gold": "PRO",
+      "predicted": "POS",
+      "count": 11
+    },
+    {
+      "gold": "ADV",
+      "predicted": "PRO",
+      "count": 9
+    },
+    {
+      "gold": "NOM",
+      "predicted": "ADJ",
+      "count": 9
+    }
+  ],
+  "documents": [
+    {
+      "id": "M033",
+      "tokens": 94,
+      "consensus": 92,
+      "dissent": 2
+    },
+    {
+      "id": "M174",
+      "tokens": 423,
+      "consensus": 414,
+      "dissent": 9
+    },
+    {
+      "id": "M040",
+      "tokens": 331,
+      "consensus": 319,
+      "dissent": 12
+    },
+    {
+      "id": "M255",
+      "tokens": 1619,
+      "consensus": 1613,
+      "dissent": 6
+    },
+    {
+      "id": "M226",
+      "tokens": 1414,
+      "consensus": 1358,
+      "dissent": 56
+    },
+    {
+      "id": "M021",
+      "tokens": 1364,
+      "consensus": 1315,
+      "dissent": 49
+    },
+    {
+      "id": "M114",
+      "tokens": 1305,
+      "consensus": 1273,
+      "dissent": 32
+    },
+    {
+      "id": "M121S",
+      "tokens": 981,
+      "consensus": 960,
+      "dissent": 21
+    }
+  ],
+  "gold": "raw",
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ],
+  "cache_dirs": [
+    "runs\\v2-2026-12\\c2000",
+    "runs\\v2-2026-12\\c2000"
+  ]
+}

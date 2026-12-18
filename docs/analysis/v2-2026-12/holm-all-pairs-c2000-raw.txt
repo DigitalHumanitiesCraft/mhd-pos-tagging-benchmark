@@ -1,0 +1,12 @@
+10 pairs of 5 runs as one Holm family, 7531 tokens, gold=raw, alpha=0.05
+robust (Holm < 0.05 at token and sentence level): 3 of 10
+  gemini-4-neon-medium > claude-opus-5-5: diff +0.62 pp, won 105, lost 58, raw p 0.0003, Holm token 0.0029, Holm sentence 0.0060, robust
+  claude-fable-5-2 > claude-opus-5-5: diff +0.56 pp, won 103, lost 61, raw p 0.0013, Holm token 0.0117, Holm sentence 0.0216, robust
+  gemini-4-neon-medium > gpt-6.3-astra: diff +0.41 pp, won 70, lost 39, raw p 0.0039, Holm token 0.0308, Holm sentence 0.0224, robust
+  claude-fable-5-2 > gpt-6.3-astra: diff +0.35 pp, won 88, lost 62, raw p 0.0409, Holm token 0.2861, Holm sentence 0.3402, -
+  gemini-4-neon-medium > gemini-4-carbon-low: diff +0.31 pp, won 87, lost 64, raw p 0.0730, Holm token 0.4383, Holm sentence 0.5387, -
+  gemini-4-carbon-low > claude-opus-5-5: diff +0.32 pp, won 123, lost 99, raw p 0.1225, Holm token 0.6124, Holm sentence 0.6749, -
+  claude-fable-5-2 > gemini-4-carbon-low: diff +0.24 pp, won 86, lost 68, raw p 0.1705, Holm token 0.6821, Holm sentence 0.7167, -
+  gpt-6.3-astra > claude-opus-5-5: diff +0.21 pp, won 100, lost 84, raw p 0.2688, Holm token 0.8063, Holm sentence 0.9149, -
+  gemini-4-carbon-low > gpt-6.3-astra: diff +0.11 pp, won 81, lost 73, raw p 0.5728, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-neon-medium > claude-fable-5-2: diff +0.07 pp, won 57, lost 52, raw p 0.7018, Holm token 1.0000, Holm sentence 1.0000, -

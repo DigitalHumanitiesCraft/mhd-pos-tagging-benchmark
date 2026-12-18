@@ -1,0 +1,2176 @@
+{
+  "va_tokens": 310,
+  "classes": {
+    "rule-a": {
+      "VRB": 216,
+      "VEX": 90,
+      "open": 4
+    },
+    "rule-b": {
+      "VRB": 189,
+      "VEX": 118,
+      "open": 3
+    }
+  },
+  "rules_disagree": 28,
+  "variants": [
+    "raw",
+    "va-excluded",
+    "rule-a",
+    "rule-b",
+    "upper-bound"
+  ],
+  "runs": [
+    {
+      "name": "claude-fable-5-2",
+      "va_predicted": {
+        "VRB": 215,
+        "VEX": 94,
+        "NOM": 1
+      },
+      "vex_to_vrb": {
+        "total": 215,
+        "on_lexical": 211,
+        "on_auxiliary": 1,
+        "on_open": 3
+      },
+      "variants": {
+        "raw": {
+          "correct": 6992,
+          "tokens": 7531,
+          "accuracy": 0.9284291594741734,
+          "macro_f1": 0.8873884388510109,
+          "vex_f1": 0.46534653465346537,
+          "vrb_f1": 0.8941176470588236
+        },
+        "va-excluded": {
+          "correct": 6898,
+          "tokens": 7221,
+          "accuracy": 0.9552693532751696,
+          "macro_f1": 0.9214671164938403,
+          "vex_f1": null,
+          "vrb_f1": 0.9829099307159354
+        },
+        "rule-a": {
+          "correct": 7197,
+          "tokens": 7527,
+          "accuracy": 0.9561578318055002,
+          "macro_f1": 0.9239947728384363,
+          "vex_f1": 0.9617486338797814,
+          "vrb_f1": 0.9834168916313151
+        },
+        "rule-b": {
+          "correct": 7171,
+          "tokens": 7528,
+          "accuracy": 0.952577045696068,
+          "macro_f1": 0.9156933542796808,
+          "vex_f1": 0.839622641509434,
+          "vrb_f1": 0.9727201870615745
+        },
+        "upper-bound": {
+          "correct": 7207,
+          "tokens": 7531,
+          "accuracy": 0.9569778249900411,
+          "macro_f1": 0.9262001028617636,
+          "vex_f1": 0.9947089947089947,
+          "vrb_f1": 0.9857418111753372
+        }
+      }
+    },
+    {
+      "name": "claude-opus-5-5",
+      "va_predicted": {
+        "VRB": 214,
+        "VEX": 95,
+        "NOM": 1
+      },
+      "vex_to_vrb": {
+        "total": 214,
+        "on_lexical": 210,
+        "on_auxiliary": 1,
+        "on_open": 3
+      },
+      "variants": {
+        "raw": {
+          "correct": 6950,
+          "tokens": 7531,
+          "accuracy": 0.9228522108617714,
+          "macro_f1": 0.8836788757125321,
+          "vex_f1": 0.46798029556650245,
+          "vrb_f1": 0.8932773109243698
+        },
+        "va-excluded": {
+          "correct": 6855,
+          "tokens": 7221,
+          "accuracy": 0.9493144993768177,
+          "macro_f1": 0.8599672315903939,
+          "vex_f1": 0.0,
+          "vrb_f1": 0.9815327793167128
+        },
+        "rule-a": {
+          "correct": 7153,
+          "tokens": 7527,
+          "accuracy": 0.9503122093795668,
+          "macro_f1": 0.9194268770725211,
+          "vex_f1": 0.9513513513513514,
+          "vrb_f1": 0.9818742768993444
+        },
+        "rule-b": {
+          "correct": 7127,
+          "tokens": 7528,
+          "accuracy": 0.9467321997874601,
+          "macro_f1": 0.9112838404032607,
+          "vex_f1": 0.8317757009345794,
+          "vrb_f1": 0.9711613406079501
+        },
+        "upper-bound": {
+          "correct": 7164,
+          "tokens": 7531,
+          "accuracy": 0.9512680918868676,
+          "macro_f1": 0.921985471111273,
+          "vex_f1": 0.9895833333333334,
+          "vrb_f1": 0.9845797995373939
+        }
+      }
+    },
+    {
+      "name": "gemini-4-carbon-low",
+      "va_predicted": {
+        "VRB": 215,
+        "VEX": 94,
+        "NOM": 1
+      },
+      "vex_to_vrb": {
+        "total": 215,
+        "on_lexical": 210,
+        "on_auxiliary": 2,
+        "on_open": 3
+      },
+      "variants": {
+        "raw": {
+          "correct": 6974,
+          "tokens": 7531,
+          "accuracy": 0.9260390386402868,
+          "macro_f1": 0.8901405345265172,
+          "vex_f1": 0.46534653465346537,
+          "vrb_f1": 0.8922686945500634
+        },
+        "va-excluded": {
+          "correct": 6880,
+          "tokens": 7221,
+          "accuracy": 0.9527766237363247,
+          "macro_f1": 0.9244261240427722,
+          "vex_f1": null,
+          "vrb_f1": 0.9814126394052045
+        },
+        "rule-a": {
+          "correct": 7178,
+          "tokens": 7527,
+          "accuracy": 0.9536335857579381,
+          "macro_f1": 0.9267360816211085,
+          "vex_f1": 0.9617486338797814,
+          "vrb_f1": 0.9813953488372092
+        },
+        "rule-b": {
+          "correct": 7152,
+          "tokens": 7528,
+          "accuracy": 0.9500531349628055,
+          "macro_f1": 0.9184299225899958,
+          "vex_f1": 0.839622641509434,
+          "vrb_f1": 0.9706227967097533
+        },
+        "upper-bound": {
+          "correct": 7189,
+          "tokens": 7531,
+          "accuracy": 0.9545877041561546,
+          "macro_f1": 0.9289906531974872,
+          "vex_f1": 0.9947089947089947,
+          "vrb_f1": 0.9845081332300543
+        }
+      }
+    },
+    {
+      "name": "gemini-4-neon-medium",
+      "va_predicted": {
+        "VRB": 216,
+        "VEX": 94
+      },
+      "vex_to_vrb": {
+        "total": 216,
+        "on_lexical": 211,
+        "on_auxiliary": 2,
+        "on_open": 3
+      },
+      "variants": {
+        "raw": {
+          "correct": 6997,
+          "tokens": 7531,
+          "accuracy": 0.9290930819280308,
+          "macro_f1": 0.8924007162492587,
+          "vex_f1": 0.46534653465346537,
+          "vrb_f1": 0.8963774220724515
+        },
+        "va-excluded": {
+          "correct": 6903,
+          "tokens": 7221,
+          "accuracy": 0.9559617781470711,
+          "macro_f1": 0.926852382824834,
+          "vex_f1": null,
+          "vrb_f1": 0.9860982391102873
+        },
+        "rule-a": {
+          "correct": 7202,
+          "tokens": 7527,
+          "accuracy": 0.9568221070811744,
+          "macro_f1": 0.9290083660317541,
+          "vex_f1": 0.9617486338797814,
+          "vrb_f1": 0.9856977193660611
+        },
+        "rule-b": {
+          "correct": 7176,
+          "tokens": 7528,
+          "accuracy": 0.953241232731137,
+          "macro_f1": 0.9207068840482284,
+          "vex_f1": 0.839622641509434,
+          "vrb_f1": 0.975
+        },
+        "upper-bound": {
+          "correct": 7213,
+          "tokens": 7531,
+          "accuracy": 0.95777453193467,
+          "macro_f1": 0.9315690307299507,
+          "vex_f1": 1.0,
+          "vrb_f1": 0.9884169884169884
+        }
+      }
+    },
+    {
+      "name": "gpt-6.3-astra",
+      "va_predicted": {
+        "VRB": 216,
+        "VEX": 93,
+        "NOM": 1
+      },
+      "vex_to_vrb": {
+        "total": 216,
+        "on_lexical": 210,
+        "on_auxiliary": 3,
+        "on_open": 3
+      },
+      "variants": {
+        "raw": {
+          "correct": 6966,
+          "tokens": 7531,
+          "accuracy": 0.924976762714115,
+          "macro_f1": 0.8863427031417532,
+          "vex_f1": 0.46153846153846156,
+          "vrb_f1": 0.8942267172355668
+        },
+        "va-excluded": {
+          "correct": 6873,
+          "tokens": 7221,
+          "accuracy": 0.9518072289156626,
+          "macro_f1": 0.9206558535096715,
+          "vex_f1": null,
+          "vrb_f1": 0.9837737598516458
+        },
+        "rule-a": {
+          "correct": 7170,
+          "tokens": 7527,
+          "accuracy": 0.9525707453168593,
+          "macro_f1": 0.9227967083143178,
+          "vex_f1": 0.9560439560439561,
+          "vrb_f1": 0.982985305491106
+        },
+        "rule-b": {
+          "correct": 7144,
+          "tokens": 7528,
+          "accuracy": 0.9489904357066951,
+          "macro_f1": 0.9145060050793138,
+          "vex_f1": 0.8341232227488151,
+          "vrb_f1": 0.9722547870261821
+        },
+        "upper-bound": {
+          "correct": 7182,
+          "tokens": 7531,
+          "accuracy": 0.9536582127207542,
+          "macro_f1": 0.925428234050597,
+          "vex_f1": 0.9946524064171123,
+          "vrb_f1": 0.9864812668984164
+        }
+      }
+    }
+  ],
+  "token_classes": [
+    {
+      "document_id": "M033",
+      "token_id": "t10_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M033",
+      "token_id": "t52_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M033",
+      "token_id": "t59_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M033",
+      "token_id": "t79_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M033",
+      "token_id": "t86_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M033",
+      "token_id": "t116_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t40_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t61_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t68_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t91_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t119_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t140_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t208_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t215_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t233_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t243_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t252_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t286_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t313_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t319_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t332_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t368_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t381_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t418_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t475_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t484_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t502_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t505_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t517_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M174",
+      "token_id": "t523_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t36_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t55_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t111_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t201_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t205_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t213_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t219_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t325_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M040",
+      "token_id": "t347_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t8_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t63_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t66_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t73_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t112_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t121_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t128_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t152_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t205_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t241_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t249_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t256_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t270_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t326_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t354_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t376_m1",
+      "rule_a": "open",
+      "rule_b": "open"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t388_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t403_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t413_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t419_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t422_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t431_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t467_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t470_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t479_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t534_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t619_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t643_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t665_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t755_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t760_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t775_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t784_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t866_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1048_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1070_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1082_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1089_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1096_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1154_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1165_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1176_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1181_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1189_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1192_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1293_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1300_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1323_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1412_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1421_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1454_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1576_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1619_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1648_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M255",
+      "token_id": "t1670_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t28_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t43_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t91_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t140_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t147_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t183_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t238_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t262_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t286_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t306_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t339_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t399_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t413_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t420_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t446_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t464_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t500_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t505_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t518_m2",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t526_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t533_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t537_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t545_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t554_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t559_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t634_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t702_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t777_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t829_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t833_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t905_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t912_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t941_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t959_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1038_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1058_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1108_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1138_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1144_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1215_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1234_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1243_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1249_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1299_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1396_m1",
+      "rule_a": "open",
+      "rule_b": "open"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1475_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1502_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1540_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1561_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M226",
+      "token_id": "t1576_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t25_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t35_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t45_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t81_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t107_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t113_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t131_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t153_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t156_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t180_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t232_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t238_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t250_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t251_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t256_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t260_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t272_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t305_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t355_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t358_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t365_m2",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t382_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t416_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t442_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t493_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t546_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t559_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t571_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t674_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t741_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t758_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t804_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t861_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t867_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t892_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t894_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t906_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t970_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t983_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1054_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1084_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1092_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1102_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1177_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1238_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1267_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1272_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1392_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1397_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1418_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1424_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1458_m2",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1472_m1",
+      "rule_a": "open",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1480_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1491_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1511_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M021",
+      "token_id": "t1530_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t19_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t28_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t51_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t98_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t111_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t161_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t176_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t207_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t219_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t222_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t262_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t276_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t286_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t292_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t301_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t309_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t327_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t382_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t430_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t438_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t441_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t453_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t471_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t507_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t524_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t556_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t570_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t629_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t682_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t691_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t719_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t742_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t744_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t760_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t764_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t768_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t774_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t780_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t796_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t807_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t881_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t903_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t906_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t931_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t941_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t946_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t997_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1009_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1015_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1031_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1036_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1052_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1090_m1",
+      "rule_a": "open",
+      "rule_b": "open"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1101_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1115_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1120_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1123_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1193_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1208_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1222_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1240_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1254_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1270_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1274_m2",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1282_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1298_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1340_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1373_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1398_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1416_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1429_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M114",
+      "token_id": "t1437_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t5_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t72_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t90_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t97_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t107_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t127_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t133_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t146_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t162_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t165_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t206_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t218_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t246_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t257_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t318_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t373_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t380_m2",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t441_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t498_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t572_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t576_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t590_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t602_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t734_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t759_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t775_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t783_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t805_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t811_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t825_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t848_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t854_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t968_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t973_m1",
+      "rule_a": "VRB",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t983_m1",
+      "rule_a": "VEX",
+      "rule_b": "VEX"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t1018_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    },
+    {
+      "document_id": "M121S",
+      "token_id": "t1067_m1",
+      "rule_a": "VRB",
+      "rule_b": "VRB"
+    }
+  ],
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ]
+}

@@ -1,0 +1,30 @@
+28 pairs of 8 runs as one Holm family, 7221 tokens, gold=va-excluded, alpha=0.05
+robust (Holm < 0.05 at token and sentence level): 9 of 28
+  claude-fable-5-2 > claude-opus-5-5-high: diff +1.26 pp, won 133, lost 42, raw p <0.0001, Holm token <0.0001, Holm sentence 0.0056, robust
+  gemini-4-neon-low > claude-opus-5-5-high: diff +1.15 pp, won 139, lost 56, raw p <0.0001, Holm token <0.0001, Holm sentence 0.0056, robust
+  gemini-4-carbon-low > claude-opus-5-5-high: diff +1.25 pp, won 164, lost 74, raw p <0.0001, Holm token <0.0001, Holm sentence 0.0056, robust
+  gemini-4-neon-medium > claude-opus-5-5-high: diff +1.16 pp, won 147, lost 63, raw p <0.0001, Holm token <0.0001, Holm sentence 0.0056, robust
+  gpt-6.3-astra > claude-opus-5-5-high: diff +1.02 pp, won 135, lost 61, raw p <0.0001, Holm token <0.0001, Holm sentence 0.0056, robust
+  claude-fable-5-2 > claude-opus-5-5: diff +0.71 pp, won 106, lost 55, raw p <0.0001, Holm token 0.0016, Holm sentence 0.0056, robust
+  claude-fable-5-2 > gpt-6.2-sol: diff +0.69 pp, won 117, lost 67, raw p 0.0003, Holm token 0.0062, Holm sentence 0.0360, robust
+  gemini-4-neon-low > claude-opus-5-5: diff +0.60 pp, won 95, lost 52, raw p 0.0005, Holm token 0.0103, Holm sentence 0.0336, robust
+  gemini-4-carbon-low > claude-opus-5-5: diff +0.69 pp, won 136, lost 86, raw p 0.0010, Holm token 0.0193, Holm sentence 0.0264, robust
+  gemini-4-carbon-low > gpt-6.2-sol: diff +0.68 pp, won 138, lost 89, raw p 0.0014, Holm token 0.0264, Holm sentence 0.0884, -
+  gemini-4-neon-medium > claude-opus-5-5: diff +0.61 pp, won 114, lost 70, raw p 0.0015, Holm token 0.0264, Holm sentence 0.0792, -
+  gemini-4-neon-medium > gpt-6.2-sol: diff +0.60 pp, won 116, lost 73, raw p 0.0022, Holm token 0.0368, Holm sentence 0.1568, -
+  gemini-4-neon-low > gpt-6.2-sol: diff +0.58 pp, won 112, lost 70, raw p 0.0023, Holm token 0.0368, Holm sentence 0.0646, -
+  claude-opus-5-5 > claude-opus-5-5-high: diff +0.55 pp, won 115, lost 75, raw p 0.0045, Holm token 0.0681, Holm sentence 0.1440, -
+  gpt-6.2-sol > claude-opus-5-5-high: diff +0.57 pp, won 134, lost 93, raw p 0.0078, Holm token 0.1091, Holm sentence 0.1440, -
+  gpt-6.3-astra > gpt-6.2-sol: diff +0.46 pp, won 96, lost 63, raw p 0.0109, Holm token 0.1420, Holm sentence 0.1846, -
+  gpt-6.3-astra > claude-opus-5-5: diff +0.47 pp, won 111, lost 77, raw p 0.0159, Holm token 0.1904, Holm sentence 0.2208, -
+  gemini-4-carbon-low > gemini-4-neon-medium: diff +0.08 pp, won 71, lost 65, raw p 0.6683, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-carbon-low > gemini-4-neon-low: diff +0.10 pp, won 71, lost 64, raw p 0.6057, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-carbon-low > gpt-6.3-astra: diff +0.22 pp, won 93, lost 77, raw p 0.2499, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-neon-medium > gemini-4-neon-low: diff +0.01 pp, won 49, lost 48, raw p 1.0000, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-neon-medium > gpt-6.3-astra: diff +0.14 pp, won 77, lost 67, raw p 0.4534, Holm token 1.0000, Holm sentence 1.0000, -
+  gemini-4-neon-low > gpt-6.3-astra: diff +0.12 pp, won 76, lost 67, raw p 0.5036, Holm token 1.0000, Holm sentence 1.0000, -
+  claude-fable-5-2 > gemini-4-carbon-low: diff +0.01 pp, won 80, lost 79, raw p 1.0000, Holm token 1.0000, Holm sentence 1.0000, -
+  claude-fable-5-2 > gemini-4-neon-medium: diff +0.10 pp, won 78, lost 71, raw p 0.6232, Holm token 1.0000, Holm sentence 1.0000, -
+  claude-fable-5-2 > gemini-4-neon-low: diff +0.11 pp, won 71, lost 63, raw p 0.5455, Holm token 1.0000, Holm sentence 1.0000, -
+  claude-fable-5-2 > gpt-6.3-astra: diff +0.24 pp, won 89, lost 72, raw p 0.2072, Holm token 1.0000, Holm sentence 1.0000, -
+  gpt-6.2-sol > claude-opus-5-5: diff +0.01 pp, won 108, lost 107, raw p 1.0000, Holm token 1.0000, Holm sentence 1.0000, -
