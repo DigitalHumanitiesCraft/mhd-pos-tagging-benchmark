@@ -1138,8 +1138,9 @@ Same model, new runs (`delta-chunk.json`, McNemar uncorrected):
 | `gemini-4-carbon-low` | 92.54 % | 92.60 % | +0.07 pp | 0.75 |
 
 All five gain, by 0.27 points on average. In December the gain of
-`gpt-6.3-astra` was 0.58 points and came almost entirely from the truncated
-tokens (67.23 to 78.72 % there, 92.06 to 92.30 % on the rest). With whole word
+`gpt-6.3-astra` was 0.58 points (44 tokens), and 27 of those 44 tokens came
+from the 235 truncated ones (67.23 to 78.72 % there, 92.06 to 92.30 % on the
+other 7,296). With whole word
 forms it is 0.16. The direction is the same for all five models. Only the gain
 of `gemini-4-neon-medium` (0.44 pp) is larger than the run-to-run range of
 `gemini-4-carbon-low` (0.41 pp), and by little.
