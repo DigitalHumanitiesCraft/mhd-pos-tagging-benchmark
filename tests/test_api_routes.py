@@ -6,14 +6,19 @@ what would go over the wire: address, key and timeout. Nothing leaves the machin
 
 from __future__ import annotations
 
+import importlib
 import json
 import sys
 import types
+from importlib.metadata import version
 
-import httpx
 import pytest
 
 from mhd_pos_benchmark.data.corpus import Document, Token
+
+# openai 2 sends through httpx, openai 3 through httpx2. Asked by version, because
+# the fixture below has to be the first to import openai.
+httpx = importlib.import_module("httpx2" if int(version("openai").split(".")[0]) >= 3 else "httpx")
 
 
 def _document(n=2, doc_id="D1"):
@@ -26,8 +31,6 @@ def _document(n=2, doc_id="D1"):
 
 @pytest.fixture
 def real_openai(monkeypatch):
-    import importlib
-
     # A test double of another test must not be in the way. The original entry
     # (if any) is put back when the test ends.
     monkeypatch.delitem(sys.modules, "openai", raising=False)
@@ -37,7 +40,7 @@ def real_openai(monkeypatch):
 @pytest.fixture
 def wire(monkeypatch, real_openai):
     """Replace the HTTP send of the real SDK. Returns the list of requests it saw."""
-    seen: list[httpx.Request] = []
+    seen: list = []
 
     def send(self, request, **kwargs):
         seen.append(request)
