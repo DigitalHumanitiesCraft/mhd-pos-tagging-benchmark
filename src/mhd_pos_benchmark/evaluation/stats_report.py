@@ -12,7 +12,8 @@ Three levels, because tokens of one text are not independent draws:
 - document: per-document differences and an exact sign-flip test. With eight
             documents the smallest possible p is 2/256, so this level describes
             consistency across texts and cannot carry a multiple-comparison
-            correction.
+            correction. Above 20 documents the exact test is not computed and
+            its fields are None.
 
 Families for the Holm correction are fixed by design, not by what was passed
 on the command line in which order: all pairs inside one configuration group
@@ -30,6 +31,7 @@ from mhd_pos_benchmark.data.corpus import Document
 from mhd_pos_benchmark.evaluation.comparator import AlignmentResult
 from mhd_pos_benchmark.evaluation.significance import (
     DEFAULT_SEED,
+    MAX_SIGN_FLIP_CLUSTERS,
     cluster_bootstrap_ci,
     holm_adjust,
     mcnemar_exact,
@@ -136,7 +138,25 @@ def _pair_row(
         n_resamples=n_resamples, seed=seed,
     )
     doc_diffs = per_cluster_diffs(ca, cb, frame.doc_ids)
-    flip = sign_flip_exact(list(doc_diffs.values()))
+    # The exact test lists all 2^k sign patterns, so it stops at k = 20. With
+    # more documents it is left out (None) and the other levels stand alone.
+    if len(doc_diffs) > MAX_SIGN_FLIP_CLUSTERS:
+        flip_fields: dict = {
+            "docs_a_better": None,
+            "docs_b_better": None,
+            "docs_tied": None,
+            "p_sign_flip": None,
+            "min_p_sign_flip": None,
+        }
+    else:
+        flip = sign_flip_exact(list(doc_diffs.values()))
+        flip_fields = {
+            "docs_a_better": flip.n_positive,
+            "docs_b_better": flip.n_negative,
+            "docs_tied": flip.n_zero,
+            "p_sign_flip": flip.p_value,
+            "min_p_sign_flip": flip.min_p,
+        }
     return {
         "a": a,
         "b": b,
@@ -146,11 +166,7 @@ def _pair_row(
         "p_mcnemar": mc.p_value,
         "sentence_ci": [boot.ci_low, boot.ci_high],
         "p_sentence": boot.p_value,
-        "docs_a_better": flip.n_positive,
-        "docs_b_better": flip.n_negative,
-        "docs_tied": flip.n_zero,
-        "p_sign_flip": flip.p_value,
-        "min_p_sign_flip": flip.min_p,
+        **flip_fields,
     }
 
 

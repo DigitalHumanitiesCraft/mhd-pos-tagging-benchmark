@@ -1022,6 +1022,7 @@ def _run_stats(
     resamples: int,
 ) -> dict:
     """Compute and print the --stats section of `compare`."""
+    from mhd_pos_benchmark.evaluation.significance import MAX_SIGN_FLIP_CLUSTERS
     from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
 
     if len(alignments_by_run) < 2:
@@ -1092,8 +1093,10 @@ def _run_stats(
                 r["a"], r["b"], f"{100 * r['diff']:+.2f}", f"{r['n10']}/{r['n01']}",
                 pval(r["p_mcnemar"]), pval(r["holm_token"]),
                 pval(r["p_sentence"]), pval(r["holm_sentence"]),
-                f"{r['docs_a_better']}/{r['docs_b_better']}/{r['docs_tied']}",
-                pval(r["p_sign_flip"]), "yes" if r["robust"] else "no",
+                "-" if r["p_sign_flip"] is None
+                else f"{r['docs_a_better']}/{r['docs_b_better']}/{r['docs_tied']}",
+                "-" if r["p_sign_flip"] is None else pval(r["p_sign_flip"]),
+                "yes" if r["robust"] else "no",
             )
         console.print(table)
     untested = result["pairs_possible"] - result["pairs_tested"]
@@ -1101,8 +1104,14 @@ def _run_stats(
         f"[dim]{result['pairs_tested']} of {result['pairs_possible']} possible pairs tested"
         + (f", {untested} across configurations not tested (name them with --contrasts)"
            if untested else "")
-        + f". Smallest possible sign-flip p with {result['documents']} documents: "
-        f"{2 / 2 ** result['documents']:.4f}. One run per configuration: the tests cover "
+        + (
+            f". The sign-flip test is left out for {result['documents']} documents "
+            f"(it needs 20 or fewer)"
+            if result["documents"] > MAX_SIGN_FLIP_CLUSTERS
+            else f". Smallest possible sign-flip p with {result['documents']} documents: "
+            f"{2 / 2 ** result['documents']:.4f}"
+        )
+        + ". One run per configuration: the tests cover "
         "sampling of tokens and sentences, not run-to-run variance.[/dim]"
     )
     return result
