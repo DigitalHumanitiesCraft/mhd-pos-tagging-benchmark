@@ -1348,3 +1348,33 @@ do not show that `high` is above the default of this model. Three calls per
 setting would settle it.
 
 407 tests green (3 new in `tests/test_run_metadata.py`).
+
+**Follow-up, same day: three calls per setting.** Two more calls each, same
+document, same CLI version, frozen in the same folder:
+
+| Setting | Thinking tokens, calls 1 to 3 | Mean | Range | Right of 94 |
+|---|---|---|---|---|
+| no `--reasoning-effort` | 870, 941, 888 | 899.7 | 71 | 86, 86, 83 |
+| `--reasoning-effort high` | 1,034, 962, 922 | 972.7 | 112 | 86, 86, 83 |
+
+The ranges overlap (941 without a level, 922 with `high`). The means differ by
+73 tokens, 8 % of 899.7, which is less than the range inside either setting.
+The six calls give two tag sequences, 3 of 94 tags apart, and each occurs
+under both settings: four calls give the one with 86 right, the third call of
+each setting the one with 83 right.
+
+Reading: on this document `--effort high` is not distinguishable from running
+`claude-opus-5-5` without a level, neither in thinking tokens nor in tags. That
+fits a default at or near `high`, and it fits a flag with little effect on a
+task of this size. The probe cannot tell the two apart. For the route
+comparison of wave 2 it means: the flag is no evidence that the Claude Code
+run thought more than a run without it would have, and whether it matches the
+`-high` of the Antigravity ID stays open. A lower level was not tried.
+
+**A JSON answer in another form.** A `json_key` profile whose output was a
+JSON list, a bare string, or an object without text under the key ended the
+whole run with an `AttributeError` or `TypeError`. It is now a rejected answer
+and retried. The built-in `claude` preset was not affected, Claude Code prints
+an object.
+
+411 tests green (4 new cases in `tests/test_run_metadata.py`).
