@@ -7,6 +7,9 @@ ReM-v2.1_json/
 # Benchmark results (local)
 results/
 
+# Own texts tagged with `mhd-bench tag`: never publish them by accident
+tagged/
+
 # Built by `mhd-bench site-data` from runs/ (not versioned)
 site/data/
 
