@@ -51,7 +51,7 @@ other texts the numbers and the order can differ. Two ways to find out:
 |---|---|---|
 | What you do | tag with two models, choose the right tag where they differ | tag some passages by hand, or take a text that is tagged already |
 | You learn | which of the two is right more often | how accurate each model is |
-| Command | `uv run mhd-bench tag my-text.txt --models A,B`, then `uv run mhd-bench decide my-text-decide.xlsx` | `uv run mhd-bench try --gold my-gold.xlsx` |
+| Command | `uv run mhd-bench tag my-text.txt --models A,B`, then `uv run mhd-bench decide tagged/my-text-decide.xlsx` | `uv run mhd-bench try --gold my-gold.xlsx` |
 
 The [guide to your own gold standard](docs/guides/OWN-GOLD-STANDARD.md) says how
 many words it takes and where to find tagged texts.

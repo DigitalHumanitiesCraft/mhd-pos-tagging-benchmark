@@ -21,7 +21,8 @@ in the [getting started guide](GETTING-STARTED.md#2-test-your-models).
 ### The run stopped
 
 Run the same command again. `try` continues after the last finished text, `tag`
-after the last finished piece. Nothing is sent twice.
+after the last finished piece. Only the text or piece that was not finished is sent
+again.
 
 ### I want to test a model again
 
