@@ -1,7 +1,7 @@
 """Tests for `mhd-bench site-data` (evaluation/site_data.py).
 
-Synthetic runs only, except the golden test at the end, which needs the ReM
-corpus and is skipped without it.
+Synthetic runs only, except the golden test at the end, which builds everything
+from benchmark/v1 and the frozen runs.
 
 The synthetic document P001 has 300 evaluable tokens (t0..t299 in sentences of
 ten) and one non-evaluable token (n1) behind t2:

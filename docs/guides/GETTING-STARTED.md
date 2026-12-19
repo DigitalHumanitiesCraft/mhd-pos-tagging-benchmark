@@ -6,7 +6,7 @@ From zero to your first benchmark result in about 15 minutes. No programming exp
 
 - **Python 3.13+.** Older versions will not work.
 - **A terminal** (macOS: Terminal.app or iTerm; Windows: PowerShell; Linux: any terminal).
-- **~200 MB free disk space** for the ReM corpus and installed packages.
+- **Free disk space** for the installed packages, and 106 MB more if you download the full corpus.
 
 ### Check your Python version
 
@@ -44,7 +44,7 @@ If you see a version number (e.g. `0.1.0`), the installation worked.
 
 ## Step 2 (optional): Download the ReM corpus
 
-The benchmark evaluates against the Referenzkorpus Mittelhochdeutsch (ReM). The eight texts of the test set are included in `benchmark/v1`, and every command uses them when no corpus is found. You can skip this step.
+The benchmark evaluates against the Referenzkorpus Mittelhochdeutsch (ReM). The eight texts of the test set are included in `benchmark/v1`, and `evaluate` and `compare` use them when no corpus is found. You can skip this step and go on with Step 4.
 
 Download the full corpus (106 MB, gitignored) only if you want to work with other texts. Once it is in place, the commands use it instead of the test set, so name the documents with `--documents`.
 
@@ -76,7 +76,7 @@ ls ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/*.xml | head -3
 
 You should see three XML filenames. If you get an error, check that you're in the right directory (`cd mhd-pos-tagging-benchmark`) and that the path matches.
 
-## Step 3: Parse the corpus
+## Step 3 (only with the full corpus): Parse it
 
 Test whether the benchmark can read the ReM data:
 
@@ -107,12 +107,12 @@ Below the summary you'll see a list of the most frequent POS tags. 406 documents
 Before testing a real model, verify that the entire processing pipeline works. The "gold passthrough" adapter returns the correct tags from the corpus. It must produce 100% accuracy; if it doesn't, something is wrong with the pipeline.
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter passthrough \
   --subset 3
 ```
 
-`--subset 3` picks three representative documents (instead of all 406). That's enough for a sanity check.
+`--subset 3` picks three representative documents (instead of all). That's enough for a sanity check.
 
 The output should contain:
 
@@ -132,7 +132,7 @@ You can test any LLM you have access to. Two common paths:
 If you have a CLI tool installed (`claude`, `agy`, `codex`, `copilot`):
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter cli \
   --preset claude \
   --model claude-opus-5 \
@@ -178,7 +178,7 @@ Option B is the easier route for Gemini. Its successor is the Antigravity CLI
 If you have an API key:
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter api \
   --provider gemini \
   --model gemini-3.1-pro-preview \
@@ -215,7 +215,7 @@ Below the summary, a per-tag table shows Precision, Recall, and F1 for each word
 Add `--output` to write results as JSON:
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter cli \
   --preset claude \
   --model claude-opus-5 \
@@ -233,14 +233,14 @@ This is the core use case — "Which model tags MHG better?" The workflow is: ev
 
 ```bash
 # Model 1: Claude Opus 5 (via CLI subscription)
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter cli \
   --preset claude \
   --model claude-opus-5 \
   --subset 3
 
 # Model 2: Gemini 3.1 Pro (via API key)
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter api \
   --provider gemini \
   --model gemini-3.1-pro-preview \
@@ -253,7 +253,7 @@ Each run takes a few minutes (depending on the model and document sizes). Result
 ### Compare the results
 
 ```bash
-mhd-bench compare ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench compare \
   --models claude-opus-5,gemini-3.1-pro-preview \
   --subset 3
 ```
@@ -280,7 +280,7 @@ Below that, a per-tag F1 comparison shows which word classes each model handles 
 - **Pin the selection for anything you publish.** `--subset 3` picks three documents by sampling, and the sample moves when the corpus or the sampling code changes. Each `--subset` run therefore prints the equivalent `--documents` line; copy it into your notes and use it from then on:
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter cli --preset claude --model claude-opus-5 \
   --documents M033,M174,M040
 ```
@@ -290,10 +290,10 @@ mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
 - **Add baselines:** The `majority` adapter (most frequent tag for every token) gives you a lower bound. Run it once and include it in your comparison:
 
 ```bash
-mhd-bench evaluate ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench evaluate \
   --adapter majority --subset 3
 
-mhd-bench compare ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ \
+mhd-bench compare \
   --models majority-class,claude-opus-5,gemini-3.1-pro-preview \
   --subset 3
 ```

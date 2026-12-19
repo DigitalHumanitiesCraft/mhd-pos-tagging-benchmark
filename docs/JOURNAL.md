@@ -1396,7 +1396,8 @@ reads are equal for 8,741 of 8,741 tokens, and 32 of 32 frozen runs (12 from
 December, 20 from wave 2) give the same number of right tokens and the same
 confusion matrix. `scripts/reproduce_v2_2026_12.sh benchmark/v1`, run in a clean
 worktree without the corpus, wrote 23 of 23 files equal to
-`docs/analysis/v2-2026-12`. What the set contains and what it cannot show is in
+`docs/analysis/v2-2026-12`. That holds on the machine that made them: on Linux
+the last digits of the p-values differ. What the set contains and what it cannot show is in
 [DATA-STATEMENT.md](DATA-STATEMENT.md).
 
 **Scoring from outside.** `mhd-bench score` takes `benchmark/v1/input.tsv` with a
@@ -1406,11 +1407,12 @@ with missing, doubled or shifted rows.
 **The web page.** `site/` is a static page with four views: results, errors, the
 texts word by word, and an explanation of the numbers. `mhd-bench site-data`
 builds its data from `runs/` in under a minute. The page compares a predicted
-tag with the gold tag and computes nothing else.
+tag with the gold tag, adds up and takes shares, and runs no statistics.
 `scripts/check_site_data.py` compares the data with the published analysis, and
-`scripts/check_site.py` opens every view in a browser and compares what it shows
-with the data. A build from `benchmark/v1` and one from the full corpus are
-byte-identical.
+`scripts/check_site.py` opens every view in a browser and compares the tables of
+the results, the review table and the word counts of the reading view with the
+data. A build from `benchmark/v1` and one from the full corpus on the same
+machine are byte-identical.
 
 **Two decisions on the page.** Runs are shown in five separate tables, because
 accuracy depends on the chunk size and on the input form. And there is no rank
