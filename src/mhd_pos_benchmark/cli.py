@@ -1498,6 +1498,7 @@ def score(
         PredictionsError,
         read_predictions,
         save_predictions,
+        saved_run_path,
     )
 
     try:
@@ -1513,7 +1514,7 @@ def score(
             raise click.UsageError(str(e)) from e
 
     if save_as is not None:
-        target = (cache_dir or Path("results")) / save_as / "predictions.jsonl"
+        target = saved_run_path(save_as, cache_dir)
         if target.exists():
             raise click.UsageError(
                 f"{target} already exists. A saved run is never overwritten: "

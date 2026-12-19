@@ -208,3 +208,19 @@ def test_save_as_never_overwrites_a_saved_run(extract_dir, tmp_path):
     again = CliRunner().invoke(cli, args)
     assert again.exit_code == 2
     assert "already exists" in again.output
+
+
+@pytest.mark.parametrize("second", ["my:tagger", "my?tagger", "my-tagger"])
+def test_save_as_does_not_overwrite_under_a_rewritten_name(extract_dir, tmp_path, second):
+    """`:` and `?` become `-` in the directory name, so these are one directory."""
+    path = _write(tmp_path / "p.tsv", _perfect_rows(extract_dir))
+    cache = tmp_path / "cache"
+    args = ["score", str(path), "--gold", str(extract_dir), "--cache-dir", str(cache), "--save-as"]
+    first = CliRunner().invoke(cli, [*args, "my:tagger"])
+    assert first.exit_code == 0, first.output
+    saved = cache / "my-tagger" / "predictions.jsonl"
+    before = saved.read_bytes()
+    again = CliRunner().invoke(cli, [*args, second])
+    assert again.exit_code == 2
+    assert "already exists" in again.output
+    assert saved.read_bytes() == before

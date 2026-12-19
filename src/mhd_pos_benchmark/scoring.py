@@ -120,11 +120,16 @@ class PredictionsAdapter(ModelAdapter):
         return self._predictions[document.id]
 
 
+def saved_run_path(name: str, cache_dir: Path | None) -> Path:
+    """The file `--save-as NAME` writes, named as ResultCache names it."""
+    return (cache_dir or Path("results")) / ResultCache.directory_name(name) / "predictions.jsonl"
+
+
 def save_predictions(
     name: str, predictions: dict[str, list[str]], cache_dir: Path | None
 ) -> Path:
     """Write predictions.jsonl in the cache format; never overwrite an existing run."""
-    target = (cache_dir or Path("results")) / name / "predictions.jsonl"
+    target = saved_run_path(name, cache_dir)
     if target.exists():
         raise FileExistsError(
             f"{target} already exists. A saved run is never overwritten: "
