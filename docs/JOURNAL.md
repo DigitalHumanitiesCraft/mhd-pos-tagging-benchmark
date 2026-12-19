@@ -1468,7 +1468,9 @@ sentences of all texts are resampled as one pool: inside a text with one sentenc
 the interval would have no width.
 
 **Saved answers** are used again only if the prompts, the tags and the words are
-the same. Otherwise `try` stops before any request and asks for `--fresh`.
+the same. If the prompts or the test texts have changed, `try` stops before any
+request and asks for `--fresh`. With `--gold` a changed word or tag list is a new
+text or a new folder, so the models are asked again without a stop.
 
 **First real run.** `uv run mhd-bench try --yes` in a fresh clone, no model
 named, frozen under `runs/try-2026-12-19`:

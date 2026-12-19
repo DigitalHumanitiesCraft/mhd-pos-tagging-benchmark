@@ -155,7 +155,7 @@ class TestCompanies:
     def test_company_of_a_route(self, spec, company):
         assert tagging.company_of(parse_model_specs(spec)[0]) == company
 
-    def test_local_model_says_nobody(self):
+    def test_a_cloud_model_of_ollama_goes_to_ollama_and_a_local_one_to_no_company(self):
         assert tagging.company_of(parse_model_specs("ollama:gpt-oss:120b-cloud")[0]) == "Ollama"
         with pytest.raises(ValueError, match="runs on this computer"):
             tagging.company_of(parse_model_specs("ollama:qwen2.5:14b")[0])
