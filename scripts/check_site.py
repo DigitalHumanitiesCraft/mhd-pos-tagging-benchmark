@@ -7,9 +7,9 @@
 Checks per view and window width: no console error, no failed request, no
 request to another host, no sideways scrolling of the page, every table has
 column headers, no "undefined" or "NaN" in the text. Then it compares what the
-page shows with site/data: accuracy of every run in every group, the verdicts
-of the pair table, and the word counts in the reading view. Exit 1 on any
-difference.
+page shows with site/data: every cell of the result tables, of the pair tables
+(for each selected model), of the repeat, setup and review tables, and the word
+counts in the reading view. Exit 1 on any difference.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import argparse
 import functools
 import http.server
 import json
+import re
 import sys
 import threading
 from pathlib import Path
@@ -45,6 +46,29 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def load(name: str):
     return json.loads((SITE / "data" / name).read_text(encoding="utf-8"))
+
+
+def pct(v: float, digits: int = 2) -> str:
+    return f"{v * 100:.{digits}f}%"
+
+
+def signed(v: float) -> str:
+    return f"{v:+.2f}".replace("-", "\u2212")
+
+
+def number(text: str) -> str:
+    """Cell text with one kind of minus sign and without spaces at the ends."""
+    return text.strip().replace("-", "\u2212") if re.fullmatch(r"\s*-[\d.]+\s*", text) else text.strip()
+
+
+def name(run_id: str) -> str:
+    return run_id.split("/")[-1]
+
+
+def table_cells(page, selector: str) -> list[list[str]]:
+    rows = page.eval_on_selector_all(
+        f"{selector} tbody tr:not(.detail)", "rows => rows.map(r => [...r.children].map(c => c.innerText))")
+    return [[number(c) for c in row] for row in rows]
 
 
 def main() -> int:
@@ -80,8 +104,8 @@ def main() -> int:
                 page.on("pageerror", lambda x, e=events: e.append(str(x)))
                 page.on("requestfailed", lambda r, e=events: e.append(f"failed {r.url}"))
                 page.on("request", lambda r, e=events: None if r.url.startswith(base) else e.append(f"foreign {r.url}"))
-                for name, target in VIEWS.items():
-                    where = f"{name}/{label}/{scheme}"
+                for view, target in VIEWS.items():
+                    where = f"{view}/{label}/{scheme}"
                     events.clear()
                     page.goto("about:blank")
                     page.goto(f"{base}#{target}")
@@ -96,35 +120,80 @@ def main() -> int:
                     bare = page.evaluate("[...document.querySelectorAll('#view .scroll table')].filter(t => !t.querySelector('thead th[scope=col]')).length")
                     check(bare == 0, f"{where}: {bare} tables without column headers")
                     if args.shots:
-                        page.screenshot(path=args.shots / f"{name}-{label}-{scheme}.png", full_page=True)
+                        page.screenshot(path=args.shots / f"{view}-{label}-{scheme}.png", full_page=True)
                 page.close()
 
         # The numbers on the page against the data files
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         board = load("leaderboard.json")
-        runs_seen = 0
+        runs_seen = pair_rows = 0
         for key, group in board["groups"].items():
             page.goto("about:blank")
             page.goto(f"{base}#results?group={key}")
             page.wait_for_selector("#view h1")
-            cells = page.eval_on_selector_all(
-                "#view section:first-of-type tbody tr:not(.detail)",
-                "rows => rows.map(r => [r.querySelector('th').innerText.trim(), r.querySelector('td.strong').innerText.trim()])")
-            want = [[r["model"], f"{r['accuracy'] * 100:.2f}%"] for r in group["runs"]]
+            robust = {frozenset((q["a"], q["b"])) for q in group["pairs"] if q["robust"]}
+            want = []
+            for r in group["runs"]:
+                row = [r["model"], pct(r["accuracy"])]
+                if group["pairs"]:
+                    row.append("highest score" if r["id"] == group["best"]
+                               else "behind" if frozenset((r["id"], group["best"])) in robust else "too close to call")
+                want.append([*row, pct(r["va_excluded"]["correct"] / r["va_excluded"]["tokens"]), f"{r['macro_f1']:.3f}"])
+            # column 2 is the plot, the last one the run time
+            cells = [[*row[:2], *row[3:-1]] for row in table_cells(page, "#view section:first-of-type")]
             check(cells == want, f"{key}: page shows {cells}, data say {want}")
             runs_seen += len(cells)
-            if group["pairs"]:
-                verdicts = page.eval_on_selector_all(
-                    "#view section:nth-of-type(2) tbody tr",
-                    "rows => rows.map(r => [r.querySelector('th').innerText.trim(), r.lastElementChild.innerText.trim()])")
-                best = group["best"]
-                want_v = {}
-                for q in group["pairs"]:
-                    if best in (q["a"], q["b"]):
-                        other = (q["b"] if q["a"] == best else q["a"]).split("/")[1]
-                        want_v[other] = "better" if q["robust"] else "too close to call"
-                check(dict(verdicts) == want_v, f"{key}: verdicts {verdicts}, data say {want_v}")
-        print(f"accuracy on the page equals the data: {runs_seen} runs in {len(board['groups'])} groups")
+            for r in group["runs"] if group["pairs"] else []:
+                page.goto("about:blank")
+                page.goto(f"{base}#results?group={key}&vs={r['id']}")
+                page.wait_for_selector("#view h1")
+                want = []
+                for other in group["runs"]:
+                    q = next((q for q in group["pairs"] if {q["a"], q["b"]} == {r["id"], other["id"]}), None)
+                    if q is None:
+                        continue
+                    diff = (r["correct"] - other["correct"]) / r["tokens"] * 100
+                    only = {q["a"]: q["n_a_only"], q["b"]: q["n_b_only"]}
+                    verdict = ("better" if diff > 0 else "worse") if q["robust"] else "too close to call"
+                    want.append([name(other["id"]), signed(diff), str(only[r["id"]]), str(only[other["id"]]), verdict])
+                cells = [[*row[:4], row[-1]] for row in table_cells(page, "#view section:nth-of-type(2)")]
+                check(cells == want, f"{key}, {r['id']} against the others: page shows {cells}, data say {want}")
+                pair_rows += len(cells)
+        print(f"result tables equal the data: {runs_seen} runs in {len(board['groups'])} groups, {pair_rows} pair rows")
+
+        page.goto("about:blank")
+        page.goto(f"{base}#results")
+        page.wait_for_selector("#variance")
+        want = []
+        for m in load("variance.json")["models"]:
+            acc = [r["correct"] / r["tokens"] for r in m["summary"]["runs"]]
+            same = m["summary"]["all_same"]
+            want.append([m["model"], pct(min(acc)), pct(max(acc)), f"{(max(acc) - min(acc)) * 100:.2f}",
+                         f"{same['count']:,} of {same['tokens']:,}"])
+        cells = [[row[0], *row[2:]] for row in table_cells(page, "#variance")]
+        check(cells == want, f"three runs: page shows {cells}, data say {want}")
+        deltas = load("deltas.json")
+        want = [[pct(d["before_correct"] / d["tokens"]), pct(d["after_correct"] / d["tokens"]),
+                 signed((d["after_correct"] - d["before_correct"]) / d["tokens"] * 100), str(d["won"]), str(d["lost"])]
+                for part in ("chunk", "route", "parser") for d in deltas[part]]
+        cells = [row[1:-1] for row in table_cells(page, "#variance + section")]
+        check(cells == want, f"setup tables: page shows {cells}, data say {want}")
+        print(f"repeat and setup tables equal the data: {len(want)} setup rows")
+
+        page.goto(f"{base}#errors")
+        page.wait_for_function("document.querySelector('#view h1').innerText.startsWith('Where')")
+        review = load("review_sets.json")
+        want = []
+        for found in review["gold"]["va-excluded"]["sets"]:
+            ref = found["references"][0]
+            path = review["runs"][ref["run"]]
+            rep = re.search(r"rep-(\d)", path)
+            want.append([found["name"], name(path) + (f", run {rep[1]}" if rep else ""), str(ref["flagged"]),
+                         str(ref["flagged_errors"]), pct(ref["flagged_errors"] / ref["flagged"], 1),
+                         pct(ref["flagged_errors"] / ref["reference_errors"], 1)])
+        cells = table_cells(page, "#view > section:last-of-type")
+        check(cells == want, f"review table: page shows {cells}, data say {want}")
+        print(f"review table equals the data: {len(want)} rows")
 
         docs = load("meta.json")["documents"]
         for d in docs:
