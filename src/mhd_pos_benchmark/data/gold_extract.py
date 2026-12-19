@@ -60,8 +60,9 @@ CITATION = (
 LICENSE_TEXT = "CC BY-SA 4.0"
 LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 MODIFICATION_NOTICE = (
-    "Extract of 8 documents. Tags mapped from HiTS to the MHDBDB tagset "
-    "(pos_mhdbdb); all other fields unchanged."
+    "Selected documents of the corpus, converted from CORA-XML. Added: pos_mhdbdb "
+    "(the HiTS tag mapped to the MHDBDB tagset) and form (the parts of a word broken "
+    "across lines joined, break mark removed). The annotation of ReM is unchanged."
 )
 
 
