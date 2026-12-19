@@ -1505,13 +1505,19 @@ def score(
         documents = load_gold(gold_dir)
     except GoldExtractError as e:
         raise click.UsageError(f"Gold extract {gold_dir} is not usable: {e}") from e
-    if documents_arg:
+    not_selected: frozenset[str] = frozenset()
+    if documents_arg is not None:
         from mhd_pos_benchmark.data.subset import parse_document_ids, select_by_ids
 
+        ids = parse_document_ids(documents_arg)
+        if not ids:
+            raise click.UsageError("--documents was empty")
+        in_gold = {d.id for d in documents}
         try:
-            documents = select_by_ids(documents, parse_document_ids(documents_arg))
+            documents = select_by_ids(documents, ids)
         except ValueError as e:
             raise click.UsageError(str(e)) from e
+        not_selected = frozenset(in_gold - {d.id for d in documents})
 
     if save_as is not None:
         target = saved_run_path(save_as, cache_dir)
@@ -1522,7 +1528,7 @@ def score(
             )
 
     try:
-        tags = read_predictions(predictions, documents)
+        tags = read_predictions(predictions, documents, not_selected)
     except PredictionsError as e:
         raise click.UsageError(str(e)) from e
 

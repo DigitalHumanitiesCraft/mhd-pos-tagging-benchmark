@@ -243,3 +243,34 @@ def test_other_encoding_is_an_error_that_says_what_to_do(extract_dir, tmp_path):
     result = CliRunner().invoke(cli, ["score", str(path), "--gold", str(extract_dir)])
     assert result.exit_code == 2
     assert "not UTF-8" in result.output
+
+
+def test_documents_option_takes_a_complete_file(extract_dir, tmp_path):
+    rows = _perfect_rows(extract_dir)
+    rows[0][4] = "VRB"  # 4 of 5 right in G001, S001 would hide it
+    path = _write(tmp_path / "p.tsv", rows)
+    result = CliRunner().invoke(
+        cli, ["score", str(path), "--gold", str(extract_dir), "--documents", "G001"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "0.8000" in result.output
+
+
+def test_documents_option_still_rejects_a_document_the_gold_lacks(extract_dir, tmp_path):
+    rows = _perfect_rows(extract_dir)
+    rows[-1][0] = "X999"
+    path = _write(tmp_path / "p.tsv", rows)
+    result = CliRunner().invoke(
+        cli, ["score", str(path), "--gold", str(extract_dir), "--documents", "G001"]
+    )
+    assert result.exit_code == 2
+    assert "unknown document 'X999'" in result.output
+
+
+def test_empty_documents_option_is_an_error(extract_dir, tmp_path):
+    path = _write(tmp_path / "p.tsv", _perfect_rows(extract_dir))
+    result = CliRunner().invoke(
+        cli, ["score", str(path), "--gold", str(extract_dir), "--documents", ","]
+    )
+    assert result.exit_code == 2
+    assert "--documents was empty" in result.output

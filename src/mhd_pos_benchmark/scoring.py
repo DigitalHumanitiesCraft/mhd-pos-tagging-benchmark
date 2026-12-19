@@ -42,11 +42,15 @@ def _read_text(path: Path) -> str:
         ) from None
 
 
-def read_predictions(path: Path, documents: list[Document]) -> dict[str, list[str]]:
+def read_predictions(
+    path: Path, documents: list[Document], not_selected: frozenset[str] = frozenset()
+) -> dict[str, list[str]]:
     """Read a filled-in input.tsv and return the tags per document.
 
     Every evaluable token of every document in `documents` needs exactly one
-    row, in order. Errors name the line number (1 is the header).
+    row, in order. Rows of a document in `not_selected` are skipped unread: it
+    is in the gold, but `--documents` left it out. Errors name the line number
+    (1 is the header).
     """
     expected = {d.id: d.mappable_tokens for d in documents}
     text = _read_text(Path(path))
@@ -73,6 +77,8 @@ def read_predictions(path: Path, documents: list[Document]) -> dict[str, list[st
                 f"{path}:{lineno}: {len(cells)} columns, expected {len(PREDICTION_COLUMNS)}"
             )
         doc_id, n_text, token_id, _form, tag = cells
+        if doc_id in not_selected:
+            continue
         if doc_id not in expected:
             raise PredictionsError(f"{path}:{lineno}: unknown document {doc_id!r}")
         try:
