@@ -39,8 +39,9 @@ from mhd_pos_benchmark.adapters.cli_presets import (
 )
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact
 from mhd_pos_benchmark.adapters.prompt_template import (
-    SYSTEM_PROMPT,
-    USER_PROMPT_TEMPLATE,
+    DEFAULT_TAGSET,
+    SYSTEM_PROMPT,  # noqa: F401  (tests import it from here)
+    TagSet,
     build_chunked_prompts,
     parse_tag_response,
 )
@@ -165,7 +166,9 @@ class GenericCliAdapter(ModelAdapter):
         delay: float = 1.0,
         isolate_cwd: bool | None = None,
         reasoning_effort: str | None = None,
+        tagset: TagSet | None = None,
     ) -> None:
+        self._tagset = tagset or DEFAULT_TAGSET
         # Resolve preset or custom command
         if preset:
             self._preset = get_preset(preset)
@@ -232,13 +235,14 @@ class GenericCliAdapter(ModelAdapter):
 
         # What reaches the model: in embed mode the user prompt is wrapped
         # together with the system prompt, otherwise it is sent as is.
+        user_template = self._tagset.user_prompt_template
         user_prompt_template = (
-            _build_combined_prompt("", USER_PROMPT_TEMPLATE)
+            _build_combined_prompt("", user_template)
             if self._preset.system_prompt == "embed"
-            else USER_PROMPT_TEMPLATE
+            else user_template
         )
         config_hash = ResultCache.make_config_hash(
-            chunk_size, SYSTEM_PROMPT,
+            chunk_size, self._tagset.system_prompt,
             input_form_version=INPUT_FORM_VERSION,
             user_prompt_template=user_prompt_template,
         )
@@ -292,14 +296,16 @@ class GenericCliAdapter(ModelAdapter):
 
     def run_info(self) -> dict[str, Any]:
         """Static fields for run_metadata.json. Never the prompt text or a key."""
-        return {
+        info: dict[str, Any] = {
             "adapter": "cli",
             "model": self._model_name,
             "route": self._preset.name,
             "command_template": redact(self._preset.command),
             "config_hash": self._cache.config_hash,
             "chunk_size": self._chunk_size,
-            "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+            "prompt_sha256": hashlib.sha256(
+                self._tagset.system_prompt.encode("utf-8")
+            ).hexdigest(),
             "decoding": {
                 "temperature": None,
                 "note": "not controllable through this CLI",
@@ -314,6 +320,9 @@ class GenericCliAdapter(ModelAdapter):
             },
             "version_executable": self._resolved_executable,
         }
+        if not self._tagset.is_default:
+            info["tagset"] = {"name": self._tagset.name, "tags": list(self._tagset.tags)}
+        return info
 
     def _build_command(self, user_prompt: str) -> tuple[list[str], str | None]:
         """Build the subprocess command and optional stdin input.
@@ -324,7 +333,7 @@ class GenericCliAdapter(ModelAdapter):
 
         # Build the combined prompt (system + user) for embed mode
         if preset.system_prompt == "embed":
-            full_prompt = _build_combined_prompt(SYSTEM_PROMPT, user_prompt)
+            full_prompt = _build_combined_prompt(self._tagset.system_prompt, user_prompt)
         else:
             full_prompt = user_prompt
 
@@ -353,7 +362,7 @@ class GenericCliAdapter(ModelAdapter):
 
         # Add system prompt flag if separate
         if preset.system_prompt == "flag" and preset.system_prompt_flag:
-            cmd.extend([preset.system_prompt_flag, SYSTEM_PROMPT])
+            cmd.extend([preset.system_prompt_flag, self._tagset.system_prompt])
 
         # Add extra flags
         cmd.extend(preset.extra_flags)
@@ -381,7 +390,9 @@ class GenericCliAdapter(ModelAdapter):
             return []
 
         all_tags: list[str] = []
-        chunks = build_chunked_prompts(forms, chunk_size=self._chunk_size)
+        chunks = build_chunked_prompts(
+            forms, chunk_size=self._chunk_size, tagset=self._tagset,
+        )
 
         for chunk_idx, (start, end, user_prompt) in enumerate(chunks):
             expected_count = end - start
@@ -455,7 +466,9 @@ class GenericCliAdapter(ModelAdapter):
                     if rec.usage_unreadable == 1:
                         logger.warning("Token usage not recorded: %s", e)
                 response_text = extract_response(result.stdout, self._preset)
-                tags = parse_tag_response(response_text, expected_count)
+                tags = parse_tag_response(
+                    response_text, expected_count, self._tagset.valid_tags,
+                )
                 rec.tokens_tagged += len(tags)
                 return tags
 

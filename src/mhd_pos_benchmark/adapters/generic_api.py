@@ -28,8 +28,8 @@ from mhd_pos_benchmark.adapters.base import ModelAdapter
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact_url
 from mhd_pos_benchmark.adapters.prompt_template import (
-    SYSTEM_PROMPT,
-    USER_PROMPT_TEMPLATE,
+    DEFAULT_TAGSET,
+    TagSet,
     build_chunked_prompts,
     build_tagging_prompt,
     parse_tag_response,
@@ -89,7 +89,9 @@ class GenericApiAdapter(ModelAdapter):
         temperature: float = 0.0,
         max_retries: int = 3,
         split_on_mismatch: bool = False,
+        tagset: TagSet | None = None,
     ) -> None:
+        self._tagset = tagset or DEFAULT_TAGSET
         # Resolve provider config
         provider_config = PROVIDERS.get(provider, {})
         self._base_url = api_base or provider_config.get("base_url", "https://api.openai.com/v1")
@@ -127,10 +129,11 @@ class GenericApiAdapter(ModelAdapter):
         # it goes into the config hash and into run_metadata.json.
         self._split_on_mismatch = split_on_mismatch
         config_hash = ResultCache.make_config_hash(
-            chunk_size, SYSTEM_PROMPT,
+            chunk_size, self._tagset.system_prompt,
             input_form_version=INPUT_FORM_VERSION,
             user_prompt_template=(
-                USER_PROMPT_TEMPLATE + ("\nsplit_on_mismatch" if split_on_mismatch else "")
+                self._tagset.user_prompt_template
+                + ("\nsplit_on_mismatch" if split_on_mismatch else "")
             ),
             temperature=temperature,
         )
@@ -149,14 +152,16 @@ class GenericApiAdapter(ModelAdapter):
 
     def run_info(self) -> dict[str, Any]:
         """Static fields for run_metadata.json. Never the prompt text or the key."""
-        return {
+        info: dict[str, Any] = {
             "adapter": "api",
             "model": self._model,
             "route": redact_url(self._base_url) if self._custom_base else self._provider,
             "command_template": None,
             "config_hash": self._cache.config_hash,
             "chunk_size": self._chunk_size,
-            "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+            "prompt_sha256": hashlib.sha256(
+                self._tagset.system_prompt.encode("utf-8")
+            ).hexdigest(),
             # _call_api sends the temperature and nothing else
             "decoding": {
                 "temperature": self._temperature,
@@ -164,6 +169,9 @@ class GenericApiAdapter(ModelAdapter):
             },
             "isolation": None,
         }
+        if not self._tagset.is_default:
+            info["tagset"] = {"name": self._tagset.name, "tags": list(self._tagset.tags)}
+        return info
 
     def predict(self, document: Document) -> list[str]:
         mappable = document.mappable_tokens
@@ -179,7 +187,9 @@ class GenericApiAdapter(ModelAdapter):
             return []
 
         all_tags: list[str] = []
-        chunks = build_chunked_prompts(forms, chunk_size=self._chunk_size)
+        chunks = build_chunked_prompts(
+            forms, chunk_size=self._chunk_size, tagset=self._tagset,
+        )
 
         for chunk_idx, (start, end, prompt) in enumerate(chunks):
             logger.info(
@@ -200,7 +210,7 @@ class GenericApiAdapter(ModelAdapter):
     def _tag_span(self, forms: list[str], prompt: str | None = None) -> list[str]:
         """Tag a run of words, halving it when the model cannot keep the count."""
         if prompt is None:
-            prompt = build_tagging_prompt(forms)
+            prompt = build_tagging_prompt(forms, tagset=self._tagset)
         try:
             return self._call_api(prompt, len(forms))
         except RuntimeError:
@@ -223,7 +233,7 @@ class GenericApiAdapter(ModelAdapter):
                 response = self._client.chat.completions.create(
                     model=self._model,
                     messages=[
-                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "system", "content": self._tagset.system_prompt},
                         {"role": "user", "content": prompt},
                     ],
                     temperature=self._temperature,
@@ -232,7 +242,7 @@ class GenericApiAdapter(ModelAdapter):
                 text = response.choices[0].message.content
                 if text is None:
                     raise ValueError("API response has no content (possibly filtered)")
-                tags = parse_tag_response(text, expected_count)
+                tags = parse_tag_response(text, expected_count, self._tagset.valid_tags)
                 rec.tokens_tagged += len(tags)
                 return tags
 
