@@ -1358,7 +1358,8 @@ document, same CLI version, frozen in the same folder:
 | `--reasoning-effort high` | 1,034, 962, 922 | 972.7 | 112 | 86, 86, 83 |
 
 The ranges overlap (941 without a level, 922 with `high`). The means differ by
-73 tokens, 8 % of 899.7, which is less than the range inside either setting.
+73 tokens, 8 % of 899.7. That is about the range without a level (71) and less
+than the range with `high` (112).
 The six calls give two tag sequences, 3 of 94 tags apart, and each occurs
 under both settings: four calls give the one with 86 right, the third call of
 each setting the one with 83 right.
