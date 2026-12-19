@@ -223,8 +223,8 @@ def make_tagset(entries: Sequence[tuple[str, str]], name: str = "custom") -> Tag
 
     Raises TagSetError for fewer than two tags, an empty tag or explanation, a
     tag with a bracket, quote, backslash or white space, and a duplicate tag.
-    The instruction is generic: no language, no linguistic rules of the
-    default tagset. Whatever the researcher writes as explanation is all the
+    The instruction names historical German, but none of the linguistic rules
+    of the default tagset. Whatever the researcher writes as explanation is all the
     model learns about the tags.
     """
     if name == DEFAULT_TAGSET_NAME:
@@ -250,7 +250,8 @@ def make_tagset(entries: Sequence[tuple[str, str]], name: str = "custom") -> Tag
     lines = "\n".join(f"- {tag}: {explanation.strip()}" for tag, explanation in entries)
     example_tags = [tags[0], tags[1], tags[0]]
     system_prompt = (
-        "Your task is to assign exactly one tag to each word of a text.\n\n"
+        "The text is historical German, for example Middle High German. "
+        "Your task is to assign exactly one tag to each word.\n\n"
         "## Valid Tags (closed set, use ONLY these)\n\n"
         f"{lines}\n\n"
         "## Output Format\n\n"

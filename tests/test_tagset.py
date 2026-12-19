@@ -255,3 +255,8 @@ class TestApiAdapterWithTagset:
         assert messages[1]["content"].startswith("Tag each word with exactly one tag from")
         assert json.dumps(adapter.run_info())  # serialisable
         assert adapter.run_info()["tagset"]["tags"] == ["N", "V"]
+
+
+def test_custom_instruction_says_what_kind_of_text_it_is():
+    prompt = make_tagset([("N", "noun"), ("V", "verb")]).system_prompt
+    assert prompt.startswith("The text is historical German")
