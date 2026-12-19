@@ -331,11 +331,26 @@ def extract_response(stdout: str, preset: CliPreset) -> str:
         if not preset.response_key:
             raise ValueError(f"Preset '{preset.name}' uses json_key but has no response_key")
         data = json.loads(text)
+        # Anything but an object with a text under the key is a bad answer.
+        # It must be a ValueError: the adapter retries on that. Any other
+        # exception would end the run, or with --continue-on-error drop the
+        # document without a retry.
+        if not isinstance(data, dict):
+            raise ValueError(
+                f"CLI response is a JSON {type(data).__name__}, expected an object "
+                f"with the key '{preset.response_key}'"
+            )
         if preset.response_key not in data:
             raise ValueError(
                 f"No '{preset.response_key}' in CLI response: {list(data.keys())}"
             )
-        return data[preset.response_key]
+        value = data[preset.response_key]
+        if not isinstance(value, str):
+            raise ValueError(
+                f"'{preset.response_key}' in the CLI response is a "
+                f"{type(value).__name__}, expected text"
+            )
+        return value
 
     elif preset.response_format == "jsonl_last":
         # Take the last non-empty line that parses as JSON

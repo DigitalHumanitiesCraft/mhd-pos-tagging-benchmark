@@ -226,6 +226,40 @@ class TestRunMetadataCli:
             "calls_reporting": 1, "calls_unreadable": 1,
         }
 
+    @pytest.mark.parametrize("bad_stdout", [
+        json.dumps(["NOM", "NOM", "NOM"]),          # a list instead of an object
+        json.dumps({"result": None}),               # the key without text
+        json.dumps({"result": ["NOM", "NOM", "NOM"]}),  # the key with a list
+        json.dumps("NOM NOM NOM"),                  # a bare string
+    ])
+    def test_json_answer_in_another_form_is_retried_not_fatal(
+        self, monkeypatch, tmp_path, bad_stdout
+    ):
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/claude"
+        )
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        calls = _install_run(monkeypatch, [
+            subprocess.CompletedProcess(args=[], returncode=0, stderr="", stdout=bad_stdout),
+            subprocess.CompletedProcess(
+                args=[], returncode=0, stderr="",
+                stdout=json.dumps({"result": '["NOM","NOM","NOM"]'}),
+            ),
+        ])
+        adapter = GenericCliAdapter(
+            preset="claude", model="claude-test-1", model_name="claude-test-1",
+            chunk_size=50, cache_dir=tmp_path,
+        )
+        with record_run(adapter, version_probe=_probe):
+            assert adapter.predict(_make_document(3, "D1")) == ["NOM", "NOM", "NOM"]
+
+        assert len(calls) == 2
+        run = _read(adapter)["runs"][0]
+        assert run["status"] == "completed"
+        assert run["counters"]["retries"] == 1
+        assert run["counters"]["failed_chunks"] == 0
+
     def test_usage_with_a_missing_field_is_an_error_not_a_zero(self):
         from mhd_pos_benchmark.adapters.cli_presets import extract_usage, get_preset
 
