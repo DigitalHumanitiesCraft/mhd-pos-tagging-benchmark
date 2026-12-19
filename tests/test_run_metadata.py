@@ -27,7 +27,7 @@ RUN_FIELDS = {
     "adapter", "benchmark_version", "chunk_size", "cli_version", "command_template",
     "config_hash", "counters", "decoding", "documents", "documents_from_cache",
     "error", "finished_at", "isolation", "model", "prompt_sha256", "route",
-    "started_at", "status", "wall_seconds",
+    "started_at", "status", "usage", "wall_seconds",
 }
 COUNTER_FIELDS = {
     "chunks_total", "calls_total", "retries", "timeouts", "failed_chunks",
@@ -143,6 +143,67 @@ class TestRunMetadataCli:
             "failed_chunks": 0, "tokens_tagged": 3, "chunk_splits": 0,
         }
         assert run["status"] == "completed" and run["error"] is None
+        # This fake answer carries no usage object.
+        assert run["usage"] is None
+
+    def test_usage_is_summed_over_every_call_that_reports_it(self, monkeypatch, tmp_path):
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/claude"
+        )
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        def answer(tags, inp, created, read, out, thinking):
+            return subprocess.CompletedProcess(args=[], returncode=0, stderr="", stdout=json.dumps({
+                "result": json.dumps(tags),
+                "usage": {
+                    "input_tokens": inp, "cache_creation_input_tokens": created,
+                    "cache_read_input_tokens": read, "output_tokens": out,
+                    "output_tokens_details": {"thinking_tokens": thinking},
+                    "service_tier": "standard",
+                },
+            }))
+
+        # First call returns 2 tags for 3 words and is retried: its tokens were
+        # spent all the same, so they count.
+        _install_run(monkeypatch, [
+            answer(["NOM", "NOM"], 2, 100, 10, 40, 30),
+            answer(["NOM", "NOM", "NOM"], 3, 0, 110, 50, 7),
+        ])
+        adapter = GenericCliAdapter(
+            preset="claude", model="claude-test-1", model_name="claude-test-1",
+            chunk_size=50, cache_dir=tmp_path,
+        )
+        with record_run(adapter, version_probe=_probe):
+            adapter.predict(_make_document(3, "D1"))
+
+        run = _read(adapter)["runs"][0]
+        assert run["counters"]["calls_total"] == 2
+        assert run["usage"] == {
+            "input_tokens": 5, "cache_creation_input_tokens": 100,
+            "cache_read_input_tokens": 120, "output_tokens": 90,
+            "thinking_tokens": 37, "calls_reporting": 2,
+        }
+
+    def test_usage_with_a_missing_field_is_an_error_not_a_zero(self):
+        from mhd_pos_benchmark.adapters.cli_presets import extract_usage, get_preset
+
+        preset = get_preset("claude")
+        whole = {"input_tokens": 1, "cache_creation_input_tokens": 2,
+                 "cache_read_input_tokens": 3, "output_tokens": 4,
+                 "output_tokens_details": {"thinking_tokens": 5}}
+        assert extract_usage(json.dumps({"result": "[]", "usage": whole}), preset) == {
+            "input_tokens": 1, "cache_creation_input_tokens": 2,
+            "cache_read_input_tokens": 3, "output_tokens": 4, "thinking_tokens": 5,
+        }
+        no_thinking = {k: v for k, v in whole.items() if k != "output_tokens_details"}
+        with pytest.raises(ValueError, match="thinking_tokens"):
+            extract_usage(json.dumps({"result": "[]", "usage": no_thinking}), preset)
+        no_output = {k: v for k, v in whole.items() if k != "output_tokens"}
+        with pytest.raises(ValueError, match="output_tokens"):
+            extract_usage(json.dumps({"result": "[]", "usage": no_output}), preset)
+        # No usage object at all, or a preset that prints raw text: nothing to report.
+        assert extract_usage(json.dumps({"result": "[]"}), preset) is None
+        assert extract_usage(json.dumps({"usage": whole}), get_preset("codex")) is None
 
     def test_file_format(self, monkeypatch, tmp_path):
         _install_run(monkeypatch, [_ok()])

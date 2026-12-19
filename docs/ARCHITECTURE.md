@@ -180,7 +180,7 @@ src/mhd_pos_benchmark/
 │   ├── cached.py            # CachedAdapter: load predictions from previous evaluate runs
 │   ├── prompt_template.py   # Shared prompt + response parsing for all LLMs
 │   ├── cache.py             # JSONL result cache with config hash
-│   └── run_metadata.py      # run_metadata.json: route, CLI version, times, retry/timeout counters
+│   └── run_metadata.py      # run_metadata.json: route, CLI version, times, retry/timeout counters, token usage where the CLI reports it
 └── evaluation/
     ├── comparator.py        # Align gold vs predicted, continue-on-error
     ├── metrics.py           # Accuracy, P/R/F1, confusion (sklearn)

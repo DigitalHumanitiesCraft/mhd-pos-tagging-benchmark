@@ -34,6 +34,7 @@ from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cli_presets import (
     CliPreset,
     extract_response,
+    extract_usage,
     get_preset,
 )
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME, RunRecorder, redact
@@ -444,6 +445,7 @@ class GenericCliAdapter(ModelAdapter):
                         f"{result.stderr[:500]}"
                     )
 
+                rec.add_usage(extract_usage(result.stdout, self._preset))
                 response_text = extract_response(result.stdout, self._preset)
                 tags = parse_tag_response(response_text, expected_count)
                 rec.tokens_tagged += len(tags)

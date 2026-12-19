@@ -1311,3 +1311,38 @@ disputed token is a philological error or a debatable gold tag needs a human
 reading, which these counts do not replace.
 
 404 tests green (7 new for `evaluation/review_sets.py`).
+
+## 2026-12-19: Token usage in the run metadata, and a probe of `--effort high`
+
+**Token usage.** `claude -p --output-format json` reports a `usage` object with
+every answer, including `output_tokens_details.thinking_tokens`. The CLI
+adapter now sums it over all calls of a run into `run_metadata.json` under
+`usage`: `input_tokens`, `cache_creation_input_tokens`,
+`cache_read_input_tokens`, `output_tokens`, `thinking_tokens` and
+`calls_reporting`. A call whose answer is rejected and retried counts too,
+because its tokens were spent. A `usage` object that lacks one of the five
+fields is an error, not a zero. Presets that print raw text (`codex`,
+`antigravity`, `gemini`, `copilot`) and the API adapter write `usage: null`.
+The runs frozen before today have no `usage` field.
+
+**Probe.** The wave 2 entry says that the effect of `--effort high` on the
+reasoning of `claude-opus-5-5` is not measured. Measured now on M033 (94
+tokens, one call per setting, Claude Code 2.1.353), frozen under
+`runs/effort-probe-2026-12-19/`:
+
+| Setting | Thinking tokens | Output tokens | Wall time |
+|---|---|---|---|
+| no `--reasoning-effort` | 870 | 1,354 | 10.8 s |
+| `--reasoning-effort high` | 1,034 | 1,518 | 12.2 s |
+
+Both runs give the same 94 tags, which are also the 94 tags of the frozen
+`c200/claude-opus-5-5` run on M033. Output minus thinking is 484 tokens in both.
+
+Reading: the flag arrives (the command hash differs, the level is recorded)
+and the model thinks in both settings. With `high` it used 164 thinking tokens
+more (19 % of 870). That is one call against one call. How much the thinking
+of two calls with the same setting differs was not measured, so the 164 tokens
+do not show that `high` is above the default of this model. Three calls per
+setting would settle it.
+
+406 tests green (2 new in `tests/test_run_metadata.py`).

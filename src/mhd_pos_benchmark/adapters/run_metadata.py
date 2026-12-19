@@ -115,6 +115,23 @@ class RunRecorder:
     # Each of them is also in failed_chunks: it failed as sent, and the halves
     # were tagged instead.
     chunk_splits: int = 0
+    # Token counts as the CLI reports them, summed over every call that
+    # reported any (also a call whose answer was then rejected and retried).
+    usage: dict[str, int] = field(default_factory=dict)
+    usage_calls: int = 0
+
+    def add_usage(self, usage: dict[str, int] | None) -> None:
+        if usage is None:
+            return
+        self.usage_calls += 1
+        for name, value in usage.items():
+            self.usage[name] = self.usage.get(name, 0) + value
+
+    def usage_report(self) -> dict[str, int] | None:
+        """Sums plus the number of calls behind them, or None if no call reported."""
+        if not self.usage_calls:
+            return None
+        return {**self.usage, "calls_reporting": self.usage_calls}
 
     def document(self, doc_id: str, from_cache: bool = False) -> None:
         self.documents.append(doc_id)
@@ -255,6 +272,7 @@ def record_run(
             "documents": list(recorder.documents),
             "documents_from_cache": list(recorder.documents_from_cache),
             "counters": recorder.counters(),
+            "usage": recorder.usage_report(),
             "status": status,
             "error": error,
         }

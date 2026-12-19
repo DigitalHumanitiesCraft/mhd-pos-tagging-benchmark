@@ -280,6 +280,43 @@ def list_presets(yaml_path: Path | None = None) -> dict[str, CliPreset]:
     return merged
 
 
+USAGE_FIELDS = (
+    "input_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+    "output_tokens",
+)
+
+
+def extract_usage(stdout: str, preset: CliPreset) -> dict[str, int] | None:
+    """Token counts a CLI reports next to its answer, or None if it reports none.
+
+    Only for presets that answer with one JSON object (`json_key`). Read from
+    its `usage` object, as `claude -p --output-format json` prints it:
+    the four fields of USAGE_FIELDS and `output_tokens_details.thinking_tokens`.
+    A field that is missing or not an integer is an error, not a zero: a sum
+    with silent gaps would look like a measurement.
+    """
+    if preset.response_format != "json_key":
+        return None
+    try:
+        data = json.loads(stdout.strip())
+    except json.JSONDecodeError:
+        return None  # extract_response reports the broken output
+    usage = data.get("usage") if isinstance(data, dict) else None
+    if usage is None:
+        return None
+    if not isinstance(usage, dict):
+        raise ValueError(f"CLI usage is not an object: {type(usage).__name__}")
+    details = usage.get("output_tokens_details")
+    values = {name: usage.get(name) for name in USAGE_FIELDS}
+    values["thinking_tokens"] = details.get("thinking_tokens") if isinstance(details, dict) else None
+    bad = [k for k, v in values.items() if type(v) is not int]
+    if bad:
+        raise ValueError(f"CLI usage lacks integer fields: {bad}")
+    return values
+
+
 def extract_response(stdout: str, preset: CliPreset) -> str:
     """Extract the LLM response text from stdout based on preset config."""
     text = stdout.strip()
