@@ -54,15 +54,9 @@ def _echo(text: str = "") -> None:
 
 
 def _other_models(found, chosen) -> list[str]:
-    """The models that were not chosen, for the line 'Other models you could add'."""
+    """The models that were not chosen, as `program:model`."""
     names = {str(s) for s in chosen}
-    others = []
-    for spec in found.not_chosen:
-        if str(spec) in names:
-            continue
-        note = "   (has its own usage limit)" if spec.model == "fable" else ""
-        others.append(f"{spec}{note}")
-    return others
+    return [str(s) for s in found.not_chosen if str(s) not in names]
 
 
 @group.command("try")
@@ -99,7 +93,7 @@ def try_command(
     """Find out which of your models tags the test texts well.
 
     Sends the 8 test texts that come with this program to each model, compares
-    the answers with the hand-made tags and says which models you can use.
+    the answers with the tags of ReM and says which models you can use.
     Your own texts are not used.
     """
     from mhd_pos_benchmark import trial
@@ -136,7 +130,8 @@ def try_command(
         if not found.chosen:
             raise click.ClickException(
                 "No model to test was found. Name one yourself, for example: "
-                "mhd-bench try --models claude:opus. 'mhd-bench doctor' shows what is installed."
+                "uv run mhd-bench try --models claude:opus. "
+                "'uv run mhd-bench doctor' shows what is installed."
             )
         specs = list(found.chosen)
     others = _other_models(found, specs) if found is not None else []

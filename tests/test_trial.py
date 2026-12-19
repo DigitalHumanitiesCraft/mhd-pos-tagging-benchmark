@@ -119,7 +119,7 @@ class TestScenarios:
         assert out[0].startswith("claude:a scored highest")
         text = "\n".join(out)
         assert "do not settle whether codex:b is as good" in text
-        assert "speed is no reason" in text
+        assert "To find out, test on your own texts." in text
         assert summary["use"] == ["claude:a"]
         # robust, but under 1 point: not "clearly behind"
         row = next(m for m in summary["models"] if m["name"] == "codex:b")
@@ -156,7 +156,7 @@ class TestScenarios:
         out, summary = result_of(specs_of("claude:a"), docs, outcomes, tmp_path)
         assert out[0].startswith("claude:a scored ")
         assert "One model alone cannot be compared" in out[1]
-        assert out[2] == "Test a second one: mhd-bench try --models claude:a,<another model>"
+        assert out[2] == "Test a second one: uv run mhd-bench try --models claude:a,<another model>"
         assert summary["models"][0]["verdict"] == trial.BEST
         assert summary["statistics"] is None
 
@@ -519,6 +519,32 @@ class TestFresh:
 # ---------------------------------------------------------------------------
 
 
+def test_other_models_take_one_paragraph_per_program():
+    names = [f"antigravity:gemini-{i}-neon-medium" for i in range(20)]
+    lines = trial._by_program(["claude:sonnet", "claude:fable", *names])
+    assert lines[0] == "  claude: sonnet, fable (has its own usage limit)"
+    assert lines[1].startswith("  antigravity: gemini-0-neon-medium, gemini-1-neon-medium,")
+    assert len(lines) < 10 and max(map(len, lines)) <= 90
+    joined = " ".join(lines)
+    assert all(n.partition(":")[2] in joined for n in names)
+
+
+def test_the_advice_for_a_second_model_is_a_command_that_works(tmp_path, docs):
+    world = World()
+    world.rate("codex:b", 0.05, 1)
+    outcomes, _ = run(world, "codex:b", tmp_path, docs)
+    from mhd_pos_benchmark import cli_try
+    from mhd_pos_benchmark.preselect import Preselection
+
+    found = Preselection(not_chosen=specs_of("claude:fable"))
+    others = cli_try._other_models(found, specs_of("codex:b"))
+    stored = [trial.load_stored(specs_of("codex:b")[0], trial.route_dir(tmp_path, specs_of("codex:b")[0]),
+                                trial.model_dir(tmp_path, specs_of("codex:b")[0]), docs)]
+    results, _ = trial.evaluate_models(docs, stored)
+    answer = trial.compose_answer(results, len(docs), others)
+    assert answer.headline[-1].endswith("uv run mhd-bench try --models codex:b,claude:fable")
+
+
 class TestFallback:
     def lose_count_once(self, world, name, bad_doc, seed):
         def behave(doc, chunk):
@@ -543,7 +569,15 @@ class TestFallback:
         assert state.documents["M033"].chunk_size == 2000
         assert ("claude:a", 200) in world.created
 
-    def test_the_result_names_it_and_does_not_compare_across_piece_sizes(self, tmp_path, docs):
+    @pytest.mark.parametrize("pieces, expected", [
+        ("2000", "long pieces"), ("200", "long pieces"), ("200+2000", "long pieces"),
+        ("199", "199"), ("20", "20"), ("20+2000", "20+2000"),
+        ("0", "0"),  # size not known: never counted as long
+    ])
+    def test_pieces_of_200_and_more_are_one_setup(self, pieces, expected):
+        assert trial.setup_of(pieces) == expected
+
+    def test_the_result_names_it_and_still_compares(self, tmp_path, docs):
         world = World()
         self.lose_count_once(world, "claude:a", "M174", 1)
         world.rate("codex:b", 0.05, 2)
@@ -553,11 +587,11 @@ class TestFallback:
         assert by_name["claude:a"]["pieces"] == "200+2000"
         assert by_name["codex:b"]["pieces"] == "2000"
         assert by_name["claude:a"]["texts_in_smaller_pieces"] == 1
-        # whichever scored higher, the other one is another configuration
+        # one slip must not take a good model out of the comparison
         other = next(m for m in summary["models"] if m["verdict"] != trial.BEST)
-        assert other["verdict"] == trial.NOT_COMPARABLE
+        assert other["verdict"] in (trial.EQUAL, trial.OPEN)
         text = "\n".join(out)
-        assert "tested in smaller pieces" in text
+        assert "cannot be compared" not in text
         assert "lost count on 1 of 8 texts" in text
 
     def test_a_second_run_after_the_fallback_asks_nothing(self, tmp_path, docs):
@@ -656,7 +690,7 @@ class TestPlan:
         assert "In all: 16 requests, about 10 to 20 minutes. Different programs run at the same time." in text
         assert ("Only the 8 test texts that come with this program are sent. "
                 "None of your own texts are used.") in text
-        assert "Other models you could add with --models:\n  claude:sonnet" in text
+        assert "Other models you could name with --models, written program:model\n  claude: sonnet" in text
 
     def test_the_same_program_one_after_the_other(self, docs, tmp_path):
         entries = trial.build_plan(specs_of("claude:opus,claude:sonnet,codex:m"), docs, tmp_path)

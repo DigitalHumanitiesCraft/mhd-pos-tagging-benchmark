@@ -76,7 +76,7 @@ class TestTheQuestion:
         found = Preselection(chosen=specs("claude:a"), not_chosen=specs("claude:a,claude:sonnet"))
         monkeypatch.setattr(cli_try, "_discover", lambda: found)
         out = invoke(["--models", "claude:a", "--yes", "--results-dir", str(tmp_path)]).output
-        assert "Other models you could add with --models:\n  claude:sonnet\n" in out
+        assert "Other models you could name with --models, written program:model\n  claude: sonnet\n" in out
 
     def test_just_enter_is_no(self, world, tmp_path, monkeypatch):
         monkeypatch.setattr(cli_try, "_stdin_is_terminal", lambda: True)
@@ -143,9 +143,9 @@ class TestWhatIsPrinted:
         )
         monkeypatch.setattr(cli_try, "_discover", lambda: found)
         out = invoke(["--models", "claude:a", "--yes", "--results-dir", str(tmp_path)]).output
-        assert "Other models you could add with --models:\n  claude:sonnet\n  claude:fable   (has its own usage limit)" in out
+        assert "Other models you could name with --models, written program:model\n  claude: sonnet, fable (has its own usage limit)" in out
         assert "ollama:<model>" in out
-        assert out.index("Other models you could add") < out.index("Started.")
+        assert out.index("Other models you could name") < out.index("Started.")
 
     def test_a_broken_preselection_does_not_stop_a_named_run(self, world, tmp_path, monkeypatch):
         def broken():
@@ -169,7 +169,7 @@ class TestWithoutModels:
         monkeypatch.setattr(cli_try, "_discover", lambda: Preselection(problems=["No model could be chosen."]))
         result = invoke(["--yes", "--results-dir", str(tmp_path)])
         assert result.exit_code == 1
-        assert "No model to test was found. Name one yourself, for example: mhd-bench try --models claude:opus." in result.output
+        assert "No model to test was found. Name one yourself, for example: uv run mhd-bench try --models claude:opus." in result.output
         assert "doctor" in result.output
         assert world.requests == []
 

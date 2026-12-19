@@ -1,7 +1,7 @@
 """The logic of `mhd-bench try`: which of my models tags the bundled test texts best?
 
 The command sends the eight test texts of `benchmark/v1` to every model, scores
-the answers against the hand-made tags and says in a few plain sentences which
+the answers against the tags of ReM and says in a few plain sentences which
 models can be used. Nothing here prints by itself: the functions return lines or
 call the `report` function they are given.
 
@@ -15,10 +15,13 @@ a gap of one point, three classes):
 - not settled:        everything else. The texts cannot decide it, and the
                       result says so. Speed never decides.
 
-Models tagged in other piece sizes (a local model with 20 words per request, or
-a model that had to fall back to 200) are another configuration. They count as
-"clearly behind" only from five points on and only if the difference holds up,
-otherwise they are "tested in smaller pieces, not comparable".
+Pieces of 200 words and more count as one setup: between 200 words and the whole
+text the same model moved by 0.07 to 0.44 points (journal, 2026-12-18), less than
+the gap of one point. So a model that lost count once and was asked again in
+pieces of 200 is still compared, with a note. Smaller pieces (a local model gets
+20 words per request) are another setup. Such a model counts as "clearly behind"
+only from five points on and only if the difference holds up, otherwise it is
+"tested in smaller pieces, not comparable".
 
 Results live in `results/try/<route>/<model>/`: `predictions.jsonl` and
 `run_metadata.json` of the adapters, and `try_state.json` of this module (time
@@ -35,6 +38,7 @@ import queue
 import re
 import subprocess
 import tempfile
+import textwrap
 import threading
 import time
 from collections.abc import Callable, Sequence
@@ -374,6 +378,22 @@ def total_minutes(entries: Sequence[PlanEntry]) -> tuple[int, int]:
     return (max(v[0] for v in per_route.values()), max(v[1] for v in per_route.values()))
 
 
+def _by_program(models: Sequence[str]) -> list[str]:
+    """One paragraph per program. A program can offer dozens of models."""
+    programs: dict[str, list[str]] = {}
+    for m in models:
+        program, _, name = m.partition(":")
+        programs.setdefault(program, []).append(
+            name + (" (has its own usage limit)" if name == "fable" else ""))
+    lines = []
+    for program, names in programs.items():
+        lines.extend(textwrap.wrap(
+            f"{program}: {', '.join(names)}", width=90, initial_indent="  ",
+            subsequent_indent="    ", break_long_words=False, break_on_hyphens=False,
+        ))
+    return lines
+
+
 def format_plan(
     entries: Sequence[PlanEntry],
     documents: Sequence[Document],
@@ -419,8 +439,8 @@ def format_plan(
         )
     if other_models:
         lines.append("")
-        lines.append("Other models you could add with --models:")
-        lines.extend(f"  {m}" for m in other_models)
+        lines.append("Other models you could name with --models, written program:model")
+        lines.extend(_by_program(other_models))
     for s in suggestions:
         lines.append(f"  {s}")
     return lines
@@ -467,7 +487,7 @@ def explain_failure(spec: ModelSpec, error: BaseException) -> str:
         and ("not found on path" in low or "install" in low)
     ):
         return (f"The program '{program}' is not installed, or the computer cannot find it. "
-                f"'mhd-bench doctor' shows what is installed. ({short})")
+                f"'uv run mhd-bench doctor' shows what is installed. ({short})")
     if isinstance(error, subprocess.TimeoutExpired) or "timed out" in low:
         return (f"{spec} did not answer within {REQUEST_TIMEOUT_SECONDS // 60} minutes. "
                 f"Try again later, or choose another model.")
@@ -794,6 +814,11 @@ def _metadata(folder: Path) -> dict[str, Any]:
     }
 
 
+def setup_of(pieces: str) -> str:
+    """Runs with the same setup are compared with each other, see the module text."""
+    return "long pieces" if all(int(s) >= FALLBACK_CHUNK for s in pieces.split("+")) else pieces
+
+
 def pieces_label(sizes: Sequence[int]) -> str:
     return "+".join(str(s) for s in sorted(set(sizes)))
 
@@ -844,12 +869,12 @@ class ModelResult:
 
 
 def judge(
-    best_pieces: str, pieces: str, diff: float, upper: float, robust: bool,
+    best_setup: str, setup: str, diff: float, upper: float, robust: bool,
 ) -> str:
     """The class of one model against the best one. Gaps are fractions (0.01 is one point)."""
     diff_points = round(diff * 100, 6)
     upper_points = round(upper * 100, 6)
-    if pieces != best_pieces:
+    if setup != best_setup:
         if robust and diff_points >= GAP_OTHER_PIECES_POINTS:
             return BEHIND
         return NOT_COMPARABLE
@@ -888,7 +913,7 @@ def evaluate_models(
         only = str(stored[0].spec)
         return [result(only, BEST)], None
 
-    groups = {name: by_name[name].pieces for name in runs}
+    groups = {name: setup_of(by_name[name].pieces) for name in runs}
     ranked = sorted(runs, key=lambda n: (-sum(runs[n]), n))
     best = ranked[0]
     contrasts = [(best, n) for n in ranked[1:] if groups[n] != groups[best]]
@@ -959,9 +984,9 @@ def compose_answer(
             "One model alone cannot be compared with another.",
         ]
         if other_models:
-            headline.append(f"Test a second one: mhd-bench try --models {best.name},{other_models[0]}")
+            headline.append(f"Test a second one: uv run mhd-bench try --models {best.name},{other_models[0]}")
         else:
-            headline.append("Test a second one: mhd-bench try --models "
+            headline.append("Test a second one: uv run mhd-bench try --models "
                             f"{best.name},<another model>")
         use = [best.name]
         faster = None
@@ -989,7 +1014,7 @@ def compose_answer(
             headline.append(
                 f"These texts do not settle whether {_join(unsettled)} "
                 f"{'is' if len(unsettled) == 1 else 'are'} as good. "
-                "The test cannot decide this, and speed is no reason to pick one."
+                "To find out, test on your own texts."
             )
         if smaller:
             headline.append(
@@ -1052,7 +1077,7 @@ def render_result(
     lines.append("")
     lines.extend(format_table(results))
     lines.append("")
-    lines.append("Score: the share of the words that got the same tag as in the hand-made tags.")
+    lines.append("Score: the share of the words that got the same tag as in the Referenzkorpus Mittelhochdeutsch.")
     lines.append(
         "Without haben/sîn/werden: the same score with these verbs left out, "
         "because the tag of these verbs is handled differently in the reference data."
