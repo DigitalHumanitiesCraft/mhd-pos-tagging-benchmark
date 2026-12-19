@@ -99,7 +99,14 @@ read this explanation, so write it as you would for a student assistant.
 
 It holds for the passages you tagged and for texts like them. With fewer than
 1,000 counted words the tool recommends a model only if the others are clearly
-behind. If you publish a number, name the model, the date, the number of words
+behind.
+
+The range behind each accuracy is calculated over sentences. Without the column
+`sentence` the tool cuts the text at the marks . ! ? ; : and cuts a stretch of more
+than 40 words without a mark into groups of 20 words. With fewer than 20 sentences
+it gives no range and recommends nothing.
+
+If you publish a number, name the model, the date, the number of words
 and the tag list, and publish the table if you may.
 
 The answers of the models and a file `summary.json` with all numbers are in a

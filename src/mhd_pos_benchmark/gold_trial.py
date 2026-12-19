@@ -17,9 +17,14 @@ How this differs from the 8 test texts of `trial.py`, which it reuses:
   answers made with another tag list are never used.
 - The sentences exist only for the statistics (the interval is calculated over
   whole sentences). They come from the column `sentence`, else from the
-  punctuation marks, else the words are cut into groups.
+  punctuation marks, else the words are cut into groups. A long stretch without
+  a mark is cut into groups too: transcriptions often have few marks, and one
+  huge "sentence" would give an interval without any width.
+- If a text has fewer than 10 counted sentences, the sentences of all texts are
+  resampled as one pool, for the same reason.
 - Under 1,000 counted words the verdict says only "clearly behind". Everything
-  else means that the number of words is too small for a recommendation.
+  else means that there is too little text for a recommendation. Under 20
+  counted sentences there is no interval and no verdict at all.
 
 Nothing here prints by itself: the functions return lines or data.
 """
@@ -56,14 +61,19 @@ TESTED_DIR = "tested"
 SENTENCE_MARKS = ".!?;:\u2026"
 SENTENCE_MARKS_SHOWN = ".!?;:"   # the ellipsis counts too, but is not printed
 GROUP_WORDS = 20
+LONG_STRETCH = 40   # more words than this without a mark are cut into groups
 
 # Below this many counted words the result makes no recommendation.
 MIN_WORDS_FOR_ADVICE = 1000
+# Below this many counted sentences an interval over sentences means nothing.
+MIN_SENTENCES = 20
+# A text with fewer counted sentences is not resampled on its own.
+MIN_SENTENCES_PER_TEXT = 10
 
 # Size of the 8 test texts in words: the minutes of trial.MINUTES are for this many.
 REFERENCE_WORDS = 7531
 
-NOT_ENOUGH = "not enough words to say"
+NOT_ENOUGH = "not enough text to say"
 
 SOURCE_COLUMN = "column"
 SOURCE_MARKS = "marks"
@@ -142,6 +152,7 @@ class GoldText:
     where: list[str]            # "row 7" or "text M121S, token e12", for messages
     source: str                 # where the sentences come from, see SOURCE_*
     marks_not_sent: int = 0     # punctuation marks without a tag, left out
+    long_cut: bool = False      # a long stretch without a mark was cut into groups
 
     @property
     def counted(self) -> int:
@@ -196,6 +207,11 @@ class GoldSet:
                 lines.append(f"Sentences: {said[source]}")
             else:
                 lines.append(f"Sentences in {_names(names)}: {said[source]}")
+        if any(t.long_cut for t in self.texts):
+            lines.append(
+                f"A stretch of more than {LONG_STRETCH} words without a mark is cut into groups "
+                f"of {GROUP_WORDS} words."
+            )
         return lines
 
 
@@ -215,6 +231,19 @@ class _Row:
     def is_sent(self) -> bool:
         """A word with letters, or any row that has a tag. A mark without a tag is not sent."""
         return self.tag != "" or _has_letter(self.word)
+
+
+def _cut_long(numbers: Sequence[int], rows: Sequence[_Row]) -> list[int]:
+    """New numbers in which a sentence of more than LONG_STRETCH sent words is cut into groups."""
+    size = Counter(n for n, r in zip(numbers, rows, strict=True) if r.is_sent)
+    sent: Counter[int] = Counter()
+    ids: dict[tuple[int, int], int] = {}
+    out = []
+    for n, r in zip(numbers, rows, strict=True):
+        group = sent[n] // GROUP_WORDS if size[n] > LONG_STRETCH else 0
+        out.append(ids.setdefault((n, group), len(ids) + 1))
+        sent[n] += r.is_sent
+    return out
 
 
 def _number_sentences(rows: Sequence[_Row]) -> tuple[list[int], str]:
@@ -247,6 +276,10 @@ def _number_sentences(rows: Sequence[_Row]) -> tuple[list[int], str]:
 
 def _text_from_rows(name: str, rows: Sequence[_Row]) -> GoldText:
     sentences, source = _number_sentences(rows)
+    long_cut = False
+    if source == SOURCE_MARKS:
+        shorter = _cut_long(sentences, rows)
+        long_cut, sentences = len(set(shorter)) > len(set(sentences)), shorter
     kept = [(r, s) for r, s in zip(rows, sentences, strict=True) if r.is_sent]
     return GoldText(
         name=name,
@@ -256,6 +289,7 @@ def _text_from_rows(name: str, rows: Sequence[_Row]) -> GoldText:
         where=[f"row {r.number}" for r, _ in kept],
         source=source,
         marks_not_sent=len(rows) - len(kept),
+        long_cut=long_cut,
     )
 
 
@@ -619,7 +653,7 @@ class GoldModelResult:
     accuracy: float
     correct: int
     counted: int
-    interval: tuple[float, float]       # 95 % interval over whole sentences
+    interval: tuple[float, float] | None  # 95 % interval over whole sentences, None: too few
     seconds: float | None
     retries: int
     pieces: str
@@ -655,8 +689,13 @@ def evaluate_models(
     ranked = sorted(runs, key=lambda n: (-sum(runs[n]), n))
     best = ranked[0]
     contrasts = [(best, n) for n in ranked[1:] if groups[n] != groups[best]]
-    analysis = analyse(runs, frame, groups, contrasts, n_resamples=resamples)
-    intervals = {r["name"]: tuple(r["sentence_ci"]) for r in analysis["runs"]}
+    analysis = analyse(
+        runs, frame, groups, contrasts, n_resamples=resamples,
+        within_documents=all(t.counted_sentences >= MIN_SENTENCES_PER_TEXT for t in gold.texts),
+    )
+    measurable = gold.sentences >= MIN_SENTENCES
+    intervals = {r["name"]: tuple(r["sentence_ci"]) if measurable else None
+                 for r in analysis["runs"]}
     pairs: dict[str, dict] = {}
     for family in analysis["families"]:
         for row in family["pairs"]:
@@ -677,41 +716,48 @@ def evaluate_models(
     for name in ranked[1:]:
         row = pairs[name]
         verdict = trial.judge(groups[best], groups[name], row["diff"], row["sentence_ci"][1], row["robust"])
-        if not enough and verdict != trial.BEHIND:
+        if not measurable or (not enough and verdict != trial.BEHIND):
             verdict = NOT_ENOUGH
         r = result(name, verdict)
         r.gap_points = round(100 * row["diff"], 2)
-        r.gap_upper_points = round(100 * row["sentence_ci"][1], 2)
-        r.holds = row["robust"]
+        if measurable:
+            r.gap_upper_points = round(100 * row["sentence_ci"][1], 2)
+            r.holds = row["robust"]
         results.append(r)
     return results, analysis
 
 
-def _range(interval: tuple[float, float]) -> str:
+def _range(interval: tuple[float, float] | None) -> str:
+    if interval is None:
+        return "unknown"
     return f"{trial.format_percent(interval[0])} to {trial.format_percent(interval[1])}"
 
 
 def compose_answer(
     results: Sequence[GoldModelResult], counted: int, texts: int, rerun: str,
-    other_models: Sequence[str] = (), now: datetime | None = None,
+    other_models: Sequence[str] = (), now: datetime | None = None, sentences: int = MIN_SENTENCES,
 ) -> trial.Answer:
     """The sentences that come first. `rerun` is the command the researcher typed, without --models."""
     best = results[0]
     pct = trial.format_percent
-    enough = counted >= MIN_WORDS_FOR_ADVICE
+    measurable = sentences >= MIN_SENTENCES
+    enough = counted >= MIN_WORDS_FOR_ADVICE and measurable
+    amount = f"{counted:,} counted words" + ("" if measurable else f" in {_n(sentences, 'sentence')}")
+    needed = (f"{MIN_WORDS_FOR_ADVICE:,} words or more"
+              + ("" if measurable else f" in {MIN_SENTENCES} sentences or more"))
     faster = None
     if len(results) == 1:
         headline = [
             f"{best.name} scored {pct(best.accuracy)} on {counted:,} counted words "
-            f"(range {_range(best.interval)}).",
+            + (f"(range {_range(best.interval)})." if measurable else "(range unknown)."),
             "One model alone cannot be compared with another.",
             f"Test a second one: {rerun} --models {best.name},"
             f"{other_models[0] if other_models else '<another model>'}",
         ]
         if not enough:
             headline.append(
-                f"With only {counted:,} counted words the range is wide. "
-                f"{MIN_WORDS_FOR_ADVICE:,} words or more give a narrower one."
+                f"With only {amount} the range is {'wide' if measurable else 'unknown'}. "
+                f"{needed} give a {'narrower' if measurable else 'usable'} one."
             )
         use = [best.name]
     else:
@@ -726,9 +772,9 @@ def compose_answer(
                 if behind:
                     headline.append(f"Clearly behind (1 point or more): {trial._join(behind)}.")
                 headline.append(
-                    f"With {counted:,} counted words there are too few to recommend a model: "
+                    f"With {amount} there are too few to recommend a model: "
                     f"{trial._join(rest)} may be as good as {best.name}. "
-                    f"{MIN_WORDS_FOR_ADVICE:,} words or more are needed for a recommendation."
+                    f"{needed} are needed for a recommendation."
                 )
         else:
             equal = [r.name for r in results if r.verdict == trial.EQUAL]
@@ -824,7 +870,7 @@ def render_result(
     if any(r.verdict == NOT_ENOUGH for r in results):
         lines.append(
             f"{NOT_ENOUGH.capitalize()}: under {MIN_WORDS_FOR_ADVICE:,} counted words this test "
-            "says only 'clearly behind'."
+            f"says only 'clearly behind', under {MIN_SENTENCES} sentences nothing."
         )
     if failures:
         lines.append("")
@@ -878,6 +924,8 @@ def build_summary(
             "gap_other_pieces_points": trial.GAP_OTHER_PIECES_POINTS,
             "min_words_for_recommendation": MIN_WORDS_FOR_ADVICE,
             "enough_words": gold.words_counted >= MIN_WORDS_FOR_ADVICE,
+            "min_sentences": MIN_SENTENCES,
+            "enough_sentences": gold.sentences >= MIN_SENTENCES,
             "classes": [trial.EQUAL, trial.BEHIND, trial.OPEN, trial.NOT_COMPARABLE, NOT_ENOUGH],
         },
         "use": answer.use,
@@ -887,7 +935,8 @@ def build_summary(
             {
                 "name": r.name, "verdict": r.verdict, "accuracy": r.accuracy,
                 "correct": r.correct, "counted": r.counted,
-                "range_low": r.interval[0], "range_high": r.interval[1],
+                "range_low": r.interval[0] if r.interval else None,
+                "range_high": r.interval[1] if r.interval else None,
                 "seconds": r.seconds, "repeats": r.retries, "pieces": r.pieces,
                 "gap_points": r.gap_points, "gap_upper_points": r.gap_upper_points,
                 "holds_up": r.holds, "finished": r.finished, "model_ids": r.model_ids,
@@ -939,7 +988,8 @@ def evaluate_and_render(
         cache_dir, folder, state = cache_for(spec)
         stored.append(trial.load_stored(spec, cache_dir, folder, send, state))
     results, analysis = evaluate_models(gold, send, stored, resamples)
-    answer = compose_answer(results, gold.words_counted, len(gold.texts), rerun, other_models, now)
+    answer = compose_answer(
+        results, gold.words_counted, len(gold.texts), rerun, other_models, now, gold.sentences)
     lines = render_result(gold, results, answer, failures, summary_path)
     return lines, build_summary(gold, tagset, where, results, answer, failures, lines, analysis, now)
 

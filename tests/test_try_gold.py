@@ -213,6 +213,61 @@ class TestTable:
         assert sorted(p.name for p in (tmp_path / "tested").iterdir()) == ["same-tsv", "same-xlsx"]
 
 
+class TestFewSentences:
+    """An interval over sentences needs sentences. Without them nothing may be "practically equal"."""
+
+    def test_a_long_text_with_one_mark_is_cut_into_groups(self, world, tmp_path):
+        rows = make_rows(1500, mark_every=None) + [[".", "", "", ""]]
+        teach(world, rows, a=None, b=125)
+        table = table_of(tmp_path, rows, keep=("word", "tag"))
+        out = gold(table).output
+        assert "in 75 sentences" in out
+        assert "A stretch of more than 40 words without a mark is cut into groups of 20 words." in out
+        low, high = (summary_of(table)["models"][1][k] for k in ("range_low", "range_high"))
+        assert low < high
+
+    def test_a_sentence_of_40_words_stays_whole_and_one_of_41_does_not(self, world, tmp_path):
+        for n, sentences in ((40, 2), (41, 4)):
+            rows = make_rows(n, mark_every=n) + [["last", "NOM", "", ""]]
+            got = gold_trial.read_table(table_of(tmp_path, rows, f"t{n}.xlsx", keep=("word", "tag")))
+            assert got.sentences == sentences
+            assert got.texts[0].long_cut is (n == 41)
+
+    def test_many_texts_of_one_sentence_are_resampled_as_one_pool(self, world, tmp_path):
+        rows = []
+        for i in range(100):
+            rows += make_rows(15, f"s{i:03d}", mark_every=15)
+        truth = truth_of(rows)
+        # codex:b is wrong on 12 words, all in the first 3 texts: 0.8 points, but badly spread
+        bad = {f"s{i:03d}-w{j}" for i in range(3) for j in range(1, 5)}
+        world.behaviour["claude:a"] = behaviour(truth)
+        world.behaviour["codex:b"] = lambda doc, chunk: [
+            ("ADV" if truth[t.form_diplomatic] != "ADV" else "NOM") if t.form_diplomatic in bad
+            else truth[t.form_diplomatic] for t in doc.mappable_tokens]
+        table = table_of(tmp_path, rows)
+        out = gold(table).output
+        data = summary_of(table)
+        assert data["models"][1]["gap_points"] == 0.8
+        assert data["models"][1]["gap_upper_points"] > 1
+        assert data["models"][1]["verdict"] == trial.OPEN and data["use"] == []
+        assert "practically equal" not in out
+
+    def test_under_20_sentences_there_is_no_range_and_no_verdict(self, world, tmp_path):
+        rows = [[f"w{i}", "NOM", "", str(1 + i // 100)] for i in range(1900)]
+        truth = truth_of(rows)
+        world.behaviour["claude:a"] = behaviour(truth)
+        world.behaviour["codex:b"] = behaviour(truth, 3)
+        table = table_of(tmp_path, rows, keep=("word", "tag", "sentence"))
+        out = gold(table).output
+        data = summary_of(table)
+        assert data["models"][1]["verdict"] == gold_trial.NOT_ENOUGH, "33 points, but 19 sentences"
+        assert data["models"][0]["range_low"] is None and data["models"][1]["holds_up"] is None
+        assert data["rule"]["enough_sentences"] is False and data["use"] == []
+        assert "With 1,900 counted words in 19 sentences there are too few to recommend a model" in out
+        assert "1,000 words or more in 20 sentences or more are needed" in out
+        assert re.search(r"claude:a +100\.0% +unknown", out)
+
+
 class TestSentences:
     def lines(self, out):
         return [ln for ln in out.splitlines() if ln.startswith("Sentences")]
@@ -663,13 +718,14 @@ class TestResult:
         assert "claude:a scored highest (100.0%)." in out
         assert "With 300 counted words there are too few to recommend a model: codex:b may be as " \
                "good as claude:a. 1,000 words or more are needed for a recommendation." in out
-        assert "not enough words to say" in out
-        assert "Not enough words to say: under 1,000 counted words this test says only 'clearly behind'." in out
+        assert "not enough text to say" in out
+        assert "Not enough text to say: under 1,000 counted words this test says only 'clearly " \
+               "behind', under 20 sentences nothing." in out
         for forbidden in ("Use claude", "Use any", "practically equal", "do not settle", "faster"):
             assert forbidden not in out, forbidden
         data = summary_of(table)
         assert data["rule"]["enough_words"] is False and data["use"] == []
-        assert data["models"][1]["verdict"] == "not enough words to say"
+        assert data["models"][1]["verdict"] == "not enough text to say"
 
     def test_the_border_is_1000_words_exactly(self, world, tmp_path):
         rows = make_rows(1000, mark_every=9)

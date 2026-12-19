@@ -130,11 +130,12 @@ def _pair_row(
     frame: TokenFrame,
     n_resamples: int,
     seed: int,
+    strata: Sequence[str] | None,
 ) -> dict:
     ca, cb = runs[a], runs[b]
     mc = mcnemar_exact(ca, cb)
     boot = paired_cluster_bootstrap(
-        ca, cb, clusters=frame.sentence_ids, strata=frame.doc_ids,
+        ca, cb, clusters=frame.sentence_ids, strata=strata,
         n_resamples=n_resamples, seed=seed,
     )
     doc_diffs = per_cluster_diffs(ca, cb, frame.doc_ids)
@@ -187,6 +188,7 @@ def analyse(
     contrasts: Sequence[tuple[str, str]] = (),
     n_resamples: int = 10_000,
     seed: int = DEFAULT_SEED,
+    within_documents: bool = True,
 ) -> dict:
     """Intervals per run and tests per pair.
 
@@ -195,7 +197,12 @@ def analyse(
                Holm family.
     contrasts: pairs across groups that were planned (same model under two
                settings). Together they are one Holm family.
+    within_documents: resample the sentences inside each document. With False
+               all sentences are one pool. A document with a single sentence
+               always draws that sentence again and adds no spread, so many
+               short documents need the pool.
     """
+    strata = frame.doc_ids if within_documents else None
     for name, flags in runs.items():
         if len(flags) != len(frame):
             raise ValueError(f"{name}: {len(flags)} flags for {len(frame)} tokens")
@@ -219,7 +226,7 @@ def analyse(
         correct = sum(flags)
         low, high = wilson_ci(correct, n)
         s_low, s_high = cluster_bootstrap_ci(
-            flags, clusters=frame.sentence_ids, strata=frame.doc_ids,
+            flags, clusters=frame.sentence_ids, strata=strata,
             n_resamples=n_resamples, seed=seed,
         )
         run_rows.append({
@@ -242,14 +249,14 @@ def analyse(
     for label in sorted(set(groups.values())):
         members = [r["name"] for r in run_rows if r["group"] == label]
         rows = [
-            _pair_row(*ordered(a, b), runs, frame, n_resamples, seed)
+            _pair_row(*ordered(a, b), runs, frame, n_resamples, seed, strata)
             for a, b in combinations(members, 2)
         ]
         if rows:
             _adjust_family(rows)
             families.append({"family": f"within {label}", "kind": "group", "pairs": rows})
     if contrasts:
-        rows = [_pair_row(a, b, runs, frame, n_resamples, seed) for a, b in contrasts]
+        rows = [_pair_row(a, b, runs, frame, n_resamples, seed, strata) for a, b in contrasts]
         _adjust_family(rows)
         families.append({"family": "planned contrasts", "kind": "contrasts", "pairs": rows})
 
