@@ -452,7 +452,7 @@ def count_sentence(result: DecideResult) -> str:
     )
     gap = abs(result.right_a - result.right_b)
     if gap:
-        text += f" On this text that is {gap} words in {result.words:,}."
+        text += f" On this text that is {gap} {'word' if gap == 1 else 'words'} in {result.words:,}."
     else:
         text += " On this text that is no gap."
     return text

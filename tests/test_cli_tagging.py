@@ -198,6 +198,18 @@ class TestHowTheCommandAsks:
             "no", "line", "word", "sent_as", "tag",
         ]
 
+    def test_the_same_model_name_on_two_routes_is_asked_twice(
+        self, provider, text_file, tmp_path
+    ):
+        provider.rules = {}
+        out = tmp_path / "o"
+        assert run(["tag", text_file, "--models", "groq:m", "--out", out, "--yes"]).exit_code == 0
+        for p in out.glob("text-*"):
+            p.unlink()
+        result = run(["tag", text_file, "--models", "mistral:m", "--out", out, "--yes"])
+        assert result.exit_code == 0, result.output
+        assert len(provider.calls) == 2  # mistral did not replay the saved answers of groq
+
     def test_three_models_are_refused(self, provider, text_file, tmp_path):
         result = run(["tag", text_file, "--models", "groq:a,mistral:b,ollama:c",
                       "--out", tmp_path / "o", "--yes"])

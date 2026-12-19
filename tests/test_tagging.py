@@ -95,6 +95,13 @@ class TestDecideTable:
         assert row["before"] == "Dô ſprach der rîter, „vil"
         assert row["after"] == "ſwert.“ Unde ſîn heili⸗go man"
 
+    def test_a_mark_stuck_to_the_last_context_word_comes_along(self):
+        # five words after "ſîn" end on "er", and the bracket after it belongs to "er"
+        prepared, table = self.build([8])
+        row = dict(zip(table.rows[0], table.rows[1], strict=True))
+        assert row["word"] == words_of(prepared)[8] == "ſîn"
+        assert row["after"] == "heili⸗go man (daz ſprach er)"
+
     def test_context_stops_at_the_ends_of_the_text(self):
         _, table = self.build([0])
         row = dict(zip(table.rows[0], table.rows[1], strict=True))
@@ -128,6 +135,15 @@ class TestDecideTable:
     def test_decide_columns_do_not_show_the_model_names(self):
         _, table = self.build([2])
         assert not any("claude" in c or "codex" in c for row in table.rows for c in row)
+
+
+class TestKeyFile:
+    def test_a_key_file_is_never_replaced(self, tmp_path):
+        path = tmp_path / "text-decide-key.json"
+        tagging.write_key(path, {"format": 1})
+        with pytest.raises(FileExistsError):
+            tagging.write_key(path, {"format": 2})
+        assert '"format": 1' in path.read_text(encoding="utf-8")
 
 
 class TestCompanies:

@@ -113,13 +113,20 @@ class TestCounting:
         assert [r[4] for r in marked] == ["", ""]
 
     def test_the_sentence_of_the_plan(self):
-        key = make_key([("a", "VRB", "NOM", "A")] * 50, agreed=[("x", "ADV")] * 2950)
+        # punctuation rows have no tag and are not words
+        key = make_key([("a", "VRB", "NOM", "A")] * 50,
+                       agreed=[("x", "ADV")] * 2950 + [(".", "")] * 40)
         choices = ["1"] * 24 + ["2"] * 15 + ["0"] * 6 + [""] * 5
         result = apply_decisions(records_of(make_sheet(key, choices)), key, "t")
         assert tagging.count_sentence(result) == (
             "claude:opus was right on 24, codex:gpt-x on 15, neither on 6, 5 open. "
             "On this text that is 9 words in 3,000."
         )
+
+    def test_a_gap_of_one_word_is_not_plural(self):
+        key = make_key([("a", "VRB", "NOM", "A")] * 3, agreed=[("x", "ADV")] * 7)
+        result = apply_decisions(records_of(make_sheet(key, ["1", "1", "2"])), key, "t")
+        assert tagging.count_sentence(result).endswith("that is 1 word in 10.")
 
     def test_a_clear_difference_names_the_better_model(self):
         key = make_key([("a", "VRB", "NOM", "A")] * 40)
