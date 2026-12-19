@@ -1483,8 +1483,10 @@ The recommendation is to use any of the three. The five full-text runs of wave 2
 give the same answer for their five models, with 0.98 as the largest upper end.
 
 `try --gold` was run with real models on a table (272 counted words, the answer:
-too few words to recommend a model) and on two texts in a ReM folder (1,075 words,
-two models practically equal).
+too few words to recommend a model) and twice on two texts in a ReM folder (1,075
+words, two models). The first run said practically equal (93.4 and 93.3 %), the
+second not settled (93.6 and 93.2 %). So close to the limit of 1,000 words the
+verdict can change from run to run.
 
 **What the runs changed.** `tag` first wrote its tables into the clone of this
 repository, where a transcription could have been published by accident. They now
