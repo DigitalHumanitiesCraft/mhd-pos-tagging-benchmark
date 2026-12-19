@@ -345,12 +345,14 @@ function reviewSection(review) {
   const rows = [];
   for (const set of review.gold["va-excluded"].sets) {
     const r = set.references[0];
-    rows.push(h("tr", {}, h("th", { scope: "row" }, set.name), num(int(r.flagged)), num(int(r.flagged_errors)), num(`${pct(r.hit_rate, 1)}%`), num(`${pct(r.catch_rate, 1)}%`)));
+    const source = review.runs[r.run];
+    const rep = source.match(/rep-(\d)/);
+    rows.push(h("tr", {}, h("th", { scope: "row" }, set.name), h("td", {}, short(source) + (rep ? `, run ${rep[1]}` : "")), num(int(r.flagged)), num(int(r.flagged_errors)), num(`${pct(r.hit_rate, 1)}%`), num(`${pct(r.catch_rate, 1)}%`)));
   }
   return h("section", {}, h("h2", {}, "Which words should a person check?"),
     h("p", {}, "If you tag a text with a model, checking every word is too much work. One idea is to check only the words where two models disagree, or where one model disagrees with itself when run again. Such a list is short, and more than half of its words are real errors. But it misses most errors, because models often make the same mistake."),
-    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are those of the model named first.`,
-      ["Words where these disagree", ["Words to check", "num"], ["Real errors among them", "num"], ["Share that are errors", "num"], ["Share of all errors found", "num"]], rows));
+    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are counted for one model per row.`,
+      ["Words where these disagree", "Errors of", ["Words to check", "num"], ["Real errors among them", "num"], ["Share that are errors", "num"], ["Share of all errors found", "num"]], rows));
 }
 
 /* ---------- read the texts ---------- */
