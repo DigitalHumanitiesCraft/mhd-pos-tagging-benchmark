@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MHD POS Benchmark</title>
+<meta name="description" content="How well language models tag parts of speech in Middle High German, measured against the hand-annotated Referenzkorpus Mittelhochdeutsch.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/junicode-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="site-name" href="#results">MHD POS Benchmark</a>
+  <nav aria-label="Views">
+    <a href="#results" data-view="results">Results</a>
+    <a href="#errors" data-view="errors">Errors</a>
+    <a href="#text" data-view="text">Read the texts</a>
+    <a href="#about" data-view="about">About</a>
+  </nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <p class="loading" id="status" role="status">Loading the results.</p>
+  <noscript><p>This page needs JavaScript to show the tables. The same numbers are in the repository: <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">DigitalHumanitiesCraft/mhd-pos-tagging-benchmark</a>.</p></noscript>
+  <div id="view"></div>
+</main>
+
+<footer class="site-footer">
+  <p>Texts and gold tags: Referenzkorpus Mittelhochdeutsch (ReM) 2.1, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, excerpts with tags mapped to the MHDBDB tagset. Benchmark code: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. <a href="#about">How to cite</a>.</p>
+  <p><a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">Code, runs and documentation on GitHub</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

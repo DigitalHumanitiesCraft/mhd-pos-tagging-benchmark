@@ -1,0 +1,32 @@
+# Tests, and a rebuild of every published number from the bundled test set.
+# No model is called and nothing is deployed.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[dev]" playwright
+      - run: ruff check src tests scripts
+      - run: pytest -q
+      - name: Build the data of the web page from the bundled test set
+        run: mhd-bench site-data --out site/data
+      - name: Compare it with the published analysis
+        run: python scripts/check_site_data.py site/data
+      - run: playwright install --with-deps chromium
+      - name: Open every view in a browser
+        run: python scripts/check_site.py
