@@ -213,6 +213,34 @@ class TestTable:
         assert sorted(p.name for p in (tmp_path / "tested").iterdir()) == ["same-tsv", "same-xlsx"]
 
 
+class TestChangedBack:
+    def test_a_word_changed_and_changed_back_keeps_the_time_of_its_answers(self, world, tmp_path):
+        rows = make_rows(60)
+        teach(world, rows)
+        table = table_of(tmp_path, rows, keep=("word", "tag"))
+        gold(table)
+        state_file, = (tmp_path / "tested").glob("*/*/claude/a/try_state.json")
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        for record in state["documents"].values():
+            record["seconds"] = 77.0
+        state_file.write_text(json.dumps(state), encoding="utf-8")
+
+        table.unlink()
+        table_of(tmp_path, [["other", *rows[0][1:]], *rows[1:]], keep=("word", "tag"))
+        before = len(world.requests)
+        gold(table)
+        assert len(world.requests) == before + 2, "a changed word is a new text for both models"
+        assert summary_of(table)["models"][0]["seconds"] < 77
+
+        table.unlink()
+        table_of(tmp_path, rows, keep=("word", "tag"))
+        out = gold(table).output
+        assert len(world.requests) == before + 2, "the old answers are still there"
+        assert "No text is sent." in out
+        claude, = (m for m in summary_of(table)["models"] if m["name"] == "claude:a")
+        assert claude["seconds"] == 77.0
+
+
 class TestFewSentences:
     """An interval over sentences needs sentences. Without them nothing may be "practically equal"."""
 

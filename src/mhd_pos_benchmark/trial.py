@@ -734,7 +734,11 @@ class _Worker:
             if outdated:
                 raise TrialError(outdated)
             done = finished_documents(self.results_dir, spec, self.documents)
-            state.documents = dict(done)
+            # Forget a text whose answer is gone. Keep the notes on texts that are not in this
+            # run: with --gold a corrected word makes a new text, and it may be changed back.
+            now_asked = {d.id for d in self.documents}
+            state.documents = {k: r for k, r in state.documents.items()
+                               if k in done or k not in now_asked}
             state.requested_chunk_size = settings.chunk_size
             state.save()
             count = 0
@@ -925,12 +929,12 @@ def load_stored(
     except ValueError as e:
         raise TrialError(f"The saved results of {spec} are not complete: {e}") from e
     meta = _metadata(folder)
-    if state is not None and state.documents:
-        sizes = [r.chunk_size for r in state.documents.values()]
-        seconds = (sum(r.seconds for r in state.documents.values())
-                   if all(d.id in state.documents for d in documents) else meta["wall"])
-        fallback = sum(1 for r in state.documents.values() if r.chunk_size == FALLBACK_CHUNK)
-        finished = max((r.finished_at for r in state.documents.values()), default=None)
+    records = [state.documents[d.id] for d in documents if d.id in state.documents] if state else []
+    if records:
+        sizes = [r.chunk_size for r in records]
+        seconds = sum(r.seconds for r in records) if len(records) == len(documents) else meta["wall"]
+        fallback = sum(1 for r in records if r.chunk_size == FALLBACK_CHUNK)
+        finished = max((r.finished_at for r in records), default=None)
         finished = finished[:10] if finished else meta["finished"]
     else:
         sizes = sorted(meta["sizes"]) or [0]
