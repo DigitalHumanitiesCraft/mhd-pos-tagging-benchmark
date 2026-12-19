@@ -119,6 +119,9 @@ class RunRecorder:
     # reported any (also a call whose answer was then rejected and retried).
     usage: dict[str, int] = field(default_factory=dict)
     usage_calls: int = 0
+    # Calls whose usage object was there but not in the expected form. Their
+    # tokens are missing from the sums, so the report names them.
+    usage_unreadable: int = 0
 
     def add_usage(self, usage: dict[str, int] | None) -> None:
         if usage is None:
@@ -128,10 +131,17 @@ class RunRecorder:
             self.usage[name] = self.usage.get(name, 0) + value
 
     def usage_report(self) -> dict[str, int] | None:
-        """Sums plus the number of calls behind them, or None if no call reported."""
-        if not self.usage_calls:
+        """Sums plus the number of calls behind them, or None if no call reported.
+
+        `calls_unreadable` appears only when it is not zero: the sums then
+        lack those calls.
+        """
+        if not self.usage_calls and not self.usage_unreadable:
             return None
-        return {**self.usage, "calls_reporting": self.usage_calls}
+        report = {**self.usage, "calls_reporting": self.usage_calls}
+        if self.usage_unreadable:
+            report["calls_unreadable"] = self.usage_unreadable
+        return report
 
     def document(self, doc_id: str, from_cache: bool = False) -> None:
         self.documents.append(doc_id)

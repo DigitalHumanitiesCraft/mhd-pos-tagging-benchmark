@@ -184,6 +184,48 @@ class TestRunMetadataCli:
             "thinking_tokens": 37, "calls_reporting": 2,
         }
 
+    def test_unreadable_usage_keeps_the_tags_and_is_counted(self, monkeypatch, tmp_path):
+        # A usage object in another form (here: a profile from cli-profiles.yaml
+        # style output, and a claude answer without the thinking detail) must
+        # not cost the answer: one call, tags kept, no retry.
+        monkeypatch.setattr(
+            "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/claude"
+        )
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
+
+        def answer(usage):
+            return subprocess.CompletedProcess(args=[], returncode=0, stderr="", stdout=json.dumps(
+                {"result": '["NOM","NOM","NOM"]', "usage": usage}
+            ))
+
+        whole = {"input_tokens": 1, "cache_creation_input_tokens": 2,
+                 "cache_read_input_tokens": 3, "output_tokens": 4,
+                 "output_tokens_details": {"thinking_tokens": 5}}
+        calls = _install_run(monkeypatch, [
+            answer({"prompt_tokens": 5, "completion_tokens": 3}),
+            answer(whole),
+        ])
+        adapter = GenericCliAdapter(
+            preset="claude", model="claude-test-1", model_name="claude-test-1",
+            chunk_size=50, cache_dir=tmp_path,
+        )
+        with record_run(adapter, version_probe=_probe):
+            assert adapter.predict(_make_document(3, "D1")) == ["NOM", "NOM", "NOM"]
+            assert adapter.predict(_make_document(3, "D2")) == ["NOM", "NOM", "NOM"]
+
+        assert len(calls) == 2
+        run = _read(adapter)["runs"][0]
+        assert run["status"] == "completed"
+        assert run["counters"]["calls_total"] == 2
+        assert run["counters"]["retries"] == 0
+        assert run["counters"]["failed_chunks"] == 0
+        assert run["counters"]["tokens_tagged"] == 6
+        assert run["usage"] == {
+            "input_tokens": 1, "cache_creation_input_tokens": 2,
+            "cache_read_input_tokens": 3, "output_tokens": 4, "thinking_tokens": 5,
+            "calls_reporting": 1, "calls_unreadable": 1,
+        }
+
     def test_usage_with_a_missing_field_is_an_error_not_a_zero(self):
         from mhd_pos_benchmark.adapters.cli_presets import extract_usage, get_preset
 

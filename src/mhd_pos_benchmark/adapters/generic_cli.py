@@ -445,7 +445,15 @@ class GenericCliAdapter(ModelAdapter):
                         f"{result.stderr[:500]}"
                     )
 
-                rec.add_usage(extract_usage(result.stdout, self._preset))
+                # Usage is metadata. An unreadable usage object must never
+                # cost the answer it came with, so it is counted and the
+                # tags are kept.
+                try:
+                    rec.add_usage(extract_usage(result.stdout, self._preset))
+                except ValueError as e:
+                    rec.usage_unreadable += 1
+                    if rec.usage_unreadable == 1:
+                        logger.warning("Token usage not recorded: %s", e)
                 response_text = extract_response(result.stdout, self._preset)
                 tags = parse_tag_response(response_text, expected_count)
                 rec.tokens_tagged += len(tags)

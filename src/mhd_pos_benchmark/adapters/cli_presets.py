@@ -294,8 +294,9 @@ def extract_usage(stdout: str, preset: CliPreset) -> dict[str, int] | None:
     Only for presets that answer with one JSON object (`json_key`). Read from
     its `usage` object, as `claude -p --output-format json` prints it:
     the four fields of USAGE_FIELDS and `output_tokens_details.thinking_tokens`.
-    A field that is missing or not an integer is an error, not a zero: a sum
-    with silent gaps would look like a measurement.
+    A field that is missing or not an integer raises ValueError instead of
+    counting as zero: a sum with silent gaps would look like a measurement.
+    The caller keeps the answer and counts the call as unreadable.
     """
     if preset.response_format != "json_key":
         return None

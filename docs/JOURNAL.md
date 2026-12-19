@@ -1321,8 +1321,10 @@ adapter now sums it over all calls of a run into `run_metadata.json` under
 `cache_read_input_tokens`, `output_tokens`, `thinking_tokens` and
 `calls_reporting`. A call whose answer is rejected and retried counts too,
 because its tokens were spent. A `usage` object that lacks one of the five
-fields is an error, not a zero. Presets that print raw text (`codex`,
-`antigravity`, `gemini`, `copilot`) and the API adapter write `usage: null`.
+fields is never read as zero: the answer is kept, the call is left out of the
+sums and counted under `calls_unreadable`. The built-in presets that print raw
+text (`codex`, `antigravity`, `gemini`, `copilot`) and the API adapter write
+`usage: null`.
 The runs frozen before today have no `usage` field.
 
 **Probe.** The wave 2 entry says that the effect of `--effort high` on the
@@ -1345,4 +1347,4 @@ of two calls with the same setting differs was not measured, so the 164 tokens
 do not show that `high` is above the default of this model. Three calls per
 setting would settle it.
 
-406 tests green (2 new in `tests/test_run_metadata.py`).
+407 tests green (3 new in `tests/test_run_metadata.py`).
