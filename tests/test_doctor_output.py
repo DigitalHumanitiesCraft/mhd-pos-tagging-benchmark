@@ -244,3 +244,23 @@ class TestRegisteredGroups:
         )
         assert done.returncode == 0, done.stderr
         assert done.stdout.strip() == "['aa', 'bb']"
+
+
+@pytest.mark.parametrize("system, command", [
+    ("nt", '$env:GEMINI_API_KEY = "your-key"'), ("posix", "export GEMINI_API_KEY=your-key"),
+])
+def test_the_command_for_a_key_fits_the_system(monkeypatch, system, command):
+    from types import SimpleNamespace
+
+    from mhd_pos_benchmark.adapters import generic_api
+    monkeypatch.setattr(generic_api, "os", SimpleNamespace(name=system))
+    assert command in generic_api.how_to_set_key("GEMINI_API_KEY")
+
+
+def test_doctor_says_how_to_set_a_key(monkeypatch):
+    from click.testing import CliRunner
+
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    out = CliRunner().invoke(cli_module.cli, ["doctor"]).output
+    assert "To set a key, for example:" in out
+    assert "GEMINI_API_KEY = " in out or "export GEMINI_API_KEY=" in out

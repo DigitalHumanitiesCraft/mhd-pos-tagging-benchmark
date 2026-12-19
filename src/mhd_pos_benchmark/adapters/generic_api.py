@@ -113,6 +113,13 @@ def _classify_openai_error(error: Exception) -> str | None:
     return "fatal"
 
 
+def how_to_set_key(env_var: str) -> str:
+    """One sentence with the command for this system. The key itself is never shown."""
+    if os.name == "nt":
+        return f'Type this in PowerShell and run the command again there: $env:{env_var} = "your-key"'
+    return f"Type this in the terminal and run the command again there: export {env_var}=your-key"
+
+
 class GenericApiAdapter(ModelAdapter):
     """POS tagger using any OpenAI-compatible LLM API.
 
@@ -170,7 +177,7 @@ class GenericApiAdapter(ModelAdapter):
                 api_key = "not-needed"
             else:
                 raise OSError(
-                    f"No API key provided. Use --api-key or set {env_var}."
+                    f"No API key provided. {how_to_set_key(env_var)}"
                 )
 
         try:

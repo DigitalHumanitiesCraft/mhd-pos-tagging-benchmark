@@ -359,13 +359,13 @@ def suggest_commands(
 
     # 4. Nothing found at all
     if not suggestions:
-        is_windows = sys.platform == "win32"
-        export_cmd = "set GEMINI_API_KEY=your-key-here" if is_windows else "export GEMINI_API_KEY=your-key-here"
+        from mhd_pos_benchmark.adapters.generic_api import how_to_set_key
+
         suggestions.append(
             'No taggers detected. Quickest way to start:\n'
             '  1. Get a free Gemini API key: https://aistudio.google.com/apikey\n'
             '  2. pip install -e .  (once, in the benchmark folder)\n'
-            f'  3. {export_cmd}\n'
+            f'  3. {how_to_set_key("GEMINI_API_KEY")}\n'
             f'  4. {TRY_COMMAND} --models gemini:<model name from Google AI Studio>'
         )
 

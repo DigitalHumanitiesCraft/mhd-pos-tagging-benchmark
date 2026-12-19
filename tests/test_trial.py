@@ -260,6 +260,16 @@ class TestExplainFailure:
         assert "'claude' is not signed in" in text
         assert "sign in" in text
 
+    def test_a_missing_api_key_is_not_a_wrong_one(self, monkeypatch, tmp_path):
+        from mhd_pos_benchmark.modelspec import default_settings
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        spec = self.spec("openai:gpt")
+        with pytest.raises(OSError) as info:
+            trial.make_trial_adapter(spec, default_settings(spec), tmp_path)
+        text = trial.explain_failure(spec, info.value)
+        assert text.startswith("openai:gpt needs an API key. Type this in")
+        assert "OPENAI_API_KEY" in text and "wrong" not in text and "--api-key" not in text
+
     def test_a_wrong_api_key(self):
         e = FakeModelError("openai did not accept the API key. Check that the key is correct.")
         text = trial.explain_failure(self.spec("openai:gpt"), e)

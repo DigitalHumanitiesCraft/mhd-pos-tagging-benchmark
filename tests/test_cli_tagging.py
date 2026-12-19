@@ -242,6 +242,7 @@ class TestHowTheCommandAsks:
                       "--yes"])
         assert result.exit_code == 1
         assert "mistral:x cannot be used" in result.output and "MISTRAL_API_KEY" in result.output
+        assert "--api-key" not in result.output, "tag has no such option"
         assert provider.calls == []
 
 

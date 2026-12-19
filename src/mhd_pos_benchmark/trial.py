@@ -545,6 +545,8 @@ def explain_failure(
     if "already holds predictions" in low:
         return (f"{spec} has results from an earlier version of this program, which called the "
                 f"model in another way. Add --fresh to test the model again.")
+    if "no api key provided" in low:
+        return f"{spec} needs an API key. {raw.partition('provided. ')[2]}"
     if is_miscount(error):
         return (f"{spec} gave back the wrong number of tags, also when it was asked again. "
                 f"Choose another model.")

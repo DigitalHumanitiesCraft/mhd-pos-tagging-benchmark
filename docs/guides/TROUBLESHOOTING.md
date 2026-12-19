@@ -14,7 +14,8 @@ enough, the program must answer in the terminal: try `claude --version`,
 
 ### A model is refused or a name is not known
 
-Open the program once, sign in and ask it something. The names of the models are
+Open the program once, sign in and ask it something. For a model with an API key,
+`uv run mhd-bench doctor` shows how to set the key. The names of the models are
 in the [getting started guide](GETTING-STARTED.md#2-test-your-models).
 
 ### The run stopped
@@ -197,7 +198,7 @@ where claude      # Windows
 
 If nothing is found: install the tool (e.g. `npm install -g @anthropic-ai/claude-code` for Claude). If it's installed but not found: open a new terminal window (PATH is loaded at startup).
 
-### `No API key provided. Use --api-key or set GEMINI_API_KEY.`
+### `No API key provided.`
 
 The API adapter needs a key and can't find one.
 
@@ -210,7 +211,7 @@ mhd-bench evaluate corpus/ --adapter api --provider gemini --api-key
 # 2. Inline:
 mhd-bench evaluate corpus/ --adapter api --provider gemini --api-key AIza...
 
-# 3. Environment variable (auto-detected):
+# 3. Environment variable (auto-detected). In PowerShell: $env:GEMINI_API_KEY = "AIza..."
 export GEMINI_API_KEY=AIza...
 mhd-bench evaluate corpus/ --adapter api --provider gemini
 ```

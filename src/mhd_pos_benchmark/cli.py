@@ -1672,6 +1672,12 @@ def doctor() -> None:
         for r in api_results
     )
     console.print(api_line)
+    missing = next((r.name for r in api_results if r.status != "ok"), None)
+    if missing:
+        from mhd_pos_benchmark.adapters.generic_api import how_to_set_key
+
+        console.print("  To set a key, for example:")
+        console.print(f"    {how_to_set_key(missing)}", soft_wrap=True, markup=False, highlight=False)
 
     # Cache status
     cache_results = check_cache_status()
