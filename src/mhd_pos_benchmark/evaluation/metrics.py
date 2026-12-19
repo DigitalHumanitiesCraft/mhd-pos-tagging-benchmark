@@ -75,7 +75,7 @@ def compute_metrics(
     micro_f1 = f1_score(gold_tags, pred_tags, labels=labels, average="micro", zero_division=0)
 
     prec, rec, f1, support = precision_recall_fscore_support(
-        gold_tags, pred_tags, labels=labels, zero_division=0
+        gold_tags, pred_tags, labels=labels, average=None, zero_division=0
     )
 
     per_tag = [
