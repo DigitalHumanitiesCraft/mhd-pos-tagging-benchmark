@@ -1,33 +1,90 @@
 # MHD POS Tagging Benchmark
 
-Model-agnostic benchmark for Part-of-Speech tagging of Middle High German texts against [ReM](https://www.linguistics.rub.de/rem/) ground truth. Evaluates any POS tagger (LLM, encoder, classical) via a pluggable adapter interface.
+**Which of your language models tags parts of speech in Middle High German best?**
+Test the models you have access to on eight texts whose tags were checked by
+experts. Then let the one you choose tag your own transcriptions. You get an Excel
+table.
 
-## What you can do with this repository
+It runs on your own computer and needs no programming. You need one of these:
+Claude Code, Codex or the Antigravity CLI with your subscription, an API key, or a
+model on your own computer with Ollama.
 
-| You want to | Start here |
-|---|---|
-| see the results | [The web page](#the-web-page), or the tables in the [journal](docs/JOURNAL.md) |
-| score your own tagger | [Score a tagger](#score-a-tagger), no corpus download needed |
-| run a language model | [Evaluate a Model](#evaluate-a-model) |
-| recompute the published numbers | [Recompute the results](#recompute-the-results) |
-| reuse the test set | [benchmark/v1](benchmark/v1/README.md) and its [data statement](docs/DATA-STATEMENT.md) |
+## Let your AI agent do it
 
-## Quick Start
+Open Claude Code, Codex or Antigravity in an empty folder and paste this text:
+
+```text
+Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+
+1. Clone the repository. If the program "uv" is missing, ask me before you install it. Run "uv run mhd-bench doctor" in the repository and tell me which models I can test.
+2. Agree with me which models to test. Then run "uv run mhd-bench try --yes --models ..." in the background. It can take 20 minutes or longer and needs internet access. If it stops, run the same command again, it continues where it stopped.
+3. Explain the result to me in plain words, with the limits that the tool prints.
+4. Ask me for the path of my transcription (a plain text file). Do not open the file. Tell me which company the text will be sent to and wait for my yes. Then run "uv run mhd-bench tag PATH --yes --models ..." with the model I choose, or with two models to get a list of doubtful words.
+5. Tell me where the Excel table is and how to read it.
+
+Never tag words yourself, and never change the test texts. If a command fails, show me its message.
+```
+
+## Or type the commands yourself
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), which fetches
+Python and everything else. Then:
 
 ```bash
 git clone https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
 cd mhd-pos-tagging-benchmark
-pip install -e ".[dev]"
 
+uv run mhd-bench try                                      # which of my models is best?
+uv run mhd-bench tag my-text.txt --models claude:opus     # tag my own text
+```
+
+`try` finds the programs you have, shows its plan and asks before it starts. The
+[guide](docs/guides/GETTING-STARTED.md) explains every step, the choice of models
+and your own tags.
+
+## Check it on your own text
+
+The test texts are religious texts of the twelfth and thirteenth centuries. On
+other texts the numbers and the order can differ. Two ways to find out:
+
+| | Decide the doubtful words | Own gold standard |
+|---|---|---|
+| What you do | tag with two models, choose the right tag where they differ | tag some passages by hand, or take a text that is tagged already |
+| You learn | which of the two is right more often | how accurate each model is |
+| Command | `uv run mhd-bench tag my-text.txt --models A,B`, then `uv run mhd-bench decide my-text-decide.xlsx` | `uv run mhd-bench try --gold my-gold.xlsx` |
+
+The [guide to your own gold standard](docs/guides/OWN-GOLD-STANDARD.md) says how
+many words it takes and where to find tagged texts.
+
+## Where your text goes
+
+The models of Claude Code, Codex, Antigravity and every API run on the servers of
+their companies, so your transcription is sent there. Whether it may be used for
+training depends on the company and on your account. The web page lists the rules
+with links. Only a model on your own computer keeps the text with you.
+
+## Example results
+
+We ran the test with models from Anthropic, Google and OpenAI. The results are on
+[the web page](#the-web-page), and every run, number and correction is in the
+[journal](docs/JOURNAL.md).
+
+# For developers and tool builders
+
+The rest of this page is for those who evaluate other taggers, recompute our
+numbers or reuse the test set ([benchmark/v1](benchmark/v1/README.md), with its
+[data statement](docs/DATA-STATEMENT.md)).
+
+```bash
+pip install -e ".[dev]"
 mhd-bench doctor                          # checks your setup, suggests the next step
 mhd-bench evaluate --adapter passthrough  # sanity check, must give 100%
 ```
 
-The test set of eight texts is included. Only to work with other texts of ReM do
-you need the [full corpus](https://www.linguistics.rub.de/rem/access/index.html)
-(106 MB, extract it into the repository root). Once it is there, the commands use
-it instead of the included test set, so name the documents
-with `--documents`.
+The test set is included. Only to work with other texts of ReM do you need the
+[full corpus](https://www.linguistics.rub.de/rem/access/index.html) (106 MB, extract
+it into the repository root). Once it is there, `evaluate` and `compare` use it
+instead of the included test set, so name the documents with `--documents`.
 
 ## Score a tagger
 
@@ -116,6 +173,9 @@ mhd-bench compare --adapters passthrough,majority --subset 3
 
 ```bash
 mhd-bench doctor                                       # check setup, suggest commands
+mhd-bench try [--models A,B] [--gold FILE]             # which of my models is best?
+mhd-bench tag FILE --models A[,B] [--tags LIST]        # tag my own text, write Excel
+mhd-bench decide FILE                                  # count my decisions on doubtful words
 mhd-bench parse [corpus_dir] [--stats]                 # parse corpus (auto-detected)
 mhd-bench mapping [--validate]                         # show/validate tagset mapping
 mhd-bench evaluate [corpus_dir] --adapter NAME [...]   # run evaluation
@@ -148,7 +208,8 @@ Corpus directory is auto-detected if omitted.
 | | |
 |---|---|
 | **Guides** | |
-| [Getting Started](docs/guides/GETTING-STARTED.md) | Installation, first run, first model |
+| [Getting Started](docs/guides/GETTING-STARTED.md) | Test your models and tag your own texts |
+| [Your own gold standard](docs/guides/OWN-GOLD-STANDARD.md) | When it is worth it, where to find tagged texts, how to make one |
 | [Troubleshooting](docs/guides/TROUBLESHOOTING.md) | Common errors and fixes |
 | [Model Adapter Guide](docs/guides/MODEL-ADAPTER-GUIDE.md) | Add your own model (BERT, CRF, etc.) |
 | **Reference** | |

@@ -96,7 +96,7 @@ function table(caption, heads, rows, cls = "") {
 
 function readHash() {
   const [view, query] = location.hash.slice(1).split("?");
-  return { view: view || "results", params: new URLSearchParams(query || "") };
+  return { view: view || "start", params: new URLSearchParams(query || "") };
 }
 function go(view, params) {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
@@ -140,7 +140,7 @@ async function results(params) {
     heroSentence(hero, meta),
     h("h1", {}, `The best of ${main.runs.length} model setups tags ${pct(best.accuracy, 1)}% of the words as the experts did`),
     h("p", { class: "lead" },
-      `${tied} of the ${main.runs.length}, the best included, are too close to call. The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts, tagged by hand in the Referenzkorpus Mittelhochdeutsch.`),
+      `${tied} of the ${main.runs.length}, the best included, are too close to call. The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts from the Referenzkorpus Mittelhochdeutsch, with tags checked by experts.`),
     leaderboard(meta, board, key, variance, deltas),
     board.groups[key].runs.length > 1 ? pairSection(board.groups[key], key, params) : null,
     varianceSection(variance),
@@ -382,11 +382,15 @@ async function text(params) {
     panel.classList.remove("empty");
     panel.replaceChildren(...wordPanel(doc, t));
     // On a narrow screen the panel is a sheet at the bottom: keep the word above it.
-    requestAnimationFrame(() => {
+    // Near the top of the page the sheet moves up with the first scroll, so look again.
+    const uncover = (again) => requestAnimationFrame(() => {
       const word = btn.getBoundingClientRect(), sheet = panel.getBoundingClientRect();
       const covered = word.right > sheet.left && word.bottom > sheet.top && word.top < sheet.bottom;
-      if (covered) window.scrollBy(0, word.bottom - sheet.top + 12);
+      if (!covered) return;
+      window.scrollBy(0, word.bottom - sheet.top + 12);
+      if (again) uncover(again - 1);
     });
+    uncover(2);
   };
   const body = h("div", {});
   const more = h("button", { class: "more", type: "button" });
@@ -457,7 +461,7 @@ async function about() {
   return [
     h("h1", {}, "What the numbers mean"),
     h("div", { class: "prose" },
-      h("p", { class: "lead" }, "Every word in the test set already has a part of speech, given by hand in the Referenzkorpus Mittelhochdeutsch (ReM). A model gets the bare words and has to give each one a tag. The score is the share of words where both agree."),
+      h("p", { class: "lead" }, "Every word in the test set already has a part of speech in the Referenzkorpus Mittelhochdeutsch (ReM). There a program proposed the tags and experts checked them. A model gets the bare words and has to give each one a tag. The score is the share of words where both agree."),
       h("h2", {}, "The test set"),
       h("p", {}, `${b.documents} texts, ${int(b.tokens_evaluable)} scored words in ${int(b.sentences)} sentences. The 73 finer tags of ReM were mapped to the ${meta.tags.length} broader ones of the Mittelhochdeutsche Begriffsdatenbank (MHDBDB). Left out of the score are punctuation, gaps, Latin, and a few conjunctions whose tag in ReM is open. The texts were not drawn as a balanced sample, so the numbers speak for these texts and not for Middle High German as a whole. The models may have seen the texts, or ReM itself, in training. Nobody outside the companies can check that.`),
       table("The texts", ["Text", "ReM", ["Words and marks", "num"], ["Scored words", "num"]], meta.documents.map((d) => h("tr", {}, h("th", { scope: "row" }, link("text", { doc: d.id }, d.title)), h("td", {}, d.id), num(int(d.tokens_total)), num(int(d.tokens_evaluable))))),
@@ -492,16 +496,29 @@ async function about() {
 /* ---------- router ---------- */
 
 const VIEWS = { results, errors, text, about };
-const TITLES = { results: "Results", errors: "Errors", text: "Read the texts", about: "About" };
+const TITLES = { start: "Use it", results: "Example results", errors: "Errors", text: "Read the texts", about: "About the test" };
+const START = document.getElementById("start");
+const SUBNAV = document.getElementById("subnav");
 let turn = 0;
 let lastView = null;
 
 async function render() {
   const mine = ++turn;
   let { view, params } = readHash();
-  if (!Object.hasOwn(VIEWS, view)) { view = "results"; params = new URLSearchParams(); }
-  document.querySelectorAll("nav a").forEach((a) => (a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (!Object.hasOwn(VIEWS, view)) { view = "start"; params = new URLSearchParams(); }
+  document.querySelectorAll("nav a").forEach((a) => (a.dataset.view.split(" ").includes(view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${TITLES[view]}, MHD POS Benchmark`;
+  START.hidden = view !== "start";
+  SUBNAV.hidden = !["results", "errors", "text"].includes(view);
+  // The start page is plain HTML. It needs no data.
+  if (view === "start") {
+    STATUS.hidden = true;
+    VIEW.replaceChildren();
+    if (lastView !== null && lastView !== view) window.scrollTo(0, 0);
+    lastView = view;
+    return;
+  }
+  STATUS.hidden = VIEW.childElementCount > 0;
   const focused = document.activeElement && document.activeElement.closest(".filters")
     ? [...VIEW.querySelectorAll(".filters select, .filters input")].indexOf(document.activeElement) : -1;
   let content;
@@ -526,4 +543,20 @@ async function render() {
   lastView = view;
 }
 window.addEventListener("hashchange", render);
+
+document.querySelectorAll("button[data-copy]").forEach((button) => {
+  const label = button.textContent;
+  button.addEventListener("click", async () => {
+    const source = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(source.textContent.trim());
+      button.textContent = "Copied";
+    } catch {
+      // No access to the clipboard: select the text, so that Ctrl+C works.
+      getSelection().selectAllChildren(source);
+      button.textContent = "Selected, now press Ctrl+C";
+    }
+    setTimeout(() => { button.textContent = label; }, 2500);
+  });
+});
 render();

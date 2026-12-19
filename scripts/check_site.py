@@ -29,6 +29,7 @@ from playwright.sync_api import sync_playwright
 SITE = Path(__file__).resolve().parent.parent / "site"
 WIDTHS = {"wide": 1280, "narrow": 390}
 VIEWS = {
+    "start": "",
     "results": "results",
     "results-paper": "results?group=paper-c200",
     "results-local": "results?group=v2-c20-local",
@@ -109,19 +110,45 @@ def main() -> int:
                     events.clear()
                     page.goto("about:blank")
                     page.goto(f"{base}#{target}")
-                    page.wait_for_selector("#view h1")
+                    page.wait_for_selector("main h1:visible")
                     page.evaluate("document.fonts.ready")
-                    text = page.inner_text("#view")
+                    text = page.inner_text("main")
+                    shown = page.locator("main h1:visible").count()
+                    check(shown == 1, f"{where}: {shown} main headings")
                     check(not events, f"{where}: {events}")
                     check("undefined" not in text and "NaN" not in text, f"{where}: undefined or NaN in the text")
                     check("could not be loaded" not in text, f"{where}: {text[:200]}")
                     over = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
                     check(over <= 0, f"{where}: page is {over}px wider than the window")
-                    bare = page.evaluate("[...document.querySelectorAll('#view .scroll table')].filter(t => !t.querySelector('thead th[scope=col]')).length")
+                    bare = page.evaluate("[...document.querySelectorAll('main .scroll table')].filter(t => !t.querySelector('thead th[scope=col]')).length")
                     check(bare == 0, f"{where}: {bare} tables without column headers")
                     if args.shots:
                         page.screenshot(path=args.shots / f"{view}-{label}-{scheme}.png", full_page=True)
                 page.close()
+
+        # The start page: no data file needed, the button copies the whole text,
+        # every link inside the page leads to a view
+        context = browser.new_context(permissions=["clipboard-read", "clipboard-write"])
+        page = context.new_page()
+        wanted: list[str] = []
+        page.on("request", lambda r: wanted.append(r.url) if "/data/" in r.url else None)
+        page.goto(base)
+        page.wait_for_selector("#start h1")
+        page.wait_for_load_state("networkidle")
+        check(not wanted, f"start page loads data: {wanted}")
+        page.locator("button.copy").click()
+        page.wait_for_function("document.querySelector('button.copy').textContent === 'Copied'")
+        copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
+        check(copied == page.locator("#agent-text").text_content().strip(), "the button copies another text")
+        for target in page.eval_on_selector_all("a[href^='#']:not(.skip)", "a => [...new Set(a.map(x => x.getAttribute('href')))]"):
+            view = target[1:].split("?")[0]
+            page.goto("about:blank")
+            page.goto(base + target)
+            page.wait_for_selector("main h1:visible")
+            current = page.eval_on_selector_all("header a[aria-current]", "a => a.flatMap(x => x.dataset.view.split(' '))")
+            check(view in current, f"link {target} opens another view")
+        context.close()
+        print("start page works without data")
 
         # The numbers on the page against the data files
         page = browser.new_page(viewport={"width": 1280, "height": 900})
