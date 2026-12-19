@@ -123,7 +123,7 @@ def _npm_shim_launcher(executable_path: str) -> list[str] | None:
     if not match:
         return None
 
-    script = (path.parent / match.group(1)).resolve()
+    script = (path.parent / match.group(1).replace("\\", "/")).resolve()
     if not script.exists():
         return None
 

@@ -1,5 +1,5 @@
-# Tests, and a rebuild of every published number from the bundled test set.
-# No model is called and nothing is deployed.
+# Tests, and a rebuild of the web page's data from the bundled test set, compared
+# with the published analysis. No model is called and nothing is deployed.
 name: check
 
 on:
@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -e ".[dev]" playwright
+      - run: pip install -e ".[dev,api]" playwright
       - run: ruff check src tests scripts
       - run: pytest -q
       - name: Build the data of the web page from the bundled test set

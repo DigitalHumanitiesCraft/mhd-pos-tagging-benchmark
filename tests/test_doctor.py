@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from mhd_pos_benchmark.doctor import (
     _API_KEYS,
     _CLI_TOOLS,
@@ -84,7 +86,8 @@ class TestChecks:
         assert "3 documents" in result.message
 
     def test_openai_sdk_installed(self):
-        # openai should be installed in dev environment
+        # openai is in the extra "api", not in "dev"
+        pytest.importorskip("openai")
         result = check_openai_sdk()
         assert result.status == "ok"
 
