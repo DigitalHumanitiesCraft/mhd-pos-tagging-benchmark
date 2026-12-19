@@ -25,12 +25,15 @@ only from five points on and only if the difference holds up, otherwise it is
 
 Results live in `results/try/<route>/<model>/`: `predictions.jsonl` and
 `run_metadata.json` of the adapters, and `try_state.json` of this module (time
-per text, piece size per text, the piece size that was asked for), written after
-every text so that an interrupted run continues where it stopped.
+per text, piece size per text, the piece size that was asked for, a hash of what
+the model was sent), written after every text so that an interrupted run
+continues where it stopped. Answers to another prompt or another version of a
+text are never used again: the command says so and asks for `--fresh`.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -51,10 +54,10 @@ from typing import Any
 
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cached import CachedAdapter
-from mhd_pos_benchmark.adapters.prompt_template import TagSet
+from mhd_pos_benchmark.adapters.prompt_template import DEFAULT_TAGSET, TagSet
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME as METADATA_FILE
 from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
-from mhd_pos_benchmark.data.corpus import Document
+from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 from mhd_pos_benchmark.evaluation.comparator import align_document
 from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
 from mhd_pos_benchmark.modelspec import (
@@ -239,6 +242,7 @@ class DocRecord:
     seconds: float
     chunk_size: int
     finished_at: str
+    input_key: str = ""     # see input_key()
 
 
 @dataclass
@@ -261,6 +265,7 @@ class State:
             for doc_id, rec in data["documents"].items():
                 state.documents[doc_id] = DocRecord(
                     float(rec["seconds"]), int(rec["chunk_size"]), str(rec["finished_at"]),
+                    str(rec.get("input_key", "")),
                 )
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
             raise TrialError(
@@ -276,7 +281,8 @@ class State:
             "schema_version": 1,
             "requested_chunk_size": self.requested_chunk_size,
             "documents": {
-                doc_id: {"seconds": r.seconds, "chunk_size": r.chunk_size, "finished_at": r.finished_at}
+                doc_id: {"seconds": r.seconds, "chunk_size": r.chunk_size, "finished_at": r.finished_at,
+                         "input_key": r.input_key}
                 for doc_id, r in self.documents.items()
             },
         }
@@ -288,6 +294,29 @@ class State:
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
+
+
+def input_key(document: Document, tagset: TagSet | None = None) -> str:
+    """A hash of what a model is told about a text: the prompts, the tags and the words."""
+    chosen = tagset or DEFAULT_TAGSET
+    payload = [chosen.system_prompt, chosen.task_line, chosen.user_prompt_template,
+               INPUT_FORM_VERSION, *(t.form_for_tagging for t in document.mappable_tokens)]
+    return hashlib.sha256(json.dumps(payload).encode("utf-8")).hexdigest()[:12]
+
+
+def outdated_reason(
+    spec: ModelSpec, state: State, documents: Sequence[Document], tagset: TagSet | None = None,
+) -> str | None:
+    """Why the saved answers of a model cannot be used, or None if they can."""
+    for doc in documents:
+        record = state.documents.get(doc.id)
+        if record is not None and record.input_key != input_key(doc, tagset):
+            return (
+                f"{spec} has results from an earlier version of this program, with other "
+                f"instructions or other texts. They cannot be mixed with new ones. Add --fresh to "
+                f"test the model again. The old results are kept under a new name."
+            )
+    return None
 
 
 def finished_documents(
@@ -335,6 +364,7 @@ def build_plan(
     chunk_size: int | None = None,
     fresh: bool = False,
     reference_words: int | None = None,
+    tagset: TagSet | None = None,
 ) -> list[PlanEntry]:
     """What will be asked of every model, and what is already done from an earlier run.
 
@@ -350,8 +380,10 @@ def build_plan(
         if not fresh:
             folder = model_dir(results_dir, spec)
             if (folder / STATE_FILE).exists():
-                earlier = State.load(folder).requested_chunk_size
-                if earlier is not None and earlier != settings.chunk_size:
+                state = State.load(folder)
+                conflict = outdated_reason(spec, state, documents, tagset)
+                earlier = state.requested_chunk_size
+                if conflict is None and earlier is not None and earlier != settings.chunk_size:
                     conflict = (
                         f"{spec} has results from an earlier run with {earlier} words per "
                         f"request. Leave out --chunk-size to continue that run, or add --fresh "
@@ -509,6 +541,9 @@ def explain_failure(
     low = raw.lower()
     short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
     program = spec.route
+    if "already holds predictions" in low:
+        return (f"{spec} has results from an earlier version of this program, which called the "
+                f"model in another way. Add --fresh to test the model again.")
     if is_miscount(error):
         return (f"{spec} gave back the wrong number of tags, also when it was asked again. "
                 f"Choose another model.")
@@ -657,7 +692,9 @@ class _Worker:
         chunk_size: int | None, factory: AdapterFactory, events: queue.Queue,
         tracker: ProcessTracker, clock: Callable[[], float], now: Callable[[], datetime],
         n_models: int, label: Callable[[Document], str] | None = None,
+        tagset: TagSet | None = None,
     ) -> None:
+        self.tagset = tagset
         self.n_models = n_models
         self.label = label or (lambda document: document.id)
         self.specs, self.documents, self.results_dir = specs, documents, results_dir
@@ -689,6 +726,9 @@ class _Worker:
 
         try:
             state = State.load(folder)
+            outdated = outdated_reason(spec, state, self.documents, self.tagset)
+            if outdated:
+                raise TrialError(outdated)
             done = finished_documents(self.results_dir, spec, self.documents)
             state.documents = dict(done)
             state.requested_chunk_size = settings.chunk_size
@@ -731,7 +771,8 @@ class _Worker:
                             failed_text="first check" if first else self.label(doc),
                         )
                     seconds = self.clock() - started
-                    state.documents[doc.id] = DocRecord(round(seconds, 1), size, _iso(self.now()))
+                    state.documents[doc.id] = DocRecord(
+                        round(seconds, 1), size, _iso(self.now()), input_key(doc, self.tagset))
                     state.save()
                     count += 1
                     self.say(f"{spec}: text {index} of {total} done ({self.label(doc)}, "
@@ -796,7 +837,7 @@ def run_models(
         by_route.setdefault(spec.route, []).append(spec)
     workers = [
         _Worker(group, documents, results_dir, chunk_size, factory, events, tracker, clock, now,
-                len(specs), label)
+                len(specs), label, tagset)
         for group in by_route.values()
     ]
     threads = [threading.Thread(target=w.run, daemon=True, name=f"try-{g}")

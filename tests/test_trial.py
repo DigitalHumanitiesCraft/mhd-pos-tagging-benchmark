@@ -779,6 +779,34 @@ class TestPlan:
         assert "--fresh" in entry.conflict
         assert trial.build_plan(specs_of("claude:a"), docs, tmp_path, chunk_size=500, fresh=True)[0].conflict is None
 
+    def test_answers_to_another_prompt_are_refused_and_not_used_again(self, docs, tmp_path, monkeypatch):
+        world = World()
+        world.rate("claude:a", 0.05, 1)
+        run(world, "claude:a", tmp_path, docs)
+        assert trial.build_plan(specs_of("claude:a"), docs, tmp_path)[0].conflict is None
+        monkeypatch.setattr(trial, "INPUT_FORM_VERSION", "next")
+        entry = trial.build_plan(specs_of("claude:a"), docs, tmp_path)[0]
+        assert "other instructions or other texts" in entry.conflict and "--fresh" in entry.conflict
+        assert entry.texts_done == 0
+        outcomes, lines = run(world, "claude:a", tmp_path, docs)
+        assert not outcomes[0].ok and "--fresh" in outcomes[0].reason
+        assert not any("kept" in ln and "text" in ln and "earlier run" in ln for ln in lines)
+
+    def test_the_key_of_a_text_changes_with_a_word_and_with_the_tags(self, docs):
+        from dataclasses import replace as changed
+
+        from mhd_pos_benchmark.adapters.prompt_template import make_tagset
+        doc = docs[0]
+        key = trial.input_key(doc)
+        token = changed(doc.mappable_tokens[0], form_diplomatic="other", form_modernized="other")
+        tokens = [token if t is doc.mappable_tokens[0] else t for t in doc.tokens]
+        assert trial.input_key(changed(doc, tokens=tokens)) != key
+        assert trial.input_key(doc, make_tagset([("N", "noun"), ("V", "verb")])) != key
+
+    def test_results_of_another_call_are_explained(self):
+        e = ValueError("results/x already holds predictions for 8 document(s) of this configuration")
+        assert "Add --fresh" in trial.explain_failure(specs_of("claude:a")[0], e)
+
     def test_fresh_says_that_nothing_is_deleted(self, docs, tmp_path):
         entries = trial.build_plan(specs_of("claude:a"), docs, tmp_path, fresh=True)
         text = "\n".join(trial.format_plan(entries, docs, [], True, tmp_path))

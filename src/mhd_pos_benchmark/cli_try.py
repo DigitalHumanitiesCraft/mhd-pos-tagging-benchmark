@@ -330,6 +330,7 @@ def _try_gold(
     try:
         entries = trial.build_plan(
             specs, ordered, where, chunk_size, fresh, reference_words=gold_trial.REFERENCE_WORDS,
+            tagset=tagset,
         )
     except trial.TrialError as e:
         raise click.ClickException(str(e)) from e
