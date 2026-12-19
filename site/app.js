@@ -140,7 +140,7 @@ async function results(params) {
     heroSentence(hero, meta),
     h("h1", {}, `The best of ${main.runs.length} model setups tags ${pct(best.accuracy, 1)}% of the words as the experts did`),
     h("p", { class: "lead" },
-      `${tied} of the ${main.runs.length}, the best included, are too close to call. The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts, tagged by hand in the Referenzkorpus Mittelhochdeutsch.`),
+      `${tied} of the ${main.runs.length}, the best included, are too close to call. The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts from the Referenzkorpus Mittelhochdeutsch, with tags checked by experts.`),
     leaderboard(meta, board, key, variance, deltas),
     board.groups[key].runs.length > 1 ? pairSection(board.groups[key], key, params) : null,
     varianceSection(variance),
@@ -461,7 +461,7 @@ async function about() {
   return [
     h("h1", {}, "What the numbers mean"),
     h("div", { class: "prose" },
-      h("p", { class: "lead" }, "Every word in the test set already has a part of speech, given by hand in the Referenzkorpus Mittelhochdeutsch (ReM). A model gets the bare words and has to give each one a tag. The score is the share of words where both agree."),
+      h("p", { class: "lead" }, "Every word in the test set already has a part of speech in the Referenzkorpus Mittelhochdeutsch (ReM). There a program proposed the tags and experts checked them. A model gets the bare words and has to give each one a tag. The score is the share of words where both agree."),
       h("h2", {}, "The test set"),
       h("p", {}, `${b.documents} texts, ${int(b.tokens_evaluable)} scored words in ${int(b.sentences)} sentences. The 73 finer tags of ReM were mapped to the ${meta.tags.length} broader ones of the Mittelhochdeutsche Begriffsdatenbank (MHDBDB). Left out of the score are punctuation, gaps, Latin, and a few conjunctions whose tag in ReM is open. The texts were not drawn as a balanced sample, so the numbers speak for these texts and not for Middle High German as a whole. The models may have seen the texts, or ReM itself, in training. Nobody outside the companies can check that.`),
       table("The texts", ["Text", "ReM", ["Words and marks", "num"], ["Scored words", "num"]], meta.documents.map((d) => h("tr", {}, h("th", { scope: "row" }, link("text", { doc: d.id }, d.title)), h("td", {}, d.id), num(int(d.tokens_total)), num(int(d.tokens_evaluable))))),

@@ -23,7 +23,7 @@
 <main id="main" tabindex="-1">
   <div id="start" class="start">
     <h1>Which of your language models tags Middle High German best?</h1>
-    <p class="lead">Test the models you have access to on eight hand-tagged texts. Then let the one you choose give a part of speech to every word of your own transcriptions. You get an Excel table.</p>
+    <p class="lead">Test the models you have access to on eight texts whose tags were checked by experts. Then let the one you choose give a part of speech to every word of your own transcriptions. You get an Excel table.</p>
     <p>It runs on your own computer. You need no programming, and one of these:</p>
     <ul>
       <li>Claude Code, Codex or the Antigravity CLI, signed in with your subscription. The chat in the browser is not enough.</li>
@@ -86,7 +86,7 @@ cd mhd-pos-tagging-benchmark</pre>
     </details>
 
     <h2>What the test tells you</h2>
-    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). If the test cannot separate two models, it says so, and you can take the faster or cheaper one.</p>
+    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). Good models are often so close that the choice does not matter. The test says so, and you can take the faster or cheaper one. It also says when the texts are not enough to decide.</p>
     <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order. Two things help you to check that on your own text.</p>
 
     <h2>Check it on your own text</h2>
@@ -105,7 +105,7 @@ cd mhd-pos-tagging-benchmark</pre>
     <p>Open <code>my-text-decide.xlsx</code> and write 1 or 2 next to each word, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
     <pre>uv run mhd-bench decide my-text-decide.xlsx</pre>
     <h3>Build your own gold standard</h3>
-    <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. Many texts are already tagged by hand: ReM offers 406 of them for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
+    <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. You may not have to make it: ReM offers 406 tagged texts for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
     <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>
 
     <h2>Where your text goes</h2>
