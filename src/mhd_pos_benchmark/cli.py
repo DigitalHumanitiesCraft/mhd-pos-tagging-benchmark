@@ -1564,8 +1564,8 @@ def site_data(corpus_dir: Path | None, out_dir: Path, runs_dir: Path) -> None:
     """Build every number of the web page from the frozen runs. No model call.
 
     The page computes nothing except 'gold tag equals predicted tag'. Documents
-    are always the eight pinned ones. The output is deterministic: two builds
-    are byte-identical.
+    are always the eight pinned ones. Two builds on one machine are
+    byte-identical. On another platform the last digits of a p-value can differ.
     """
     from mhd_pos_benchmark.evaluation.site_data import (
         PINNED_DOCUMENTS,

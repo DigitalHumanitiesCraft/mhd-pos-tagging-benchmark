@@ -5,7 +5,9 @@
 #   bash scripts/reproduce_v2_2026_12.sh benchmark/v1 [out-dir]
 #
 # benchmark/v1 is the bundled test set. A directory with the ReM v2.1 CORA-XML
-# files gives the same numbers. No model is called. With the default seed the JSON files are identical from run to run.
+# files gives the same numbers. No model is called. With the default seed the
+# JSON files are identical from run to run on one machine. On another platform the
+# last digits of a p-value can differ.
 set -euo pipefail
 
 CORPUS="${1:?usage: reproduce_v2_2026_12.sh <benchmark/v1 or cora-xml-dir> [out-dir]}"

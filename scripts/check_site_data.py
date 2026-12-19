@@ -5,13 +5,16 @@
 Compares the built files with `docs/analysis/v2-2026-12/*.json`,
 `docs/analysis/2026-12-18/stats-raw.json` and the Holm text files on every
 number both have, and prints one line per comparison with its set
-("28 of 28 pairs equal"). Exit code 1 on any difference. Reads JSON only, no
-corpus and no model call.
+("28 of 28 pairs equal"). Counts must be equal. Floats may differ by one part
+in a billion: the last digits of a p-value depend on the platform (Windows
+and Linux differ). Exit code 1 on any difference. Reads JSON only, no corpus
+and no model call.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -19,10 +22,21 @@ from pathlib import Path
 failures = 0
 
 
+def same(a: object, b: object) -> bool:
+    """Equal, floats up to a relative difference of 1e-9, inside containers too."""
+    if isinstance(a, float) and isinstance(b, float):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=0.0)
+    if isinstance(a, (list, tuple)) and type(a) is type(b):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b, strict=True))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    return a == b
+
+
 def report(label: str, checks: list[tuple[str, object, object]]) -> None:
     """One line: how many of the checks agree. Each difference is listed."""
     global failures
-    bad = [c for c in checks if c[1] != c[2]]
+    bad = [c for c in checks if not same(c[1], c[2])]
     print(f"{'OK  ' if not bad else 'FAIL'} {len(checks) - len(bad)} of {len(checks)} {label} equal")
     for name, expected, got in bad[:10]:
         print(f"       {name}: analysis file {expected!r}, site data {got!r}")
