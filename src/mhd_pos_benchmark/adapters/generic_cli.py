@@ -167,7 +167,13 @@ class GenericCliAdapter(ModelAdapter):
 
     Custom mode (fallback):
         GenericCliAdapter(cli_cmd="my-tool --flag", model_name="my-model")
+
+    `runner` is None for the normal call (`subprocess.run`). A caller that must be
+    able to end the started programs (`mhd-bench try` on Ctrl+C) sets a function
+    with the same arguments and result, see trial.ProcessTracker.
     """
+
+    runner = None
 
     def __init__(
         self,
@@ -472,7 +478,7 @@ class GenericCliAdapter(ModelAdapter):
         for attempt in range(1, self._max_retries + 1):
             rec.calls_total += 1
             try:
-                result = subprocess.run(
+                result = (self.runner or subprocess.run)(
                     cmd,
                     input=stdin_input,
                     capture_output=True,

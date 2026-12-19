@@ -1,0 +1,1170 @@
+"""The logic of `mhd-bench try`: which of my models tags the bundled test texts best?
+
+The command sends the eight test texts of `benchmark/v1` to every model, scores
+the answers against the hand-made tags and says in a few plain sentences which
+models can be used. Nothing here prints by itself: the functions return lines or
+call the `report` function they are given.
+
+The rule behind the sentence "Use any of A, B" (measured against the best model,
+a gap of one point, three classes):
+
+- clearly behind:     the difference holds up in the statistics (`robust` of
+                      stats_report.analyse) and is one point or more.
+- practically equal:  the upper end of the interval of the difference is under
+                      one point.
+- not settled:        everything else. The texts cannot decide it, and the
+                      result says so. Speed never decides.
+
+Models tagged in other piece sizes (a local model with 20 words per request, or
+a model that had to fall back to 200) are another configuration. They count as
+"clearly behind" only from five points on and only if the difference holds up,
+otherwise they are "tested in smaller pieces, not comparable".
+
+Results live in `results/try/<route>/<model>/`: `predictions.jsonl` and
+`run_metadata.json` of the adapters, and `try_state.json` of this module (time
+per text, piece size per text, the piece size that was asked for), written after
+every text so that an interrupted run continues where it stopped.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import queue
+import re
+import subprocess
+import tempfile
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from mhd_pos_benchmark.adapters.cache import ResultCache
+from mhd_pos_benchmark.adapters.cached import CachedAdapter
+from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME as METADATA_FILE
+from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
+from mhd_pos_benchmark.data.corpus import Document
+from mhd_pos_benchmark.evaluation.comparator import align_document
+from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
+from mhd_pos_benchmark.modelspec import (
+    FALLBACK_CHUNK,
+    ModelSpec,
+    RunSettings,
+    default_settings,
+    make_adapter,
+)
+
+BENCHMARK_DIR = Path("benchmark") / "v1"
+STATE_FILE = "try_state.json"
+SUMMARY_FILE = "summary.json"
+DEFAULT_RESULTS_DIR = Path("results") / "try"
+
+# The rule of the recommendation, in points of accuracy.
+GAP_POINTS = 1.0
+GAP_OTHER_PIECES_POINTS = 5.0
+OLD_AFTER_DAYS = 30
+# One request may take 15 minutes. Two tries, the second one only if the first failed.
+REQUEST_TIMEOUT_SECONDS = 900
+ATTEMPTS = 2
+# A model that is much quicker is named, but only if it is at most this share of the others.
+FASTER_SHARE = 0.5
+RESAMPLES = 10_000
+
+# Minutes (low, high) for all eight texts, from the frozen runs of 2026-12-18
+# (runs/v2-2026-12/c2000 and c20): rounded, measured on one machine and one
+# account. An estimate for the plan, never a promise.
+MINUTES = {
+    "claude": (10, 20),
+    "codex": (8, 15),
+    "antigravity": (4, 20),
+    "copilot": (10, 25),
+    "openai": (3, 15),
+    "gemini": (3, 15),
+    "mistral": (3, 15),
+    "groq": (3, 15),
+    "ollama": (30, 120),
+}
+MINUTES_UNKNOWN = (5, 30)
+
+# What the result says about a model.
+BEST = "best score"
+EQUAL = "practically equal"
+BEHIND = "clearly behind"
+OPEN = "not settled"
+NOT_COMPARABLE = "tested in smaller pieces, not comparable"
+
+LIMITS = (
+    "The 8 test texts are religious texts of the 12th and 13th century. "
+    "Your own texts can behave differently.",
+    "Every model ran once. A second run can score a little differently.",
+    "The score changes a lot from text to text.",
+    "In the test texts, merged words are already split. Real transcriptions can be harder.",
+)
+
+
+class TrialError(Exception):
+    """Something the researcher can fix. The message says what and how."""
+
+
+class TrialStopped(BaseException):
+    """The run was stopped (Ctrl+C). A BaseException, so that no retry loop swallows it."""
+
+
+# ---------------------------------------------------------------------------
+# Test texts
+# ---------------------------------------------------------------------------
+
+
+def find_test_texts(start: Path | None = None) -> Path:
+    """The folder `benchmark/v1`: next to the source of this program, else in the working folder."""
+    candidates = [start] if start is not None else [
+        Path(__file__).resolve().parents[2] / BENCHMARK_DIR,
+        Path.cwd() / BENCHMARK_DIR,
+    ]
+    for path in candidates:
+        if (path / "gold.jsonl").is_file():
+            return path
+    raise TrialError(
+        "The test texts were not found (the folder benchmark/v1). Run this command "
+        "from the folder you cloned from GitHub."
+    )
+
+
+def load_test_texts(path: Path | None = None) -> list[Document]:
+    """The eight documents, the smallest text first: it is the first check of every model."""
+    from mhd_pos_benchmark.data.gold_extract import GoldExtractError, load_gold
+
+    try:
+        documents = load_gold(find_test_texts(path))
+    except GoldExtractError as e:
+        raise TrialError(f"The test texts are damaged: {e}") from e
+    return smallest_first(documents)
+
+
+def smallest_first(documents: Sequence[Document]) -> list[Document]:
+    smallest = min(documents, key=lambda d: len(d.mappable_tokens))
+    return [smallest] + [d for d in documents if d is not smallest]
+
+
+def words_of(document: Document) -> int:
+    return len(document.mappable_tokens)
+
+
+# ---------------------------------------------------------------------------
+# Small text helpers
+# ---------------------------------------------------------------------------
+
+
+def format_duration(seconds: float) -> str:
+    seconds = max(0.0, seconds)
+    if seconds < 90:
+        return f"{round(seconds)} s"
+    minutes = round(seconds / 60)
+    if minutes < 90:
+        return f"{minutes} min"
+    hours, rest = divmod(minutes, 60)
+    return f"{hours} h {rest} min" if rest else f"{hours} h"
+
+
+def format_minutes_range(low: int, high: int) -> str:
+    if high <= 90:
+        return f"{low} to {high} minutes" if low != high else f"{low} minutes"
+    return f"{low / 60:.1f} to {high / 60:.1f} hours".replace(".0 ", " ")
+
+
+def format_percent(value: float) -> str:
+    return f"{100 * value:.1f}%"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _iso(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# ---------------------------------------------------------------------------
+# Places on disk
+# ---------------------------------------------------------------------------
+
+
+def route_dir(results_dir: Path, spec: ModelSpec) -> Path:
+    """The cache folder the adapter gets: `results/try/<route>`."""
+    return results_dir / spec.route
+
+
+def model_dir(results_dir: Path, spec: ModelSpec) -> Path:
+    """The folder of one model: `results/try/<route>/<model>`."""
+    return route_dir(results_dir, spec) / ResultCache.directory_name(spec.model)
+
+
+def archive_model_dir(path: Path, now: datetime | None = None) -> Path | None:
+    """Move the folder of one model aside for `--fresh`. Nothing is deleted.
+
+    Only this folder is touched. The new name is `<model>.old-<date>`, with a
+    counter if that name exists. Returns the new path, or None if there was
+    nothing to move.
+    """
+    if not path.exists():
+        return None
+    stamp = (now or _utc_now()).strftime("%Y%m%d-%H%M%S")
+    target = path.with_name(f"{path.name}.old-{stamp}")
+    counter = 1
+    while target.exists():
+        counter += 1
+        target = path.with_name(f"{path.name}.old-{stamp}-{counter}")
+    path.rename(target)
+    return target
+
+
+# ---------------------------------------------------------------------------
+# State per model
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class DocRecord:
+    seconds: float
+    chunk_size: int
+    finished_at: str
+
+
+@dataclass
+class State:
+    """`try_state.json`: what this module knows about the texts of one model."""
+
+    path: Path
+    requested_chunk_size: int | None = None
+    documents: dict[str, DocRecord] = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, folder: Path) -> State:
+        path = folder / STATE_FILE
+        state = cls(path)
+        if not path.exists():
+            return state
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            state.requested_chunk_size = data["requested_chunk_size"]
+            for doc_id, rec in data["documents"].items():
+                state.documents[doc_id] = DocRecord(
+                    float(rec["seconds"]), int(rec["chunk_size"]), str(rec["finished_at"]),
+                )
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+            raise TrialError(
+                f"The notes of an earlier run ({path}) cannot be read ({e}). "
+                f"Run the command again with --fresh to start over. "
+                f"Your old results are kept under a new name."
+            ) from e
+        return state
+
+    def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        data = {
+            "schema_version": 1,
+            "requested_chunk_size": self.requested_chunk_size,
+            "documents": {
+                doc_id: {"seconds": r.seconds, "chunk_size": r.chunk_size, "finished_at": r.finished_at}
+                for doc_id, r in self.documents.items()
+            },
+        }
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp", prefix="try_state_")
+        try:
+            with open(fd, "w", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(data, indent=2) + "\n")
+            Path(tmp).replace(self.path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+
+
+def finished_documents(
+    results_dir: Path, spec: ModelSpec, documents: Sequence[Document],
+) -> dict[str, DocRecord]:
+    """The texts of this model that are done: noted in the state and still in the cache."""
+    folder = model_dir(results_dir, spec)
+    if not folder.exists():
+        return {}
+    state = State.load(folder)
+    if not state.documents:
+        return {}
+    cache = ResultCache(spec.model, route_dir(results_dir, spec))
+    return {
+        doc.id: state.documents[doc.id]
+        for doc in documents
+        if doc.id in state.documents and cache.get(doc.id, len(doc.mappable_tokens)) is not None
+    }
+
+
+# ---------------------------------------------------------------------------
+# Plan before the start
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class PlanEntry:
+    spec: ModelSpec
+    settings: RunSettings
+    texts: int
+    texts_done: int
+    calls: int
+    minutes: tuple[int, int]
+    conflict: str | None = None
+
+
+def estimate_calls(documents: Sequence[Document], chunk_size: int) -> int:
+    return sum(math.ceil(words_of(d) / chunk_size) for d in documents if words_of(d))
+
+
+def build_plan(
+    specs: Sequence[ModelSpec],
+    documents: Sequence[Document],
+    results_dir: Path,
+    chunk_size: int | None = None,
+    fresh: bool = False,
+) -> list[PlanEntry]:
+    """What will be asked of every model, and what is already done from an earlier run."""
+    entries = []
+    for spec in specs:
+        settings = default_settings(spec, chunk_size=chunk_size)
+        done: dict[str, DocRecord] = {}
+        conflict = None
+        if not fresh:
+            folder = model_dir(results_dir, spec)
+            if (folder / STATE_FILE).exists():
+                earlier = State.load(folder).requested_chunk_size
+                if earlier is not None and earlier != settings.chunk_size:
+                    conflict = (
+                        f"{spec} has results from an earlier run with {earlier} words per "
+                        f"request. Leave out --chunk-size to continue that run, or add --fresh "
+                        f"to start again with {settings.chunk_size}."
+                    )
+            if conflict is None:
+                done = finished_documents(results_dir, spec, documents)
+        remaining = [d for d in documents if d.id not in done]
+        low, high = MINUTES.get(spec.route, MINUTES_UNKNOWN)
+        share = sum(words_of(d) for d in remaining) / max(1, sum(words_of(d) for d in documents))
+        entries.append(PlanEntry(
+            spec=spec,
+            settings=settings,
+            texts=len(documents),
+            texts_done=len(done),
+            calls=estimate_calls(remaining, settings.chunk_size),
+            minutes=(max(1, round(low * share)) if remaining else 0,
+                     max(1, round(high * share)) if remaining else 0),
+            conflict=conflict,
+        ))
+    return entries
+
+
+def total_minutes(entries: Sequence[PlanEntry]) -> tuple[int, int]:
+    """Different programs run at the same time, the same program one model after the other."""
+    per_route: dict[str, list[int]] = {}
+    for e in entries:
+        low_high = per_route.setdefault(e.spec.route, [0, 0])
+        low_high[0] += e.minutes[0]
+        low_high[1] += e.minutes[1]
+    if not per_route:
+        return (0, 0)
+    return (max(v[0] for v in per_route.values()), max(v[1] for v in per_route.values()))
+
+
+def format_plan(
+    entries: Sequence[PlanEntry],
+    documents: Sequence[Document],
+    other_models: Sequence[str],
+    fresh: bool,
+    results_dir: Path,
+    suggestions: Sequence[str] = (),
+) -> list[str]:
+    """The plan as lines of plain text. Printed before the one question."""
+    words = sum(words_of(d) for d in documents)
+    lines = [f"This test asks {len(entries)} model{'s' if len(entries) != 1 else ''} "
+             f"to tag {len(documents)} test texts ({words:,} words)."]
+    lines.append("")
+    width = max(len(str(e.spec)) for e in entries)
+    for e in entries:
+        if e.texts_done == e.texts:
+            what = f"all {e.texts} texts are done from an earlier run, no request needed"
+        else:
+            what = f"{e.calls} requests, about {format_minutes_range(*e.minutes)}"
+            if e.texts_done:
+                what += f" ({e.texts_done} of {e.texts} texts are kept from an earlier run)"
+        lines.append(f"  {str(e.spec):<{width}}  {what}")
+    lines.append("")
+    calls = sum(e.calls for e in entries)
+    low, high = total_minutes(entries)
+    if calls:
+        lines.append(
+            f"In all: {calls} requests, about {format_minutes_range(low, high)}. "
+            "Different programs run at the same time."
+        )
+    online = [e for e in entries if not e.spec.is_local and e.calls]
+    if online:
+        lines.append(
+            f"Only the {len(documents)} test texts that come with this program are sent. "
+            "None of your own texts are used."
+        )
+    else:
+        lines.append("Only the test texts that come with this program are used.")
+    if fresh:
+        lines.append(
+            f"--fresh: earlier results of these models in {results_dir.as_posix()} are moved "
+            "to a folder with .old and the date in its name. Nothing is deleted."
+        )
+    if other_models:
+        lines.append("")
+        lines.append("Other models you could add with --models:")
+        lines.extend(f"  {m}" for m in other_models)
+    for s in suggestions:
+        lines.append(f"  {s}")
+    return lines
+
+
+# ---------------------------------------------------------------------------
+# Why a model failed, in plain words
+# ---------------------------------------------------------------------------
+
+def _words(*patterns: str) -> re.Pattern[str]:
+    return re.compile("|".join(patterns))
+
+
+# Checked in this order against the lower-cased text of the error. A number must stand alone,
+# so that 401 is not found inside 14012.
+_NAME = _words(
+    r"does not know the model", r"selected model", r"unknown model", r"invalid model",
+    r"model[ _]not[ _]found", r"no such model", r"not a valid model", r"may not exist",
+    r"model is not available", r"cannot find model",
+)
+_LOGIN = _words(
+    r"log ?in\b", r"logged in", r"sign(ed)? in", r"unauthori[sz]ed", r"authenticat", r"\b401\b",
+    r"\b403\b", r"api[ _-]?key", r"credential", r"forbidden", r"permission denied",
+)
+_NETWORK = _words(
+    r"could not reach", r"connection", r"network", r"getaddrinfo", r"name resolution",
+    r"enotfound", r"unreachable", r"offline", r"\bdns\b", r"internet",
+)
+
+
+def is_miscount(error: BaseException) -> bool:
+    """A model that kept answering with the wrong number of tags."""
+    return isinstance(error, RuntimeError) and "tags, got" in str(error)
+
+
+def explain_failure(spec: ModelSpec, error: BaseException) -> str:
+    """One or two plain sentences: what went wrong and what to do."""
+    raw = " ".join(str(error).split())
+    low = raw.lower()
+    short = raw[:200] + ("..." if len(raw) > 200 else "")
+    program = spec.route
+    if isinstance(error, FileNotFoundError) or (
+        isinstance(error, OSError) and not isinstance(error, TimeoutError)
+        and ("not found on path" in low or "install" in low)
+    ):
+        return (f"The program '{program}' is not installed, or the computer cannot find it. "
+                f"'mhd-bench doctor' shows what is installed. ({short})")
+    if isinstance(error, subprocess.TimeoutExpired) or "timed out" in low:
+        return (f"{spec} did not answer within {REQUEST_TIMEOUT_SECONDS // 60} minutes. "
+                f"Try again later, or choose another model.")
+    if _NAME.search(low):
+        extra = (" The command 'ollama list' shows the names you can use."
+                 if spec.route == "ollama" else "")
+        return (f"{spec} was not accepted: '{program}' does not know the model "
+                f"'{spec.model}'. Check the spelling.{extra}")
+    if _LOGIN.search(low):
+        where = "the API key is wrong" if spec.kind == "api" else f"'{program}' is not signed in"
+        fix = ("Check the key." if spec.kind == "api"
+               else f"Open '{program}' once, sign in, and run this command again.")
+        return f"{spec} was refused: {where}. {fix}"
+    if _NETWORK.search(low):
+        if spec.route == "ollama":
+            return "Ollama is not running. Start the Ollama app and run this command again."
+        return (f"{spec} could not be reached. Check your internet connection "
+                f"and run this command again.")
+    return f"{spec} failed. ({short})"
+
+
+# ---------------------------------------------------------------------------
+# Programs that can be stopped
+# ---------------------------------------------------------------------------
+
+
+class ProcessTracker:
+    """Starts the programs of the CLI adapters and can end every one of them.
+
+    `run` has the arguments and the result of `subprocess.run`, so it can be put
+    in place of it (GenericCliAdapter.runner). Ctrl+C calls `stop`: every
+    started program is ended, and the next call raises TrialStopped.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._running: set[subprocess.Popen] = set()
+        self.stopped = threading.Event()
+
+    def run(
+        self, cmd, *, input=None, capture_output=True, encoding="utf-8", timeout=None, cwd=None,
+        **_ignored,
+    ) -> subprocess.CompletedProcess:
+        if self.stopped.is_set():
+            raise TrialStopped()
+        process = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            encoding=encoding, errors="replace", cwd=cwd,
+        )
+        with self._lock:
+            self._running.add(process)
+        try:
+            out, err = process.communicate(input=input, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            self._end(process)
+            process.communicate()
+            raise
+        except BaseException:
+            self._end(process)
+            raise
+        finally:
+            with self._lock:
+                self._running.discard(process)
+        if self.stopped.is_set():
+            raise TrialStopped()
+        return subprocess.CompletedProcess(cmd, process.returncode, out, err)
+
+    @staticmethod
+    def _end(process: subprocess.Popen) -> None:
+        """End the program and, on Windows, everything it started."""
+        if process.poll() is not None:
+            return
+        try:
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+                    capture_output=True, check=False, timeout=15,
+                )
+            process.kill()
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    def stop(self) -> int:
+        """End every started program. Returns how many were still running."""
+        self.stopped.set()
+        with self._lock:
+            running = list(self._running)
+        for process in running:
+            self._end(process)
+        return len(running)
+
+
+def make_trial_adapter(
+    spec: ModelSpec, settings: RunSettings, cache_dir: Path, tracker: ProcessTracker | None = None,
+):
+    """The adapter of the published runs: 15 minutes per request, two tries."""
+    adapter = make_adapter(
+        spec, settings, cache_dir, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=ATTEMPTS,
+    )
+    if tracker is not None and spec.kind == "cli":
+        adapter.runner = tracker.run
+    return adapter
+
+
+# ---------------------------------------------------------------------------
+# Running the models
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ModelOutcome:
+    spec: ModelSpec
+    ok: bool
+    reason: str | None = None
+    texts_done: int = 0
+    failed_text: str | None = None
+
+
+AdapterFactory = Callable[[ModelSpec, RunSettings, Path], Any]
+
+
+class _Worker:
+    """Runs the models of one route, one after the other, and reports every text."""
+
+    def __init__(
+        self, specs: Sequence[ModelSpec], documents: Sequence[Document], results_dir: Path,
+        chunk_size: int | None, factory: AdapterFactory, events: queue.Queue,
+        tracker: ProcessTracker, clock: Callable[[], float], now: Callable[[], datetime],
+        n_models: int,
+    ) -> None:
+        self.n_models = n_models
+        self.specs, self.documents, self.results_dir = specs, documents, results_dir
+        self.chunk_size, self.factory, self.events = chunk_size, factory, events
+        self.tracker, self.clock, self.now = tracker, clock, now
+        self.outcomes: list[ModelOutcome] = []
+
+    def say(self, text: str) -> None:
+        self.events.put(text)
+
+    def run(self) -> None:
+        try:
+            for spec in self.specs:
+                self.outcomes.append(self._model(spec))
+        except TrialStopped:
+            return
+
+    def _model(self, spec: ModelSpec) -> ModelOutcome:
+        total = len(self.documents)
+        settings = default_settings(spec, chunk_size=self.chunk_size)
+        folder = model_dir(self.results_dir, spec)
+        cache_dir = route_dir(self.results_dir, spec)
+        adapters: dict[int, Any] = {}
+
+        def adapter_for(size: int):
+            if size not in adapters:
+                adapters[size] = self.factory(spec, replace_chunk(settings, size), cache_dir)
+            return adapters[size]
+
+        try:
+            state = State.load(folder)
+            done = finished_documents(self.results_dir, spec, self.documents)
+            state.documents = dict(done)
+            state.requested_chunk_size = settings.chunk_size
+            state.save()
+            count = 0
+            primary = adapter_for(settings.chunk_size)
+            with record_run(primary):
+                for index, doc in enumerate(self.documents, 1):
+                    if self.tracker.stopped.is_set():
+                        raise TrialStopped()
+                    if doc.id in done:
+                        count += 1
+                        self.say(f"{spec}: text {index} of {total} was done in an earlier run "
+                                 f"({doc.id}), kept.")
+                        continue
+                    started = self.clock()
+                    size = settings.chunk_size
+                    try:
+                        try:
+                            align_document(doc, adapter_for(size))
+                        except RuntimeError as e:
+                            # A local model halves its pieces by itself (split_on_mismatch).
+                            if spec.is_local or not is_miscount(e) or size <= FALLBACK_CHUNK:
+                                raise
+                            size = FALLBACK_CHUNK
+                            self.say(f"{spec}: text {index} of {total} ({doc.id}): the model "
+                                     f"lost count, asking again in pieces of {size} words.")
+                            fallback = adapter_for(size)
+                            with record_run(fallback):
+                                align_document(doc, fallback)
+                    except TrialStopped:
+                        raise
+                    except Exception as e:  # noqa: BLE001 - reported in plain words, never a traceback
+                        first = index == 1
+                        why = explain_failure(spec, e)
+                        self.say(f"{spec}: stopped at text {index} of {total} ({doc.id}). {why}"
+                                 + (" The other models go on." if self.n_models > 1 else ""))
+                        return ModelOutcome(
+                            spec, False, why, texts_done=count,
+                            failed_text="first check" if first else doc.id,
+                        )
+                    seconds = self.clock() - started
+                    state.documents[doc.id] = DocRecord(round(seconds, 1), size, _iso(self.now()))
+                    state.save()
+                    count += 1
+                    self.say(f"{spec}: text {index} of {total} done ({doc.id}, "
+                             f"{words_of(doc):,} words, {format_duration(seconds)}).")
+            self.say(f"{spec}: all {total} texts done.")
+            return ModelOutcome(spec, True, texts_done=count)
+        except TrialStopped:
+            raise
+        except TrialError as e:
+            self.say(f"{spec}: {e}")
+            return ModelOutcome(spec, False, str(e))
+        except Exception as e:  # noqa: BLE001
+            why = explain_failure(spec, e)
+            self.say(f"{spec}: could not start. {why}")
+            return ModelOutcome(spec, False, why)
+        finally:
+            for adapter in adapters.values():
+                close = getattr(adapter, "close", None)
+                if close is not None:
+                    try:
+                        close()
+                    except Exception:  # noqa: BLE001
+                        pass
+
+
+def replace_chunk(settings: RunSettings, size: int) -> RunSettings:
+    return replace(settings, chunk_size=size)
+
+
+def run_models(
+    specs: Sequence[ModelSpec],
+    documents: Sequence[Document],
+    results_dir: Path,
+    report: Callable[[str], None],
+    *,
+    chunk_size: int | None = None,
+    factory: AdapterFactory | None = None,
+    tracker: ProcessTracker | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    now: Callable[[], datetime] = _utc_now,
+) -> list[ModelOutcome]:
+    """Ask every model for every text. Programs of different routes run at the same time.
+
+    `report` gets one line per finished text and is called from this thread, so
+    an exception raised in it (Ctrl+C) reaches the caller. On KeyboardInterrupt
+    every started program is ended and the exception goes on.
+    """
+    tracker = tracker or ProcessTracker()
+    if factory is None:
+        def factory(spec, settings, cache_dir):  # noqa: E306
+            return make_trial_adapter(spec, settings, cache_dir, tracker)
+    events: queue.Queue = queue.Queue()
+    by_route: dict[str, list[ModelSpec]] = {}
+    for spec in specs:
+        by_route.setdefault(spec.route, []).append(spec)
+    workers = [
+        _Worker(group, documents, results_dir, chunk_size, factory, events, tracker, clock, now,
+                len(specs))
+        for group in by_route.values()
+    ]
+    threads = [threading.Thread(target=w.run, daemon=True, name=f"try-{g}")
+               for w, g in zip(workers, by_route)]
+    for t in threads:
+        t.start()
+    try:
+        while any(t.is_alive() for t in threads) or not events.empty():
+            try:
+                line = events.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            report(line)
+    except BaseException:
+        # Ctrl+C, or anything the report function raised: end the programs, then go on raising.
+        tracker.stop()
+        for t in threads:
+            t.join(timeout=10)
+        raise
+    outcomes = {o.spec: o for w in workers for o in w.outcomes}
+    return [outcomes[s] for s in specs if s in outcomes]
+
+
+# ---------------------------------------------------------------------------
+# Reading the results and the statistics
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class StoredModel:
+    spec: ModelSpec
+    alignments: list
+    pieces: str                 # "2000" or "200+2000"
+    seconds: float | None
+    retries: int
+    finished: str | None        # date of the last entry, "2026-12-18"
+    model_ids: list[str]
+    fallback_texts: int = 0
+
+
+def _metadata(folder: Path) -> dict[str, Any]:
+    path = folder / METADATA_FILE
+    runs = load_existing(path)["runs"] if path.exists() else []
+    retries = sum(
+        r.get("counters", {}).get("retries", 0) + r.get("counters", {}).get("timeouts", 0)
+        + r.get("counters", {}).get("chunk_splits", 0)
+        for r in runs
+    )
+    walls = [r.get("wall_seconds") for r in runs if r.get("status") == "completed"]
+    finished = [r["finished_at"] for r in runs if r.get("finished_at")]
+    ids: set[str] = set()
+    for r in runs:
+        ids.update(r.get("reported_model_ids") or [])
+    sizes = {r["chunk_size"] for r in runs if r.get("chunk_size") and r.get("counters", {}).get("calls_total")}
+    return {
+        "retries": retries,
+        "wall": sum(walls) if walls and all(isinstance(w, (int, float)) for w in walls) else None,
+        "finished": max(finished)[:10] if finished else None,
+        "ids": sorted(ids),
+        "sizes": sizes,
+    }
+
+
+def pieces_label(sizes: Sequence[int]) -> str:
+    return "+".join(str(s) for s in sorted(set(sizes)))
+
+
+def load_stored(
+    spec: ModelSpec, cache_dir: Path, folder: Path, documents: Sequence[Document],
+    state: State | None = None,
+) -> StoredModel:
+    """The saved answers of one model, aligned with the tags of the test texts."""
+    adapter = CachedAdapter(spec.model, cache_dir)
+    try:
+        alignments = [align_document(doc, adapter) for doc in documents]
+    except ValueError as e:
+        raise TrialError(f"The saved results of {spec} are not complete: {e}") from e
+    meta = _metadata(folder)
+    if state is not None and state.documents:
+        sizes = [r.chunk_size for r in state.documents.values()]
+        seconds = (sum(r.seconds for r in state.documents.values())
+                   if all(d.id in state.documents for d in documents) else meta["wall"])
+        fallback = sum(1 for r in state.documents.values() if r.chunk_size == FALLBACK_CHUNK)
+        finished = max((r.finished_at for r in state.documents.values()), default=None)
+        finished = finished[:10] if finished else meta["finished"]
+    else:
+        sizes = sorted(meta["sizes"]) or [0]
+        seconds, fallback, finished = meta["wall"], 0, meta["finished"]
+    return StoredModel(
+        spec=spec, alignments=alignments, pieces=pieces_label(sizes), seconds=seconds,
+        retries=meta["retries"], finished=finished, model_ids=meta["ids"],
+        fallback_texts=fallback,
+    )
+
+
+@dataclass
+class ModelResult:
+    name: str
+    accuracy: float
+    accuracy_without_auxiliaries: float
+    seconds: float | None
+    retries: int
+    pieces: str
+    verdict: str
+    gap_points: float | None = None        # to the best model, in points
+    gap_upper_points: float | None = None  # upper end of the interval of the gap
+    holds: bool | None = None
+    finished: str | None = None
+    model_ids: list[str] = field(default_factory=list)
+    fallback_texts: int = 0
+
+
+def judge(
+    best_pieces: str, pieces: str, diff: float, upper: float, robust: bool,
+) -> str:
+    """The class of one model against the best one. Gaps are fractions (0.01 is one point)."""
+    diff_points = round(diff * 100, 6)
+    upper_points = round(upper * 100, 6)
+    if pieces != best_pieces:
+        if robust and diff_points >= GAP_OTHER_PIECES_POINTS:
+            return BEHIND
+        return NOT_COMPARABLE
+    if robust and diff_points >= GAP_POINTS:
+        return BEHIND
+    if upper_points < GAP_POINTS:
+        return EQUAL
+    return OPEN
+
+
+def evaluate_models(
+    documents: Sequence[Document], stored: Sequence[StoredModel], resamples: int = RESAMPLES,
+) -> tuple[list[ModelResult], dict | None]:
+    """Score every model, and judge the others against the best one.
+
+    Returns the results in the order best first, and the raw output of
+    `analyse` (None for a single model). One model alone gets no verdict but BEST.
+    """
+    frame = build_frame(documents, "raw")
+    frame_plain = build_frame(documents, "va-excluded")
+    runs = {str(m.spec): correctness(frame, m.alignments) for m in stored}
+    plain = {str(m.spec): correctness(frame_plain, m.alignments) for m in stored}
+    by_name = {str(m.spec): m for m in stored}
+
+    def result(name: str, verdict: str) -> ModelResult:
+        m = by_name[name]
+        return ModelResult(
+            name=name,
+            accuracy=sum(runs[name]) / len(runs[name]),
+            accuracy_without_auxiliaries=sum(plain[name]) / len(plain[name]),
+            seconds=m.seconds, retries=m.retries, pieces=m.pieces, verdict=verdict,
+            finished=m.finished, model_ids=m.model_ids, fallback_texts=m.fallback_texts,
+        )
+
+    if len(stored) == 1:
+        only = str(stored[0].spec)
+        return [result(only, BEST)], None
+
+    groups = {name: by_name[name].pieces for name in runs}
+    ranked = sorted(runs, key=lambda n: (-sum(runs[n]), n))
+    best = ranked[0]
+    contrasts = [(best, n) for n in ranked[1:] if groups[n] != groups[best]]
+    analysis = analyse(runs, frame, groups, contrasts, n_resamples=resamples)
+    pairs: dict[str, dict] = {}
+    for family in analysis["families"]:
+        for row in family["pairs"]:
+            if row["a"] == best:
+                pairs[row["b"]] = row
+            elif row["b"] == best:  # cannot happen: the best run comes first. Kept as a guard.
+                raise AssertionError("the best run must be the first of every pair")
+    results = [result(best, BEST)]
+    for name in ranked[1:]:
+        row = pairs[name]
+        verdict = judge(groups[best], groups[name], row["diff"], row["sentence_ci"][1], row["robust"])
+        r = result(name, verdict)
+        r.gap_points = round(100 * row["diff"], 2)
+        r.gap_upper_points = round(100 * row["sentence_ci"][1], 2)
+        r.holds = row["robust"]
+        results.append(r)
+    return results, analysis
+
+
+# ---------------------------------------------------------------------------
+# The answer in words
+# ---------------------------------------------------------------------------
+
+
+def _join(names: Sequence[str]) -> str:
+    names = list(names)
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+@dataclass
+class Answer:
+    headline: list[str]         # the sentences that come first
+    use: list[str]              # the models the first sentence names
+    faster: str | None
+    notes: list[str]            # old results, model IDs, pieces
+
+
+def faster_model(results: Sequence[ModelResult], use: Sequence[str]) -> str | None:
+    """A model among `use` that took at most half as long as each of the others, with no repeat."""
+    if len(use) < 2:
+        return None
+    by_name = {r.name: r for r in results}
+    for name in use:
+        me = by_name[name]
+        if me.seconds is None or me.retries or me.fallback_texts:
+            continue
+        others = [by_name[o] for o in use if o != name]
+        if all(o.seconds is not None and me.seconds <= FASTER_SHARE * o.seconds for o in others):
+            return name
+    return None
+
+
+def compose_answer(
+    results: Sequence[ModelResult], documents_count: int, other_models: Sequence[str] = (),
+    now: datetime | None = None,
+) -> Answer:
+    best = results[0]
+    notes: list[str] = []
+    if len(results) == 1:
+        headline = [
+            f"{best.name} scored {format_percent(best.accuracy)} on the {documents_count} test texts.",
+            "One model alone cannot be compared with another.",
+        ]
+        if other_models:
+            headline.append(f"Test a second one: mhd-bench try --models {best.name},{other_models[0]}")
+        else:
+            headline.append("Test a second one: mhd-bench try --models "
+                            f"{best.name},<another model>")
+        use = [best.name]
+        faster = None
+    else:
+        equal = [r.name for r in results if r.verdict == EQUAL]
+        behind = [r.name for r in results if r.verdict == BEHIND]
+        unsettled = [r.name for r in results if r.verdict == OPEN]
+        smaller = [r.name for r in results if r.verdict == NOT_COMPARABLE]
+        use = [best.name] + equal
+        undecided = bool(unsettled or smaller)
+        if equal:
+            headline = [
+                f"Use any of {_join(use)}.",
+                "On these texts they are practically equal: the others are less than "
+                f"1 point behind {best.name}.",
+            ]
+        elif undecided:
+            headline = [f"{best.name} scored highest ({format_percent(best.accuracy)})."]
+        else:
+            headline = [f"Use {best.name}.",
+                        "The other models are clearly behind it on these texts."]
+        if behind and (equal or undecided):
+            headline.append(f"Clearly behind (1 point or more): {_join(behind)}.")
+        if unsettled:
+            headline.append(
+                f"These texts do not settle whether {_join(unsettled)} "
+                f"{'is' if len(unsettled) == 1 else 'are'} as good. "
+                "The test cannot decide this, and speed is no reason to pick one."
+            )
+        if smaller:
+            headline.append(
+                f"{_join(smaller)} {'was' if len(smaller) == 1 else 'were'} tested in smaller "
+                "pieces, so the score cannot be compared with the others."
+            )
+        faster = faster_model(results, use)
+        if faster:
+            mine = next(r for r in results if r.name == faster)
+            others = [r for r in results if r.name in use and r.name != faster]
+            slowest = min(o.seconds for o in others)
+            headline.append(
+                f"{faster} was also faster: {format_duration(mine.seconds)}, while the "
+                f"others took {format_duration(slowest)} or more."
+            )
+    current = now or _utc_now()
+    for r in results:
+        if r.finished:
+            try:
+                age = (current.date() - datetime.strptime(r.finished, "%Y-%m-%d").date()).days
+            except ValueError:
+                age = None
+            if age is not None and age >= OLD_AFTER_DAYS:
+                notes.append(
+                    f"The result of {r.name} is from {r.finished}, {age} days ago. Models change. "
+                    "Run the command again with --fresh to test it again."
+                )
+    for r in results:
+        if r.model_ids:
+            notes.append(f"{r.name} ran as {_join(r.model_ids)}.")
+        if r.fallback_texts:
+            notes.append(
+                f"{r.name} lost count on {r.fallback_texts} of {documents_count} texts and "
+                f"was asked again in pieces of {FALLBACK_CHUNK} words."
+            )
+    return Answer(headline, use, faster, notes)
+
+
+def format_table(results: Sequence[ModelResult]) -> list[str]:
+    head = ("Model", "Score", "Without haben/sîn/werden", "Time", "Result")
+    rows = [
+        (
+            r.name, format_percent(r.accuracy), format_percent(r.accuracy_without_auxiliaries),
+            "unknown" if r.seconds is None else format_duration(r.seconds), r.verdict,
+        )
+        for r in results
+    ]
+    widths = [max(len(h), *(len(row[i]) for row in rows)) for i, h in enumerate(head)]
+    lines = ["  ".join(h.ljust(w) for h, w in zip(head, widths)).rstrip()]
+    lines.extend("  ".join(c.ljust(w) for c, w in zip(row, widths)).rstrip() for row in rows)
+    return lines
+
+
+def render_result(
+    results: Sequence[ModelResult], answer: Answer, failures: Sequence[ModelOutcome],
+    documents_count: int, summary_path: Path | None,
+) -> list[str]:
+    lines: list[str] = []
+    lines.extend(answer.headline)
+    lines.append("")
+    lines.extend(format_table(results))
+    lines.append("")
+    lines.append("Score: the share of the words that got the same tag as in the hand-made tags.")
+    lines.append(
+        "Without haben/sîn/werden: the same score with these verbs left out, "
+        "because the tag of these verbs is handled differently in the reference data."
+    )
+    lines.append("Practically equal: the difference to the best score is under 1 point.")
+    lines.append("Clearly behind: the difference is 1 point or more and holds up in the test.")
+    if failures:
+        lines.append("")
+        lines.append("Could not be tested:")
+        for f in failures:
+            lines.append(f"  {f.spec}: {f.reason}")
+    if answer.notes:
+        lines.append("")
+        lines.extend(answer.notes)
+    lines.append("")
+    lines.append("What this test can and cannot say:")
+    lines.extend(f"  - {item}" for item in LIMITS)
+    if summary_path is not None:
+        lines.append("")
+        lines.append(f"All numbers are saved in {summary_path.as_posix()}")
+    return lines
+
+
+def build_summary(
+    results: Sequence[ModelResult], answer: Answer, failures: Sequence[ModelOutcome],
+    documents: Sequence[Document], lines: Sequence[str], analysis: dict | None,
+    now: datetime | None = None,
+) -> dict:
+    """Everything the text says, as data."""
+    return {
+        "schema_version": 1,
+        "created_at": _iso(now or _utc_now()),
+        "test_texts": {
+            "folder": BENCHMARK_DIR.as_posix(),
+            "documents": [d.id for d in documents],
+            "words": sum(words_of(d) for d in documents),
+        },
+        "rule": {
+            "gap_points": GAP_POINTS,
+            "gap_other_pieces_points": GAP_OTHER_PIECES_POINTS,
+            "classes": [EQUAL, BEHIND, OPEN, NOT_COMPARABLE],
+        },
+        "use": answer.use,
+        "faster": answer.faster,
+        "headline": answer.headline,
+        "models": [
+            {
+                "name": r.name, "verdict": r.verdict,
+                "score": r.accuracy, "score_without_auxiliaries": r.accuracy_without_auxiliaries,
+                "seconds": r.seconds, "repeats": r.retries, "pieces": r.pieces,
+                "gap_points": r.gap_points, "gap_upper_points": r.gap_upper_points,
+                "holds_up": r.holds, "finished": r.finished, "model_ids": r.model_ids,
+                "texts_in_smaller_pieces": r.fallback_texts,
+            }
+            for r in results
+        ],
+        "not_tested": [{"model": str(f.spec), "reason": f.reason} for f in failures],
+        "notes": answer.notes,
+        "limits": list(LIMITS),
+        "text": list(lines),
+        "statistics": None if analysis is None else {
+            "tokens": analysis["tokens"], "sentences": analysis["sentences"],
+            "documents": analysis["documents"], "resamples": analysis["n_resamples"],
+            "pairs": [
+                {k: row[k] for k in ("a", "b", "diff", "sentence_ci", "robust")}
+                for fam in analysis["families"] for row in fam["pairs"]
+            ],
+        },
+    }
+
+
+def write_summary(path: Path, summary: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp", prefix="summary_")
+    try:
+        with open(fd, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+        Path(tmp).replace(path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def evaluate_and_render(
+    specs: Sequence[ModelSpec],
+    documents: Sequence[Document],
+    outcomes: Sequence[ModelOutcome],
+    cache_for: Callable[[ModelSpec], tuple[Path, Path, State | None]],
+    other_models: Sequence[str] = (),
+    resamples: int = RESAMPLES,
+    summary_path: Path | None = None,
+    now: datetime | None = None,
+) -> tuple[list[str], dict | None]:
+    """From the finished runs to the lines of the result, and the summary data.
+
+    `cache_for(spec)` gives (cache folder, model folder, state or None). Models
+    that failed are named under "Could not be tested". Returns (lines, summary),
+    the summary is None when no model finished.
+    """
+    failures = [o for o in outcomes if not o.ok]
+    ok_specs = [o.spec for o in outcomes if o.ok]
+    if not ok_specs:
+        lines = ["No model could be tested."]
+        for f in failures:
+            lines.append(f"  {f.spec}: {f.reason}")
+        return lines, None
+    stored = []
+    for spec in ok_specs:
+        cache_dir, folder, state = cache_for(spec)
+        stored.append(load_stored(spec, cache_dir, folder, documents, state))
+    results, analysis = evaluate_models(documents, stored, resamples)
+    answer = compose_answer(results, len(documents), other_models, now)
+    lines = render_result(results, answer, failures, len(documents), summary_path)
+    return lines, build_summary(results, answer, failures, documents, lines, analysis, now)
+
