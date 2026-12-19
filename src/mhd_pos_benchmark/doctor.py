@@ -127,7 +127,7 @@ def check_openai_sdk() -> CheckResult:
     except ImportError:
         return CheckResult(
             "openai SDK", "warn", "not installed",
-            fix_hint='pip install "mhd-pos-benchmark[api]"',
+            fix_hint="Reinstall the benchmark: pip install -e .",
         )
 
 
@@ -182,6 +182,62 @@ def check_cli_tools() -> list[CheckResult]:
             ))
         else:
             results.append(CheckResult(display, "warn", "not found"))
+    return results
+
+
+@dataclass(frozen=True)
+class Isolation:
+    """Whether a program runs a call without the user's own rules and files.
+
+    `state` is "isolated", "leaks" or "not probed". `detail` says in plain words
+    what reaches the model. Measured by scripts/probe_isolation.py, stored in
+    docs/isolation-probe-2026-12-18.json.
+    """
+
+    state: str
+    detail: str
+
+
+ISOLATION_PROBED = "2026-12-18"
+
+# Keyed by the program name (the binary), as in _CLI_TOOLS.
+ISOLATION: dict[str, Isolation] = {
+    "claude": Isolation(
+        "isolated",
+        "runs without your rules, tools and project files",
+    ),
+    "codex": Isolation(
+        "leaks",
+        "reads your global and project instruction files (AGENTS.md) and can use "
+        "tools. A number from this route may carry your own rules. Say so next to it.",
+    ),
+    "agy": Isolation(
+        "leaks",
+        "reads your global and project instruction files, and can write files. "
+        "A number from this route may carry your own rules. Say so next to it.",
+    ),
+    "gemini": Isolation("not probed", "not tested for isolation. Treat it as not isolated."),
+    "copilot": Isolation("not probed", "not tested for isolation. Treat it as not isolated."),
+}
+
+
+def check_isolation(cli_results: list[CheckResult]) -> list[CheckResult]:
+    """One line per program that was found: does it run isolated?
+
+    "ok" for isolated, "warn" for everything else. A program that is not
+    installed gets no line.
+    """
+    results = []
+    for (binary, display, _, _), found in zip(_CLI_TOOLS, cli_results):
+        if found.status != "ok":
+            continue
+        iso = ISOLATION[binary]
+        if iso.state == "isolated":
+            results.append(CheckResult(display, "ok", f"isolated: {iso.detail}"))
+        elif iso.state == "leaks":
+            results.append(CheckResult(display, "warn", f"NOT isolated: {iso.detail}"))
+        else:
+            results.append(CheckResult(display, "warn", f"isolation unknown: {iso.detail}"))
     return results
 
 
@@ -296,7 +352,7 @@ def suggest_commands(
         suggestions.append(
             'No taggers detected. Quickest way to start:\n'
             '  1. Get a free Gemini API key: https://aistudio.google.com/apikey\n'
-            '  2. pip install "mhd-pos-benchmark[api]"\n'
+            '  2. pip install -e .  (once, in the benchmark folder)\n'
             f'  3. {export_cmd}\n'
             '  4. mhd-bench evaluate --adapter api --provider gemini --subset 3'
         )

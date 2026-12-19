@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 from pathlib import Path
 
 import click
@@ -243,7 +244,29 @@ def _make_adapter(
         raise click.UsageError(msg)
 
 
-@click.group()
+def use_utf8_output() -> None:
+    """Write stdout and stderr as UTF-8, whatever the console or a redirect says.
+
+    Windows gives a redirected stream the legacy code page (cp1252), which has
+    no check mark, no arrow and no long dash. A message with one of them then
+    ended the command with a UnicodeEncodeError. Characters that still cannot
+    be written are replaced, never fatal.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
+class _Utf8Group(click.Group):
+    """The command group of the program: sets up UTF-8 output before anything runs."""
+
+    def main(self, *args, **kwargs):
+        use_utf8_output()
+        return super().main(*args, **kwargs)
+
+
+@click.group(cls=_Utf8Group)
 @click.version_option(package_name="mhd-pos-benchmark")
 def cli() -> None:
     """MHD POS Tagging Benchmark — evaluate POS taggers against ReM ground truth."""
@@ -1601,12 +1624,13 @@ def doctor() -> None:
         check_cache_status,
         check_cli_tools,
         check_corpus,
+        check_isolation,
         check_openai_sdk,
         check_python_version,
         suggest_commands,
     )
 
-    console.print("\n[bold]MHD POS Tagging Benchmark — System Check[/bold]\n")
+    console.print("\n[bold]MHD POS Tagging Benchmark: System Check[/bold]\n")
 
     # Core checks
     for check in [check_python_version(), check_corpus(), check_openai_sdk()]:
@@ -1616,13 +1640,22 @@ def doctor() -> None:
             for line in check.fix_hint.splitlines():
                 console.print(f"           {line}")
 
-    # CLI tools (compact)
+    # CLI tools (compact). Words, not only symbols, so the text can be read in
+    # a file or a screen reader.
     cli_results = check_cli_tools()
     cli_line = "  CLI Tools:  " + "  ".join(
-        f"{r.name} [green]\u2713[/green]" if r.status == "ok" else f"{r.name} [dim]\u2717[/dim]"
+        f"{r.name} [green]found[/green]" if r.status == "ok" else f"{r.name} [dim]missing[/dim]"
         for r in cli_results
     )
     console.print(f"\n{cli_line}")
+
+    # Which of the found programs run without the user's own rules.
+    isolation = check_isolation(cli_results)
+    if isolation:
+        console.print("\n  Isolation of the programs found:")
+        for r in isolation:
+            colour = "green" if r.status == "ok" else "yellow"
+            console.print(f"    [{colour}]{r.name}: {r.message}[/{colour}]", soft_wrap=True)
 
     # A detected editor shim looks like a missing tool in the compact line above,
     # so spell out why it does not count as installed.
@@ -1635,7 +1668,7 @@ def doctor() -> None:
     # API keys (compact)
     api_results = check_api_keys()
     api_line = "  API Keys:   " + "  ".join(
-        f"{r.name} [green]\u2713[/green]" if r.status == "ok" else f"{r.name} [dim]\u2717[/dim]"
+        f"{r.name} [green]set[/green]" if r.status == "ok" else f"{r.name} [dim]not set[/dim]"
         for r in api_results
     )
     console.print(api_line)
@@ -1655,6 +1688,22 @@ def doctor() -> None:
             for line in suggestion.splitlines():
                 console.print(f"    {line}")
             console.print()
+
+
+def register_groups(root: click.Group, *groups: click.Group) -> None:
+    """Add every command of each group to `root`.
+
+    The command modules (cli_try, cli_tagging) keep their heavy imports inside
+    their commands, so importing them here costs nothing.
+    """
+    for group in groups:
+        for command in group.commands.values():
+            root.add_command(command)
+
+
+from mhd_pos_benchmark import cli_tagging, cli_try  # noqa: E402
+
+register_groups(cli, cli_try.group, cli_tagging.group)
 
 
 if __name__ == "__main__":
