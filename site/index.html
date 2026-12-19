@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MHD POS Benchmark</title>
-<meta name="description" content="How well language models tag parts of speech in Middle High German, measured against the hand-annotated Referenzkorpus Mittelhochdeutsch.">
+<meta name="description" content="Find out which of your language models tags parts of speech in Middle High German best, and tag your own transcriptions with it.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/junicode-roman.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -12,18 +12,127 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-  <a class="site-name" href="#results">MHD POS Benchmark</a>
+  <a class="site-name" href="#start">MHD POS Benchmark</a>
   <nav aria-label="Views">
-    <a href="#results" data-view="results">Results</a>
-    <a href="#errors" data-view="errors">Errors</a>
-    <a href="#text" data-view="text">Read the texts</a>
-    <a href="#about" data-view="about">About</a>
+    <a href="#start" data-view="start">Use it</a>
+    <a href="#results" data-view="results errors text">Example results</a>
+    <a href="#about" data-view="about">About the test</a>
   </nav>
 </header>
 
 <main id="main" tabindex="-1">
-  <p class="loading" id="status" role="status">Loading the results.</p>
-  <noscript><p>This page needs JavaScript to show the tables. The same numbers are in the repository: <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">DigitalHumanitiesCraft/mhd-pos-tagging-benchmark</a>.</p></noscript>
+  <div id="start" class="start">
+    <h1>Which of your language models tags Middle High German best?</h1>
+    <p class="lead">Test the models you have access to on eight hand-tagged texts. Then let the one you choose give a part of speech to every word of your own transcriptions. You get an Excel table.</p>
+    <p>It runs on your own computer. You need no programming, and one of these:</p>
+    <ul>
+      <li>Claude Code, Codex or the Antigravity CLI, signed in with your subscription. The chat in the browser is not enough.</li>
+      <li>an API key, for example from OpenAI, Google or Mistral</li>
+      <li>a model on your own computer with Ollama</li>
+    </ul>
+
+    <h2>Let your AI agent do it</h2>
+    <p>Open Claude Code, Codex or Antigravity in an empty folder and paste this text.</p>
+    <div class="copybox">
+      <pre id="agent-text">Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+
+1. Clone the repository. If the program "uv" is missing, ask me before you install it. Run "uv run mhd-bench doctor" in the repository and tell me which models I can test.
+2. Agree with me which models to test. Then run "uv run mhd-bench try --yes --models ..." in the background. It can take 20 minutes or longer and needs internet access. If it stops, run the same command again, it continues where it stopped.
+3. Explain the result to me in plain words, with the limits that the tool prints.
+4. Ask me for the path of my transcription (a plain text file). Do not open the file. Tell me which company the text will be sent to and wait for my yes. Then run "uv run mhd-bench tag PATH --yes --models ..." with the model I choose, or with two models to get a list of doubtful words.
+5. Tell me where the Excel table is and how to read it.
+
+Never tag words yourself, and never change the test texts. If a command fails, show me its message.</pre>
+      <button type="button" class="copy" data-copy="agent-text">Copy the text</button>
+    </div>
+
+    <h2>Or type the commands yourself</h2>
+    <ol>
+      <li>
+        <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. It fetches Python and everything else for you. On Windows, in PowerShell:</p>
+        <pre>winget install --id=astral-sh.uv -e</pre>
+        <p>On a Mac or Linux:</p>
+        <pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+      </li>
+      <li>
+        <p>Get the benchmark. Close the terminal, open a new one and type:</p>
+        <pre>git clone https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+cd mhd-pos-tagging-benchmark</pre>
+        <p class="note">No git? <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/archive/refs/heads/main.zip">Download the ZIP file</a>, unpack it and open a terminal in that folder.</p>
+      </li>
+      <li>
+        <p>Test your models. The command finds the programs you have, shows its plan and asks before it starts.</p>
+        <pre>uv run mhd-bench try</pre>
+        <!-- TRY-OUTPUT -->
+      </li>
+      <li>
+        <p>Tag your own text with the model you choose.</p>
+        <pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre>
+        <!-- TAG-OUTPUT -->
+        <p>The text is a plain text file in UTF-8. In Word: Save as, Plain text, then choose Unicode (UTF-8). Your spelling stays as it is. A word broken at the end of a line is joined again.</p>
+      </li>
+    </ol>
+    <details>
+      <summary>Use an API key or Ollama</summary>
+      <p>Name the models yourself, as <code>provider:model</code>, with commas between them:</p>
+      <pre>uv run mhd-bench try --models gemini:gemini-3.1-pro-preview,ollama:qwen2.5:14b</pre>
+      <p><code>uv run mhd-bench doctor</code> shows which keys it finds and how to set one. Models on your own computer get the text in pieces of 20 words, because they lose count in longer lists. That takes longer: about 100 minutes for the test texts with a model of 14 billion parameters on our computer.</p>
+    </details>
+    <details>
+      <summary>Use your own tags</summary>
+      <p>Without further settings the models use the 16 tags of the Mittelhochdeutsche Begriffsdatenbank, such as NOM for nouns. For other tags, write a text file with one tag per line, then a tab and a short explanation, and add it to the command:</p>
+      <pre>uv run mhd-bench tag my-text.txt --models claude:opus --tags my-tags.txt</pre>
+      <p>The test in step 3 does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
+    </details>
+
+    <h2>What the test tells you</h2>
+    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). If the test cannot separate two models, it says so, and you can take the faster or cheaper one.</p>
+    <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order. Two things help you to check that on your own text.</p>
+
+    <h2>Check it on your own text</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col"><span class="dim">You can</span></th><th scope="col">Decide the doubtful words</th><th scope="col">Build your own gold standard</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">What you do</th><td>Tag with two models. You get a list of the words where they differ and choose the right tag for each.</td><td>Give every word of some passages the right tag by hand, before you look at any model.</td></tr>
+        <tr><th scope="row">Work</th><td>In our test two good models differed on 1 to 4 of 100 words</td><td>1,000 words or more</td></tr>
+        <tr><th scope="row">What you learn</th><td>Which model is right more often where they differ. Your table gets better at the same time.</td><td>How accurate each model is on your texts, and which tags it confuses</td></tr>
+        <tr><th scope="row">What you miss</th><td>Every error that both models make. In our test that list held only about one in six of all errors.</td><td>Nothing on the passages you tagged. Other texts may differ.</td></tr>
+        <tr><th scope="row">Use it again</th><td>Only for these two models</td><td>For every new model</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Decide the doubtful words</h3>
+    <pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre>
+    <p>Open <code>my-text-decide.xlsx</code> and write 1 or 2 next to each word, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
+    <pre>uv run mhd-bench decide my-text-decide.xlsx</pre>
+    <h3>Build your own gold standard</h3>
+    <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. Many texts are already tagged by hand: ReM offers 406 of them for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
+    <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>
+
+    <h2>Where your text goes</h2>
+    <p>The models of Claude Code, Codex, Antigravity and every API run on the servers of their companies, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Service</th><th scope="col">May the company train its models on your text?</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Claude Code</th><td>With a personal account only if the setting for it is on. <a href="https://code.claude.com/docs/en/data-usage">See Anthropic's page</a></td></tr>
+        <tr><th scope="row">Codex</th><td>With a personal account yes, unless you turn it off in ChatGPT. <a href="https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance">See OpenAI's page</a></td></tr>
+        <tr><th scope="row">Antigravity</th><td>The terms allow use for improving Google's products. You can object in the settings. <a href="https://antigravity.google/terms">See Google's terms</a></td></tr>
+        <tr><th scope="row">Gemini API</th><td>In the EEA, Switzerland and the UK no. Elsewhere yes, if you use it without paying. <a href="https://aistudio.google.com/docs/terms">See Google's terms</a></td></tr>
+        <tr><th scope="row">OpenAI API, Claude API</th><td>No, unless you agree to it</td></tr>
+        <tr><th scope="row">Ollama</th><td>No. A model on your own computer sends nothing. <a href="https://docs.ollama.com/faq">See Ollama's page</a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">As the companies stated it on 19 December 2026. Their pages decide.</p>
+
+    <h2>See an example first</h2>
+    <p>We ran the test ourselves with models from Anthropic, Google and OpenAI. The <a href="#results">example results</a> show the accuracy, the typical errors and every text word by word. <a href="#about">About the test</a> explains the texts, the tags and the instructions the models get, and <a href="#about?section=cite">how to cite</a>.</p>
+  </div>
+  <nav class="subnav" id="subnav" aria-label="Example results" hidden>
+    <a href="#results" data-view="results">Accuracy</a>
+    <a href="#errors" data-view="errors">Errors</a>
+    <a href="#text" data-view="text">Read the texts</a>
+  </nav>
+  <p class="loading" id="status" role="status" hidden>Loading the results.</p>
+  <noscript><p>The example results need JavaScript. The same numbers are in the <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">repository</a>.</p></noscript>
   <div id="view"></div>
 </main>
 

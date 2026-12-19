@@ -96,7 +96,7 @@ function table(caption, heads, rows, cls = "") {
 
 function readHash() {
   const [view, query] = location.hash.slice(1).split("?");
-  return { view: view || "results", params: new URLSearchParams(query || "") };
+  return { view: view || "start", params: new URLSearchParams(query || "") };
 }
 function go(view, params) {
   const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
@@ -382,11 +382,15 @@ async function text(params) {
     panel.classList.remove("empty");
     panel.replaceChildren(...wordPanel(doc, t));
     // On a narrow screen the panel is a sheet at the bottom: keep the word above it.
-    requestAnimationFrame(() => {
+    // Near the top of the page the sheet moves up with the first scroll, so look again.
+    const uncover = (again) => requestAnimationFrame(() => {
       const word = btn.getBoundingClientRect(), sheet = panel.getBoundingClientRect();
       const covered = word.right > sheet.left && word.bottom > sheet.top && word.top < sheet.bottom;
-      if (covered) window.scrollBy(0, word.bottom - sheet.top + 12);
+      if (!covered) return;
+      window.scrollBy(0, word.bottom - sheet.top + 12);
+      if (again) uncover(again - 1);
     });
+    uncover(2);
   };
   const body = h("div", {});
   const more = h("button", { class: "more", type: "button" });
@@ -492,16 +496,29 @@ async function about() {
 /* ---------- router ---------- */
 
 const VIEWS = { results, errors, text, about };
-const TITLES = { results: "Results", errors: "Errors", text: "Read the texts", about: "About" };
+const TITLES = { start: "Use it", results: "Example results", errors: "Errors", text: "Read the texts", about: "About the test" };
+const START = document.getElementById("start");
+const SUBNAV = document.getElementById("subnav");
 let turn = 0;
 let lastView = null;
 
 async function render() {
   const mine = ++turn;
   let { view, params } = readHash();
-  if (!Object.hasOwn(VIEWS, view)) { view = "results"; params = new URLSearchParams(); }
-  document.querySelectorAll("nav a").forEach((a) => (a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (!Object.hasOwn(VIEWS, view)) { view = "start"; params = new URLSearchParams(); }
+  document.querySelectorAll("nav a").forEach((a) => (a.dataset.view.split(" ").includes(view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${TITLES[view]}, MHD POS Benchmark`;
+  START.hidden = view !== "start";
+  SUBNAV.hidden = !["results", "errors", "text"].includes(view);
+  // The start page is plain HTML. It needs no data.
+  if (view === "start") {
+    STATUS.hidden = true;
+    VIEW.replaceChildren();
+    if (lastView !== null && lastView !== view) window.scrollTo(0, 0);
+    lastView = view;
+    return;
+  }
+  STATUS.hidden = VIEW.childElementCount > 0;
   const focused = document.activeElement && document.activeElement.closest(".filters")
     ? [...VIEW.querySelectorAll(".filters select, .filters input")].indexOf(document.activeElement) : -1;
   let content;
@@ -526,4 +543,20 @@ async function render() {
   lastView = view;
 }
 window.addEventListener("hashchange", render);
+
+document.querySelectorAll("button[data-copy]").forEach((button) => {
+  const label = button.textContent;
+  button.addEventListener("click", async () => {
+    const source = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(source.textContent.trim());
+      button.textContent = "Copied";
+    } catch {
+      // No access to the clipboard: select the text, so that Ctrl+C works.
+      getSelection().selectAllChildren(source);
+      button.textContent = "Selected, now press Ctrl+C";
+    }
+    setTimeout(() => { button.textContent = label; }, 2500);
+  });
+});
 render();
