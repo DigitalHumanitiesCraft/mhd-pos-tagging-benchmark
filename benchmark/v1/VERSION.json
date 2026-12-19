@@ -1,0 +1,58 @@
+{
+  "benchmark_version": "v1",
+  "input_form_version": "2",
+  "rem_version": "2.1",
+  "document_ids": [
+    "M033",
+    "M174",
+    "M040",
+    "M255",
+    "M226",
+    "M021",
+    "M114",
+    "M121S"
+  ],
+  "tokens": {
+    "total": 8741,
+    "evaluable": 7531,
+    "per_document": {
+      "M033": {
+        "total": 135,
+        "evaluable": 94
+      },
+      "M174": {
+        "total": 562,
+        "evaluable": 423
+      },
+      "M040": {
+        "total": 383,
+        "evaluable": 331
+      },
+      "M255": {
+        "total": 1775,
+        "evaluable": 1619
+      },
+      "M226": {
+        "total": 1601,
+        "evaluable": 1414
+      },
+      "M021": {
+        "total": 1677,
+        "evaluable": 1364
+      },
+      "M114": {
+        "total": 1516,
+        "evaluable": 1305
+      },
+      "M121S": {
+        "total": 1092,
+        "evaluable": 981
+      }
+    }
+  },
+  "mapping_sha256": "80f002f01ef92898aa39c3addd221ab3b0b03e2bd7748a96b9b6c2243ebfbf76",
+  "citation": "Roussel, Adam; Klein, Thomas; Dipper, Stefanie; Wegera, Klaus-Peter; Wich-Reif, Claudia (2024). Referenzkorpus Mittelhochdeutsch (1050–1350), Version 2.1, https://www.linguistics.ruhr-uni-bochum.de/rem/. ISLRN 937-948-254-174-0.",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "modification_notice": "Extract of 8 documents. Tags mapped from HiTS to the MHDBDB tagset (pos_mhdbdb); all other fields unchanged."
+}

@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!DOCTYPE text SYSTEM "cora-xml.dtd">
+<!-- Synthetic document for the gold extract tests. Not ReM text. -->
+<text id="G001">
+  <header>
+    <title>Gold Fixture</title>
+    <abbr_ddd>GoldFix</abbr_ddd>
+    <text-type>Test</text-type>
+    <genre>V</genre>
+    <time>13,1</time>
+    <date>13</date>
+    <edition>Nobody (Hg.), Nothing</edition>
+  </header>
+  <layoutinfo/>
+  <shifttags/>
+
+  <token id="t1" trans="ritter" type="token">
+    <tok_dipl id="t1_d1" trans="ritter" utf="ritter"/>
+    <tok_anno id="t1_m1" ascii="ritter" trans="ritter" utf="ritter"><lemma tag="riter"/><pos tag="NA"/><pos_gen tag="NA"/></tok_anno>
+  </token>
+  <!-- clitic: two tok_anno under one token, the model sees the modernized forms -->
+  <token id="t2" trans="inder" type="token">
+    <tok_dipl id="t2_d1" trans="inder" utf="inder"/>
+    <tok_anno id="t2_m1" ascii="in" trans="in" utf="in"><pos tag="APPR"/><pos_gen tag="APPR"/></tok_anno>
+    <tok_anno id="t2_m2" ascii="der" trans="der" utf="der"><pos tag="DDART"/><pos_gen tag="DDART"/></tok_anno>
+  </token>
+  <!-- broken across a line: the model sees only the first tok_dipl -->
+  <token id="t3" trans="heili|go" type="token">
+    <tok_dipl id="t3_d1" trans="heili" utf="heili"/>
+    <tok_dipl id="t3_d2" trans="go" utf="go"/>
+    <tok_anno id="t3_m1" ascii="heiligo" trans="heiligo" utf="heiligo"><pos tag="ADJA"/><pos_gen tag="ADJA"/></tok_anno>
+  </token>
+  <token id="t4" trans="sprach" type="token">
+    <tok_dipl id="t4_d1" trans="sprach" utf="sprach"/>
+    <tok_anno id="t4_m1" ascii="sprach" trans="sprach" utf="sprach"><pos tag="VVFIN"/><pos_gen tag="VVFIN"/></tok_anno>
+  </token>
+  <!-- excluded from evaluation, carries a sentence boundary -->
+  <token id="t5" trans="." type="punc">
+    <tok_dipl id="t5_d1" trans="." utf="."/>
+    <tok_anno id="t5_m1" ascii="." trans="." utf="."><pos tag="$_"/><pos_gen tag="$_"/><punc tag="$E"/></tok_anno>
+  </token>
+</text>
