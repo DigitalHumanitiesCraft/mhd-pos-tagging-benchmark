@@ -1,6 +1,6 @@
 // Every number comes from data/*.json (built by `mhd-bench site-data`).
-// The page itself only compares a predicted tag with the gold tag and
-// formats numbers. State lives in the hash, so every view can be linked.
+// The page itself compares a predicted tag with the gold tag, adds up and takes
+// shares. It runs no statistics. State lives in the hash, so every view can be linked.
 
 const VIEW = document.getElementById("view");
 const STATUS = document.getElementById("status");
@@ -132,7 +132,7 @@ async function results(params) {
   const [meta, board, variance, deltas, hero] = await Promise.all([
     load("meta.json"), load("leaderboard.json"), load("variance.json"), load("deltas.json"),
     load(`tokens/${HERO.doc}.json`)]);
-  const key = board.groups[params.get("group")] ? params.get("group") : MAIN_GROUP;
+  const key = Object.hasOwn(board.groups, params.get("group")) ? params.get("group") : MAIN_GROUP;
   const main = board.groups[MAIN_GROUP];
   const tied = main.runs.filter((r) => r.indistinguishable_from_best).length;
   const best = main.runs[0];
@@ -209,7 +209,7 @@ function leaderboard(meta, board, key, variance, deltas) {
       h("li", {}, legendSvg(false), "best, or too close to it to call"),
       h("li", {}, legendSvg(true), "behind the best"),
       h("li", {}, `${group.robust_pairs} of ${group.family_size} pairs of models differ after correction for multiple tests`)) : null,
-    h("p", { class: "note" }, `Compare models only inside one table. Each run was made once, and the same model run again has landed up to ${(Math.max(...variance.models.map((m) => m.summary.accuracy.range)) * 100).toFixed(2)} points away, see `,
+    h("p", { class: "note" }, `Compare models only inside one table. Each row shows one run, and the same model run again has landed up to ${(Math.max(...variance.models.map((m) => m.summary.accuracy.range)) * 100).toFixed(2)} points away, see `,
       h("a", { href: "#results", onclick: (e) => { e.preventDefault(); document.getElementById("variance").scrollIntoView(); } }, "three runs of one model"), "."));
 }
 function legendSvg(behind) {
@@ -222,7 +222,7 @@ function groupNote(info, cut, total) {
   const archived = `Runs made before a parser fix: ${int(cut)} of the ${int(total)} words, those broken across a line, reached the models cut off. Kept for the record.`;
   const notes = {
     "v2-c200": "The text goes to the model in pieces of 200 words. This is the largest group of current runs.",
-    "v2-c2000": "Each text goes to the model whole, in a single call.",
+    "v2-c2000": "Each text goes to the model whole, in a single call. claude-fable-5-2 and gemini-4-carbon-low were run three times, this table shows the first run.",
     "v2-c20-local": "An open model on a laptop with 8 GB of graphics memory. It loses count on longer lists, so it got pieces of 20 words. Its numbers do not compare with the other tables.",
     "paper-c200": archived,
     "paper-c2000": archived,
@@ -231,7 +231,7 @@ function groupNote(info, cut, total) {
 }
 function runDetail(r) {
   const item = (k, v) => [h("div", {}, h("dt", {}, k), h("dd", {}, v))];
-  const isolation = r.isolated === true ? "yes, the tool's own settings were kept out"
+  const isolation = r.isolated === true ? "yes, the user's own instructions were kept out"
     : r.isolated === false ? "no, the tool also loads the user's own instructions" : "not checked";
   const source = { flag: "set for this run", "model id": "part of the model name", "model default": "left at the model's default", "not recorded": "not recorded" };
   return [
@@ -244,7 +244,7 @@ function runDetail(r) {
       item("Reasoning level", r.reasoning ? `${r.reasoning}, ${source[r.reasoning_source] || r.reasoning_source}` : source[r.reasoning_source] || "not recorded"),
       item("Calls to the model", r.calls === null ? "not logged" : int(r.calls)),
       item("Aborted attempts before", r.date && r.calls !== null ? String(r.failed_attempts) : "not logged"),
-      item("Date", r.date || "not recorded"),
+      item(groupOf(r.id).startsWith("paper") ? "Date of the file, not of the run" : "Date", r.date || "not recorded"),
       item("Settings fingerprint", h("code", {}, r.config_hash))),
     h("p", {}, link("errors", { run: r.id }, "See its errors"), " or ", link("text", { run: r.id }, "read the texts with its tags"), "."),
   ];
@@ -295,7 +295,7 @@ function deltaSection(deltas) {
   const heads = (a, b) => ["Model", [a, "num"], [b, "num"], ["Points", "num"], ["Words gained", "num"], ["Words lost", "num"], ["p, not corrected", "num"]];
   return h("section", {},
     h("h2", {}, "How much the setup matters"),
-    h("p", {}, "The same model scores differently depending on how it is asked. Each comparison below keeps the model and changes the way it was run. Both sides were run once, so part of every difference is the spread shown above."),
+    h("p", {}, "The same model scores differently depending on how it is asked. Each comparison below keeps the model and changes the way it was run. Each side is one run, so part of every difference is the spread shown above."),
     h("h3", {}, "Pieces of 200 words, or the whole text"),
     table("Current runs", heads("200 words", "Whole text"), rows(deltas.chunk, (d) => short(d.after))),
     h("h3", {}, "One model, two tools"),
@@ -373,7 +373,7 @@ async function text(params) {
   const wrong = words.filter(isWrong).length;
 
   const panel = h("aside", { class: "word-panel empty", "aria-live": "polite" },
-    h("p", {}, "Select a word to see its lemma, its original tag and what every run said."));
+    h("p", {}, "Select a word to see its lemma, its original tag and what every current run said."));
   let pressed = null;
   const choose = (btn, t) => {
     if (pressed) pressed.setAttribute("aria-pressed", "false");
@@ -441,6 +441,7 @@ function wordPanel(doc, t) {
     });
     const names = { "v2-c200": "Pieces of 200 words", "v2-c2000": "Whole text", "v2-c20-local": "Local model", variance: "Repeated runs, whole text" };
     for (const [g, runs] of groups) {
+      runs.sort((a, b) => a[0].localeCompare(b[0]));
       out.push(h("h3", {}, names[g] || g), h("table", {}, h("tbody", {}, runs.map(([n, tag]) =>
         h("tr", {}, h("td", {}, n), h("td", { class: `num ${tag === t.g ? "" : "tag-wrong"}` }, tag))))));
     }
@@ -458,8 +459,8 @@ async function about() {
     h("div", { class: "prose" },
       h("p", { class: "lead" }, "Every word in the test set already has a part of speech, given by hand in the Referenzkorpus Mittelhochdeutsch (ReM). A model gets the bare words and has to give each one a tag. The score is the share of words where both agree."),
       h("h2", {}, "The test set"),
-      h("p", {}, `${b.documents} texts, ${int(b.sentences)} sentences, ${int(b.tokens_evaluable)} scored words. The 73 finer tags of ReM were mapped to the ${meta.tags.length} broader ones of the Mittelhochdeutsche Begriffsdatenbank (MHDBDB). Left out of the score are punctuation, gaps, Latin, and a few conjunctions whose tag in ReM is open. The texts were not drawn as a balanced sample, so the numbers speak for these texts and not for Middle High German as a whole. The models may have seen the texts, or ReM itself, in training. Nobody outside the companies can check that.`),
-      table("The texts", ["Text", "ReM", ["Words", "num"], ["Scored", "num"]], meta.documents.map((d) => h("tr", {}, h("th", { scope: "row" }, link("text", { doc: d.id }, d.title)), h("td", {}, d.id), num(int(d.tokens_total)), num(int(d.tokens_evaluable))))),
+      h("p", {}, `${b.documents} texts, ${int(b.tokens_evaluable)} scored words in ${int(b.sentences)} sentences. The 73 finer tags of ReM were mapped to the ${meta.tags.length} broader ones of the Mittelhochdeutsche Begriffsdatenbank (MHDBDB). Left out of the score are punctuation, gaps, Latin, and a few conjunctions whose tag in ReM is open. The texts were not drawn as a balanced sample, so the numbers speak for these texts and not for Middle High German as a whole. The models may have seen the texts, or ReM itself, in training. Nobody outside the companies can check that.`),
+      table("The texts", ["Text", "ReM", ["Words and marks", "num"], ["Scored words", "num"]], meta.documents.map((d) => h("tr", {}, h("th", { scope: "row" }, link("text", { doc: d.id }, d.title)), h("td", {}, d.id), num(int(d.tokens_total)), num(int(d.tokens_evaluable))))),
       h("h2", { id: "vex" }, "The dispute over haben, s\u00een and werden"),
       h("p", {}, `ReM gives every form of these three verbs an auxiliary tag, whatever it does in the sentence. The MHDBDB guideline, which is what the models are told, wants the auxiliary tag only next to a past participle and the full verb tag everywhere else. So a model that follows its instructions loses points on many of the ${int(b.tokens_va)} words concerned.`),
       h("p", {}, "That is why the results also show the accuracy without these words. It assumes nothing about who is right. A hand check of the disputed cases is planned."),
@@ -498,7 +499,7 @@ let lastView = null;
 async function render() {
   const mine = ++turn;
   let { view, params } = readHash();
-  if (!VIEWS[view]) { view = "results"; params = new URLSearchParams(); }
+  if (!Object.hasOwn(VIEWS, view)) { view = "results"; params = new URLSearchParams(); }
   document.querySelectorAll("nav a").forEach((a) => (a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${TITLES[view]}, MHD POS Benchmark`;
   const focused = document.activeElement && document.activeElement.closest(".filters")
