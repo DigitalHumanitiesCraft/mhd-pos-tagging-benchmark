@@ -196,7 +196,7 @@ class TestFailuresInTheCommand:
         assert result.exit_code == 0
         out = result.output
         assert "codex:b: stopped at text 1 of 8 (M033)" in out
-        assert "Could not be tested:\n  codex:b: codex:b was refused: 'codex' is not signed in." in out
+        assert "Could not be tested:\n  codex:b was refused: 'codex' is not signed in." in out
         assert out.index("claude:a scored ") < out.index("Could not be tested:")
 
     def test_no_model_works_gives_exit_1_and_no_summary(self, world, tmp_path):

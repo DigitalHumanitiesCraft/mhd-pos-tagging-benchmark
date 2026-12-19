@@ -153,8 +153,11 @@ def tag_with_adapter(
             except Exception as e:  # noqa: BLE001 - any failure of a model call is explained below
                 say("failed", True)
                 saved = number - 1
+                from mhd_pos_benchmark.trial import explain_failure
+
+                why = explain_failure(modelspec.parse_model_spec(label), e, waited="in time")
                 raise TagError(
-                    f"{label} failed on piece {number} of {total}: {e}\n"
+                    f"{label} failed on piece {number} of {total}. {why}\n"
                     f"{saved} of {total} saved. Run the same command again to go on."
                 ) from e
             from_cache = document.id in adapter.recorder.documents_from_cache

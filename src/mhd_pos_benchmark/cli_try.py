@@ -179,7 +179,8 @@ def try_command(
 
     _echo("Started. One line follows for every text that is finished.")
     try:
-        outcomes = trial.run_models(specs, documents, results_dir, _echo, chunk_size=chunk_size)
+        with trial.quiet_adapters():
+            outcomes = trial.run_models(specs, documents, results_dir, _echo, chunk_size=chunk_size)
     except KeyboardInterrupt:
         _echo()
         _echo("Stopped. The programs that were started are closed. Run the same command "

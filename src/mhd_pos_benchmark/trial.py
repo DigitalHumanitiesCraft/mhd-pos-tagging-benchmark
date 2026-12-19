@@ -32,6 +32,7 @@ every text so that an interrupted run continues where it stopped.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import os
 import queue
@@ -42,6 +43,7 @@ import textwrap
 import threading
 import time
 from collections.abc import Callable, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -460,6 +462,7 @@ _NAME = _words(
     r"does not know the model", r"selected model", r"unknown model", r"invalid model",
     r"model[ _]not[ _]found", r"no such model", r"not a valid model", r"may not exist",
     r"model is not available", r"cannot find model",
+    r"unrecognized[ _]model", r"model is not supported",
 )
 _LOGIN = _words(
     r"log ?in\b", r"logged in", r"sign(ed)? in", r"unauthori[sz]ed", r"authenticat", r"\b401\b",
@@ -476,12 +479,30 @@ def is_miscount(error: BaseException) -> bool:
     return isinstance(error, RuntimeError) and "tags, got" in str(error)
 
 
-def explain_failure(spec: ModelSpec, error: BaseException) -> str:
+@contextmanager
+def quiet_adapters():
+    """Keep the log lines of the adapters away: every failure is explained in plain words."""
+    log = logging.getLogger("mhd_pos_benchmark.adapters")
+    before = log.level
+    log.setLevel(logging.ERROR)
+    try:
+        yield
+    finally:
+        log.setLevel(before)
+
+
+def explain_failure(
+    spec: ModelSpec, error: BaseException,
+    waited: str = f"within {REQUEST_TIMEOUT_SECONDS // 60} minutes",
+) -> str:
     """One or two plain sentences: what went wrong and what to do."""
     raw = " ".join(str(error).split())
     low = raw.lower()
-    short = raw[:200] + ("..." if len(raw) > 200 else "")
+    short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
     program = spec.route
+    if is_miscount(error):
+        return (f"{spec} gave back the wrong number of tags, also when it was asked again. "
+                f"Choose another model.")
     if isinstance(error, FileNotFoundError) or (
         isinstance(error, OSError) and not isinstance(error, TimeoutError)
         and ("not found on path" in low or "install" in low)
@@ -489,7 +510,7 @@ def explain_failure(spec: ModelSpec, error: BaseException) -> str:
         return (f"The program '{program}' is not installed, or the computer cannot find it. "
                 f"'uv run mhd-bench doctor' shows what is installed. ({short})")
     if isinstance(error, subprocess.TimeoutExpired) or "timed out" in low:
-        return (f"{spec} did not answer within {REQUEST_TIMEOUT_SECONDS // 60} minutes. "
+        return (f"{spec} did not answer {waited}. "
                 f"Try again later, or choose another model.")
     if _NAME.search(low):
         extra = (" The command 'ollama list' shows the names you can use."
@@ -1068,6 +1089,12 @@ def format_table(results: Sequence[ModelResult]) -> list[str]:
     return lines
 
 
+def _failure_lines(failures: Sequence[ModelOutcome]) -> list[str]:
+    """The reason names the model already, or the program: then the name comes first."""
+    return [f"  {f.reason}" if str(f.reason).startswith(str(f.spec)) else f"  {f.spec}: {f.reason}"
+            for f in failures]
+
+
 def render_result(
     results: Sequence[ModelResult], answer: Answer, failures: Sequence[ModelOutcome],
     documents_count: int, summary_path: Path | None,
@@ -1087,8 +1114,7 @@ def render_result(
     if failures:
         lines.append("")
         lines.append("Could not be tested:")
-        for f in failures:
-            lines.append(f"  {f.spec}: {f.reason}")
+        lines.extend(_failure_lines(failures))
     if answer.notes:
         lines.append("")
         lines.extend(answer.notes)
@@ -1181,8 +1207,7 @@ def evaluate_and_render(
     ok_specs = [o.spec for o in outcomes if o.ok]
     if not ok_specs:
         lines = ["No model could be tested."]
-        for f in failures:
-            lines.append(f"  {f.spec}: {f.reason}")
+        lines.extend(_failure_lines(failures))
         return lines, None
     stored = []
     for spec in ok_specs:

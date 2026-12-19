@@ -111,6 +111,8 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path 
             "the tables are named after the file."
         )
 
+    from mhd_pos_benchmark.trial import quiet_adapters
+
     limit = tagging.piece_limit(specs)
     prepared_texts = []
     for path in files:
@@ -172,9 +174,10 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path 
                 results = []
                 for spec in specs:
                     adapter = adapters[(prepared.name, str(spec))]
-                    results.append(
-                        tagging.tag_with_adapter(adapter, prepared, str(spec), _say)
-                    )
+                    with quiet_adapters():
+                        results.append(
+                            tagging.tag_with_adapter(adapter, prepared, str(spec), _say)
+                        )
                 _write_outputs(prepared, specs, results, tagset, out, write_rows, TableError)
         except tagging.TagError as e:
             raise click.ClickException(str(e)) from e
@@ -241,9 +244,9 @@ def _write_outputs(prepared, specs, results, tagset, out, write_rows, table_erro
         _say(f"The two models agree on every word, so there is nothing to decide "
              f"({prepared.word_count:,} words).")
     else:
-        _say(f"  {paths['decide']}  ({decide.count:,} words where the models differ)")
+        _say(f"  {paths['decide']}  ({_count(decide.count, 'word')} where the models differ)")
         _say(f"  {paths['key']}  (keep it next to the table, 'decide' needs it)")
-        _say(f"\n{flagged:,} of {prepared.word_count:,} words are marked CHECK in the tagged table.")
+        _say(f"\nMarked CHECK in the tagged table: {flagged:,} of {prepared.word_count:,} words.")
     _say("An empty check does not mean right. In our test such a list caught only about "
          "one in six of all errors.")
     if tagset is not None:

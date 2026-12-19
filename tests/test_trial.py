@@ -290,11 +290,11 @@ class TestExplainFailure:
         assert "not signed in" not in text
         assert "failed" in text
 
-    def test_anything_else_keeps_the_first_words_of_the_error(self):
-        e = FakeModelError("something odd " * 40)
+    def test_anything_else_keeps_both_ends_of_the_error(self):
+        e = FakeModelError("something odd " * 40 + "the reason")
         text = trial.explain_failure(self.spec("claude:opus"), e)
         assert text.startswith("claude:opus failed. (something odd")
-        assert text.endswith("...)")
+        assert text.endswith("the reason)") and len(text) < 340
 
 
 # ---------------------------------------------------------------------------
@@ -335,7 +335,7 @@ class TestFailures:
         assert "The other models go on." in stopped
         out, summary = result_of(specs_of(names), docs, outcomes, tmp_path)
         assert "Could not be tested:" in out
-        assert any(ln.startswith("  codex:bad: ") for ln in out)
+        assert any(ln.startswith("  codex:bad ") for ln in out)
         assert [m["name"] for m in summary["models"]] == ["claude:a", "antigravity:c"] or \
             {m["name"] for m in summary["models"]} == {"claude:a", "antigravity:c"}
         assert summary["not_tested"][0]["model"] == "codex:bad"
@@ -543,6 +543,52 @@ def test_the_advice_for_a_second_model_is_a_command_that_works(tmp_path, docs):
     results, _ = trial.evaluate_models(docs, stored)
     answer = trial.compose_answer(results, len(docs), others)
     assert answer.headline[-1].endswith("uv run mhd-bench try --models codex:b,claude:fable")
+
+
+class TestRealMessages:
+    """What claude 2.1.353, codex 0.179.0 and agy 1.6.1 said to a wrong model name on 2026-12-19."""
+
+    CODEX = (
+        "WARNING: This thread is configured to ask a human for approval. " + "x" * 600 +
+        " ERROR: The 'gpt-nosuch' model is not supported when using Codex with a ChatGPT account."
+    )
+
+    @pytest.mark.parametrize("name, message", [
+        ("claude:opsu", '[claude-code:unrecognized_model] {"model":"opsu","query_source":"sdk"}'),
+        ("codex:gpt-nosuch", CODEX),
+        ("antigravity:gemini-nosuch", 'error: invalid model selection (--model "gemini-nosuch"): model '
+                                      "gemini-nosuch is not recognized as a known model or custom model"),
+    ])
+    def test_a_wrong_name_is_recognised(self, name, message):
+        from mhd_pos_benchmark.adapters.generic_cli import error_text
+
+        e = RuntimeError("Failed after 2 attempts: CLI exited with code 1: " + error_text(message, ""))
+        assert "Check the spelling." in trial.explain_failure(specs_of(name)[0], e)
+
+    def test_a_model_is_not_named_twice(self, tmp_path, docs):
+        world = World()
+
+        def behave(doc, chunk):
+            raise RuntimeError("CLI exited with code 1: unrecognized_model")
+
+        world.behaviour["claude:opsu"] = behave
+        outcomes, _ = run(world, "claude:opsu", tmp_path, docs)
+        assert trial._failure_lines(outcomes) == [
+            "  claude:opsu was not accepted: 'claude' does not know the model 'opsu'. Check the spelling."]
+
+    def test_losing_count_for_good_is_said_plainly(self):
+        e = RuntimeError("Failed after 2 attempts: Expected 20 tags, got 19")
+        text = trial.explain_failure(specs_of("ollama:x")[0], e)
+        assert text.startswith("ollama:x gave back the wrong number of tags")
+
+    def test_the_log_of_the_adapters_is_quiet_only_inside(self, caplog):
+        import logging
+        log = logging.getLogger("mhd_pos_benchmark.adapters.generic_cli")
+        with trial.quiet_adapters():
+            log.warning("Attempt 1/2 failed")
+        assert caplog.records == []
+        log.warning("seen")
+        assert [r.message for r in caplog.records] == ["seen"]
 
 
 class TestFallback:

@@ -487,3 +487,19 @@ def test_a_local_model_is_saved_every_200_words(provider, tmp_path):
     result = run(["tag", text, "--models", "ollama:ma", "--yes"])
     assert result.exit_code == 0, result.output
     assert "450 words to tag in 3 pieces" in result.output
+
+
+@pytest.mark.parametrize("message, expected", [
+    ("Request timed out.", "groq:ma did not answer in time."),
+    ("Error code: 404 - model_not_found", "Check the spelling."),
+])
+def test_a_failure_is_explained_in_plain_words(provider, text_file, tmp_path, message, expected):
+    def fail(model, forms):
+        raise RuntimeError(message)
+
+    provider.fail = fail
+    result = run(["tag", text_file, "--models", "groq:ma", "--yes", "--out", tmp_path / "o"])
+    assert result.exit_code == 1
+    assert "groq:ma failed on piece 1 of 1. " in result.output and expected in result.output
+    assert "0 of 1 saved." in result.output
+    assert "attempt 1" not in result.output

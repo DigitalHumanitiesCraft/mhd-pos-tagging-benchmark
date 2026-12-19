@@ -793,3 +793,22 @@ class TestGenericCliCli:
         ])
         assert result.exit_code != 0
         assert "--preset" in result.output or "--cli-cmd" in result.output
+
+
+class TestErrorText:
+    """The reason must survive, wherever the program writes it."""
+
+    def test_the_end_of_a_long_message_is_kept(self):
+        from mhd_pos_benchmark.adapters.generic_cli import error_text
+
+        header = "OpenAI Codex v0.179.0\n" + "x" * 2000
+        text = error_text(header + "\nERROR: The 'a' model is not supported", "")
+        assert text.startswith("OpenAI Codex") and text.endswith("The 'a' model is not supported")
+        assert len(text) < 1100
+
+    def test_an_empty_stderr_gives_way_to_stdout(self):
+        from mhd_pos_benchmark.adapters.generic_cli import error_text
+
+        assert error_text(" \n", "Not logged in") == "Not logged in"
+        assert error_text("reason", "something else") == "reason"
+        assert error_text(None, None) == ""

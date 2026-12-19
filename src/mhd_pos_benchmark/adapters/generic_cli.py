@@ -158,6 +158,16 @@ _CUSTOM_PRESET = CliPreset(
 )
 
 
+def error_text(stderr: str | None, stdout: str | None) -> str:
+    """What a program said when it failed: both ends of it.
+
+    codex prints a header of several hundred characters and the reason last. Some
+    programs write the reason to stdout and leave stderr empty.
+    """
+    text = (stderr or "").strip() or (stdout or "").strip()
+    return text if len(text) <= 1000 else f"{text[:400]} [...] {text[-600:]}"
+
+
 class GenericCliAdapter(ModelAdapter):
     """POS tagger using any CLI tool, configured via presets or custom command.
 
@@ -490,7 +500,7 @@ class GenericCliAdapter(ModelAdapter):
                 if result.returncode != 0:
                     raise RuntimeError(
                         f"CLI exited with code {result.returncode}: "
-                        f"{result.stderr[:500]}"
+                        f"{error_text(result.stderr, result.stdout)}"
                     )
 
                 # Usage is metadata. An unreadable usage object must never
