@@ -1374,8 +1374,8 @@ run thought more than a run without it would have, and whether it matches the
 
 **A JSON answer in another form.** A `json_key` profile whose output was a
 JSON list, a bare string, or an object without text under the key ended the
-whole run with an `AttributeError` or `TypeError`. It is now a rejected answer
-and retried. The built-in `claude` preset was not affected, Claude Code prints
+run with an `AttributeError` or `TypeError` (with `--continue-on-error` it
+dropped the document without a retry). It is now a rejected answer and retried. The built-in `claude` preset was not affected, Claude Code prints
 an object.
 
 411 tests green (4 new cases in `tests/test_run_metadata.py`).

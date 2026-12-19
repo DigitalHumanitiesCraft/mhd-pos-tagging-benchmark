@@ -332,8 +332,9 @@ def extract_response(stdout: str, preset: CliPreset) -> str:
             raise ValueError(f"Preset '{preset.name}' uses json_key but has no response_key")
         data = json.loads(text)
         # Anything but an object with a text under the key is a bad answer.
-        # It must be a ValueError: the adapter retries on that, and any other
-        # exception would end the whole run.
+        # It must be a ValueError: the adapter retries on that. Any other
+        # exception would end the run, or with --continue-on-error drop the
+        # document without a retry.
         if not isinstance(data, dict):
             raise ValueError(
                 f"CLI response is a JSON {type(data).__name__}, expected an object "
