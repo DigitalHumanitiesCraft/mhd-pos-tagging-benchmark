@@ -29,6 +29,19 @@ def score_config_hash() -> str:
     return hashlib.sha256(SCORE_CONFIG_TEXT.encode()).hexdigest()[:12]
 
 
+def _read_text(path: Path) -> str:
+    """UTF-8, or UTF-16 with a byte order mark (what Excel calls "Unicode Text")."""
+    data = path.read_bytes()
+    utf16 = data.startswith((b"\xff\xfe", b"\xfe\xff"))
+    try:
+        return data.decode("utf-16" if utf16 else "utf-8-sig")
+    except UnicodeDecodeError:
+        raise PredictionsError(
+            f"{path}: the file is not UTF-8. Save it as UTF-8 text with tabs. "
+            'In Excel choose the file type "Unicode Text".'
+        ) from None
+
+
 def read_predictions(path: Path, documents: list[Document]) -> dict[str, list[str]]:
     """Read a filled-in input.tsv and return the tags per document.
 
@@ -36,7 +49,7 @@ def read_predictions(path: Path, documents: list[Document]) -> dict[str, list[st
     row, in order. Errors name the line number (1 is the header).
     """
     expected = {d.id: d.mappable_tokens for d in documents}
-    text = Path(path).read_text(encoding="utf-8-sig")
+    text = _read_text(Path(path))
     lines = text.split("\n")
     while lines and not lines[-1].strip("\r"):
         lines.pop()

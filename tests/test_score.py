@@ -224,3 +224,22 @@ def test_save_as_does_not_overwrite_under_a_rewritten_name(extract_dir, tmp_path
     assert again.exit_code == 2
     assert "already exists" in again.output
     assert saved.read_bytes() == before
+
+
+def test_utf16_file_is_accepted(extract_dir, docs, tmp_path):
+    rows = _perfect_rows(extract_dir)
+    text = "\r\n".join([HEADER] + ["\t".join(r) for r in rows]) + "\r\n"
+    path = tmp_path / "p.txt"
+    path.write_bytes(text.encode("utf-16"))
+    assert len(read_predictions(path, docs)["S001"]) == 15
+
+
+def test_other_encoding_is_an_error_that_says_what_to_do(extract_dir, tmp_path):
+    rows = _perfect_rows(extract_dir)
+    rows[0][3] = "\u00fbf"
+    text = "\r\n".join([HEADER] + ["\t".join(r) for r in rows]) + "\r\n"
+    path = tmp_path / "p.txt"
+    path.write_bytes(text.encode("cp1252", errors="replace"))
+    result = CliRunner().invoke(cli, ["score", str(path), "--gold", str(extract_dir)])
+    assert result.exit_code == 2
+    assert "not UTF-8" in result.output
