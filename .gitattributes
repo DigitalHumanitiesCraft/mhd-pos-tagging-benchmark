@@ -2,3 +2,6 @@
 # computed from. Without this, core.autocrlf rewrites their line endings.
 runs/** -text
 *.sh text eol=lf
+
+# The gold extract is checksummed and must stay byte-identical on every platform.
+benchmark/** -text
