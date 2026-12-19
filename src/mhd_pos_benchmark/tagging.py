@@ -92,6 +92,12 @@ class PreparedText:
         return sum(len(p) for p in self.pieces)
 
 
+def piece_limit(specs: Sequence[ModelSpec]) -> int:
+    """Words per piece. An answer is saved per piece, and a model on this computer
+    needs one call per 20 words, so a long piece would lose a lot when it stops."""
+    return modelspec.FALLBACK_CHUNK if any(s.is_local for s in specs) else MAX_PIECE_WORDS
+
+
 def prepare_text(name: str, text: str, limit: int = MAX_PIECE_WORDS) -> PreparedText:
     parsed = parse_text(text)
     pieces = cut_pieces(parsed.items, limit)
@@ -149,7 +155,7 @@ def tag_with_adapter(
                 saved = number - 1
                 raise TagError(
                     f"{label} failed on piece {number} of {total}: {e}\n"
-                    f"{saved} piece(s) are saved. Run the same command again to go on."
+                    f"{saved} of {total} saved. Run the same command again to go on."
                 ) from e
             from_cache = document.id in adapter.recorder.documents_from_cache
             say("saved from before" if from_cache else "done", True)

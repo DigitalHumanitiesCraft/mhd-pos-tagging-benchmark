@@ -30,6 +30,10 @@ def _say(text: str, newline: bool = True) -> None:
     click.echo(text, nl=newline)
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n:,} {noun}{'' if n == 1 else 's'}"
+
+
 def _show_text_summary(path: Path, prepared) -> None:
     parsed = prepared.parsed
     others = len(parsed.items) - prepared.word_count
@@ -40,14 +44,14 @@ def _show_text_summary(path: Path, prepared) -> None:
         f"and get no tag."
     )
     if parsed.joined:
-        _say(f"  {parsed.joined} word(s) split at a line end were joined for the model.")
+        _say(f"  {_count(parsed.joined, 'word')} split at a line end: joined for the model.")
     if parsed.unjoined:
-        _say(f"  {parsed.unjoined} hyphen mark(s) at a line end were left alone, "
+        _say(f"  {_count(parsed.unjoined, 'hyphen')} at a line end left alone, "
              f"because no word follows on the next line.")
     if parsed.suspicious:
         examples = ", ".join(f"{w} (line {n})" for n, w in parsed.suspicious[:3])
-        _say(f"  Warning: {len(parsed.suspicious)} word(s) hold a '?' or a broken character, "
-             f"for example {examples}. The file may be saved in the wrong encoding.")
+        _say(f"  Warning: {_count(len(parsed.suspicious), 'word')} with a '?' or a broken "
+             f"character, for example {examples}. The file may be saved in the wrong encoding.")
 
 
 @group.command()
@@ -58,10 +62,10 @@ def _show_text_summary(path: Path, prepared) -> None:
 @click.option("--tags", "tags_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               help="Your own tags: one line per tag, the tag, a tab, then its explanation.")
 @click.option("--out", "out", type=click.Path(file_okay=False, path_type=Path),
-              default=Path("tagged"), show_default=True, help="Folder for the tables.")
+              help="Folder for the tables. Default: the folder 'tagged' next to your text.")
 @click.option("--yes", is_flag=True,
               help="Do not ask before the text is sent. The notice is still shown.")
-def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path,
+def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path | None,
         yes: bool) -> None:
     """Tag the words of your own text files with one or two models.
 
@@ -90,6 +94,16 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path,
         except TagSetError as e:
             raise click.ClickException(str(e)) from e
 
+    # Next to the text, where its owner looks for them, and not in the folder of
+    # this program, which is a public repository.
+    if out is None:
+        folders = {f.resolve().parent for f in files}
+        if len(folders) > 1:
+            raise click.ClickException(
+                "The texts are in different folders. Say with --out where the tables should go."
+            )
+        out = folders.pop() / "tagged"
+
     names = [f.stem for f in files]
     if len(set(names)) != len(names):
         raise click.ClickException(
@@ -97,10 +111,11 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path,
             "the tables are named after the file."
         )
 
+    limit = tagging.piece_limit(specs)
     prepared_texts = []
     for path in files:
         try:
-            prepared = tagging.prepare_text(path.stem, read_text_file(path))
+            prepared = tagging.prepare_text(path.stem, read_text_file(path), limit)
         except (PlainTextError, tagging.TagError, ValueError) as e:
             raise click.ClickException(str(e)) from e
         _show_text_summary(path, prepared)
@@ -128,7 +143,7 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path,
                         spec, out, prepared.name, tagset)
                 except Exception as e:  # noqa: BLE001 - a missing program or key is explained to the user
                     raise click.ClickException(
-                        f"{spec} cannot be used: {e}\nRun 'mhd-bench doctor' to see what is "
+                        f"{spec} cannot be used: {e}\nRun 'uv run mhd-bench doctor' to see what is "
                         f"installed."
                     ) from e
 
@@ -236,7 +251,7 @@ def _write_outputs(prepared, specs, results, tagset, out, write_rows, table_erro
     if decide.count:
         _say(f"\nNext: open {paths['decide'].name}, write 1 or 2 in the column your_choice for "
              f"the better answer (0 if none is right), save it, then run:")
-        _say(f"  mhd-bench decide {paths['decide']}")
+        _say(f'  uv run mhd-bench decide "{paths["decide"]}"')
 
 
 @group.command()
@@ -286,5 +301,5 @@ def decide(table: Path, key_file: Path | None, replace: bool) -> None:
              "ten times counts ten times.")
     _say(f"\nWritten: {final}")
     if result.open_count:
-        _say(f"{result.open_count} word(s) are still open and marked 'open' in the table. "
+        _say(f"Still open: {_count(result.open_count, 'word')}, marked 'open' in the table. "
              f"Fill in your_choice for them, then run the command again with --replace.")

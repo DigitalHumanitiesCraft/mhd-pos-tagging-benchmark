@@ -306,7 +306,7 @@ class TestWhatTheTextMayBe:
         path.write_text("Dô ſprach wi?t der rîter\n", encoding="utf-8")
         result = tag_two(path, tmp_path / "o")
         assert result.exit_code == 0, result.output
-        assert "Warning: 1 word(s) hold a '?'" in result.output and "wi?t (line 1)" in result.output
+        assert "Warning: 1 word with a '?'" in result.output and "wi?t (line 1)" in result.output
 
     def test_two_files_with_one_name_are_refused(self, provider, tmp_path):
         a, b = tmp_path / "a" / "text.txt", tmp_path / "b" / "text.txt"
@@ -360,7 +360,7 @@ class TestStopAndGoOn:
         print(first.output)
         assert first.exit_code == 1
         assert "groq:ma failed on piece 2 of 3" in first.output
-        assert "1 piece(s) are saved. Run the same command again to go on." in first.output
+        assert "1 of 3 saved. Run the same command again to go on." in first.output
         assert not (out / "lang-tagged.xlsx").exists()
         assert len(provider.calls_for("ma")) == 1
         piece_one = provider.calls_for("ma")[0]
@@ -445,3 +445,45 @@ class TestExcelKeepsText:
         decide = read_records(out / "formel-decide.xlsx")
         assert any(r["before"].startswith("=ab") or r["after"].startswith("=ab")
                    or "=ab" in r["before"] for r in decide)
+
+
+class TestWhereTheTablesGo:
+    def test_next_to_the_text_not_into_the_current_folder(self, provider, tmp_path, monkeypatch):
+        here, texts = tmp_path / "program", tmp_path / "my texts"
+        here.mkdir()
+        texts.mkdir()
+        (texts / "brief.txt").write_text(TEXT, encoding="utf-8")
+        monkeypatch.chdir(here)
+        result = run(["tag", "../my texts/brief.txt", "--models", MODELS, "--yes"])
+        assert result.exit_code == 0, result.output
+        assert (texts / "tagged" / "brief-tagged.xlsx").is_file()
+        assert list(here.iterdir()) == []
+        # the command to copy works from any folder, also with a space in the path
+        assert f'uv run mhd-bench decide "{texts.resolve() / "tagged" / "brief-decide.xlsx"}"' in result.output
+
+    def test_texts_in_two_folders_need_out(self, provider, tmp_path):
+        files = []
+        for name in ("a", "b"):
+            (tmp_path / name).mkdir()
+            files.append(tmp_path / name / f"{name}.txt")
+            files[-1].write_text(TEXT, encoding="utf-8")
+        result = run(["tag", *files, "--models", MODELS, "--yes"])
+        assert result.exit_code == 1 and "--out" in result.output
+        assert provider.calls == []
+        assert run(["tag", *files, "--models", MODELS, "--yes", "--out", tmp_path / "o"]).exit_code == 0
+
+
+def test_a_local_model_gets_short_pieces():
+    from mhd_pos_benchmark.modelspec import parse_model_specs
+    from mhd_pos_benchmark.tagging import piece_limit
+
+    assert piece_limit(parse_model_specs("claude:opus,codex:x")) == 1500
+    assert piece_limit(parse_model_specs("claude:opus,ollama:x")) == 200
+
+
+def test_a_local_model_is_saved_every_200_words(provider, tmp_path):
+    text = tmp_path / "lang.txt"
+    text.write_text("\n".join("wort " * 10 for _ in range(45)), encoding="utf-8")
+    result = run(["tag", text, "--models", "ollama:ma", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert "450 words to tag in 3 pieces" in result.output
