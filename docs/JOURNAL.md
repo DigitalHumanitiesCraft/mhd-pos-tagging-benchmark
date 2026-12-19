@@ -1380,3 +1380,47 @@ retried. The built-in `claude` preset was not affected, Claude Code prints an
 object.
 
 411 tests green (4 new cases in `tests/test_run_metadata.py`).
+
+## 2026-12-19: The test set ships with the repository, and a web page
+
+**Summary:** Whoever clones the repository can now recompute every published
+number, score a tagger of their own and read the texts with gold and predicted
+tags, without downloading ReM. No model was run for this.
+
+**Phase:** Reuse.
+
+**The test set.** `benchmark/v1` holds the eight pinned documents: 8,741 tokens,
+7,531 scored, under CC BY-SA 4.0 like ReM itself. Checked with
+`scripts/check_gold_extract.py` against the corpus: all fields the benchmark
+reads are equal for 8,741 of 8,741 tokens, and 32 of 32 frozen runs (12 from
+December, 20 from wave 2) give the same number of right tokens and the same
+confusion matrix. `scripts/reproduce_v2_2026_12.sh benchmark/v1`, run in a clean
+worktree without the corpus, wrote 23 of 23 files equal to
+`docs/analysis/v2-2026-12`. What the set contains and what it cannot show is in
+[DATA-STATEMENT.md](DATA-STATEMENT.md).
+
+**Scoring from outside.** `mhd-bench score` takes `benchmark/v1/input.tsv` with a
+column `tag`, whatever tool filled it. It checks every row and refuses a file
+with missing, doubled or shifted rows.
+
+**The web page.** `site/` is a static page with four views: results, errors, the
+texts word by word, and an explanation of the numbers. `mhd-bench site-data`
+builds its data from `runs/` in under a minute. The page compares a predicted
+tag with the gold tag and computes nothing else.
+`scripts/check_site_data.py` compares the data with the published analysis, and
+`scripts/check_site.py` opens every view in a browser and compares what it shows
+with the data. A build from `benchmark/v1` and one from the full corpus are
+byte-identical.
+
+**Two decisions on the page.** Runs are shown in five separate tables, because
+accuracy depends on the chunk size and on the input form. And there is no rank
+number: the column beside the score says whether a run can be told apart from the
+best one after the correction over all pairs of its table.
+
+**CI.** `.github/workflows/check.yml` runs the tests and both checks on every push
+to `main`. It does not deploy the page.
+
+**Open.** The co-authors have not been asked yet whether they want to be named in
+`CITATION.cff`. `claude-fable-5-2` at chunk size 200 has no reasoning level in its
+metadata, so the page says "not recorded" there, while the README of the runs
+says "model default".

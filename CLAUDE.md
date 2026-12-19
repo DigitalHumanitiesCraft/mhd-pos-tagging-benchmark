@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 411 tests
+pytest                          # 494 tests, about 50 s (one fixture builds all site data)
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats
@@ -70,6 +70,15 @@ mhd-bench consensus corpus/ --cache-dir runs/v2-2026-12/c2000 --models a,b --doc
 mhd-bench delta corpus/ --before-dir runs/paper-2026-12 --after-dir runs/v2-2026-12/c200 --pairs old:new,... --documents ...
 bash scripts/reproduce_paper_2026_12.sh corpus/   # stats and VEX numbers of the 2026-12-18 journal entry
 bash scripts/reproduce_v2_2026_12.sh corpus/      # every number of the wave 2 entry (runs/v2-2026-12)
+
+# Test set without ReM: score a filled-in input.tsv, rebuild the extract, check it
+mhd-bench score my-tags.tsv
+mhd-bench export-gold <cora-xml> --documents M033,M174,M040,M255,M226,M021,M114,M121S --out benchmark/v1
+python scripts/check_gold_extract.py <cora-xml>
+
+# Web page: data from runs/, check against docs/analysis, check in a browser (needs playwright)
+mhd-bench site-data --out site/data && python scripts/check_site_data.py site/data
+python scripts/check_site.py && python -m http.server 8000 --directory site
 
 # A local model that loses count: halve a chunk that keeps the wrong number of tags
 mhd-bench evaluate corpus/ --adapter api --api-base http://localhost:11434/v1 --model qwen2.5:14b \

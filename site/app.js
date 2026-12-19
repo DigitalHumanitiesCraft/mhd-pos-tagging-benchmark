@@ -299,7 +299,7 @@ function deltaSection(deltas) {
     h("h3", {}, "Pieces of 200 words, or the whole text"),
     table("Current runs", heads("200 words", "Whole text"), rows(deltas.chunk, (d) => short(d.after))),
     h("h3", {}, "One model, two tools"),
-    table("claude-opus-5-5 in pieces of 200 words. The two tools also differ in reasoning level, so this is not a pure comparison of tools.", heads("antigravity", "claude"), rows(deltas.route, (d) => short(d.after))),
+    table("claude-opus-5-5 in pieces of 200 words. Both were set to high reasoning. In a short test this setting made no measurable difference in the claude tool, so the levels may not be equal.", heads("antigravity", "claude"), rows(deltas.route, (d) => short(d.after))),
     h("h3", {}, "Before and after the parser fix"),
     table("Archived December runs against current runs. The fix sends whole words where a line break had cut them.", heads("Before", "After"),
       rows(deltas.parser, (d) => `${short(d.after)}${groupOf(d.after) === "v2-c2000" ? ", whole text" : ""}`)));
