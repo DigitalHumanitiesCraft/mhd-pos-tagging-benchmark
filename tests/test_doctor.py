@@ -129,21 +129,66 @@ class TestSuggestCommands:
         cache_results = [CheckResult(m, "ok", "3 docs") for m in cached]
         return cli_results, api_results, cache_results
 
-    def test_cli_and_api_available(self):
+    def test_try_comes_first_when_a_program_is_found(self):
         cli_r, api_r, cache_r = self._make_results(
             cli_found=["Claude", "Gemini"],
             api_found=["GEMINI_API_KEY"],
         )
         suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
-        assert len(suggestions) == 2  # 1 CLI + 1 API
-        assert "claude" in suggestions[0].lower()
-        assert "gemini" in suggestions[1].lower()
+        assert len(suggestions) == 1
+        assert suggestions[0].splitlines()[-1] == "uv run mhd-bench try"
+        assert "evaluate" not in suggestions[0]
 
-    def test_only_cli(self):
+    @pytest.mark.parametrize("program", ["Claude", "Codex", "Antigravity"])
+    def test_every_program_that_try_finds_gets_the_plain_command(self, program):
+        cli_r, api_r, cache_r = self._make_results(cli_found=[program])
+        suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
+        assert suggestions[0].splitlines()[-1] == "uv run mhd-bench try"
+
+    def test_a_cache_suggestion_comes_after_try(self, tmp_path):
+        self._write_cache(tmp_path, "model-a", ["M001", "M002"])
+        self._write_cache(tmp_path, "model-b", ["M002", "M003"])
+        cli_r, api_r, cache_r = self._make_results(
+            cli_found=["Codex"], cached=["model-a", "model-b"],
+        )
+        suggestions = suggest_commands(
+            cli_r, api_r, cache_r, corpus_found=True, cache_dir=tmp_path,
+        )
+        assert "uv run mhd-bench try" in suggestions[0]
+        assert "mhd-bench compare" in suggestions[1]
+
+    def test_copilot_alone_needs_a_model_name(self):
+        cli_r, api_r, cache_r = self._make_results(cli_found=["Copilot"])
+        suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
+        assert len(suggestions) == 1
+        assert suggestions[0].splitlines()[-1] == "uv run mhd-bench try --models copilot:<model name>"
+
+    def test_an_api_key_alone_needs_a_model_name(self):
+        cli_r, api_r, cache_r = self._make_results(api_found=["OPENAI_API_KEY"])
+        suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
+        assert len(suggestions) == 1
+        assert suggestions[0].splitlines()[-1] == "uv run mhd-bench try --models openai:<model name>"
+
+    def test_the_dead_gemini_program_alone_is_not_suggested(self):
         cli_r, api_r, cache_r = self._make_results(cli_found=["Gemini"])
         suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
         assert len(suggestions) == 1
-        assert "gemini" in suggestions[0].lower()
+        assert "No taggers detected" in suggestions[0]
+
+    def test_no_suggestion_names_a_model_that_can_be_out_of_date(self):
+        """Names of models go stale within months: the tables hold none and no text carries one."""
+        assert all(model is None for *_, model in _CLI_TOOLS)
+        assert all(model is None for *_, model in _API_KEYS)
+        stale = ("claude-opus", "claude-sonnet", "gemini-3", "gemini-4", "gpt-5", "gpt-6",
+                 "mistral-large", "gpt-oss")
+        cli_names = [d for _, d, _, _ in _CLI_TOOLS]
+        api_names = [e for e, _, _ in _API_KEYS]
+        for cli_found in ([], cli_names[:1], cli_names, ["Copilot"]):
+            for api_found in ([], api_names[:1], api_names):
+                cli_r, api_r, cache_r = self._make_results(cli_found, api_found)
+                text = "\n".join(suggest_commands(cli_r, api_r, cache_r, corpus_found=True))
+                for name in stale:
+                    assert name not in text, (cli_found, api_found, name)
 
     def _write_cache(self, cache_dir, model, doc_ids):
         model_dir = cache_dir / model
@@ -185,21 +230,20 @@ class TestSuggestCommands:
         assert len(suggestions) == 1
         assert "No taggers detected" in suggestions[0]
         assert "aistudio.google.com" in suggestions[0]
+        assert suggestions[0].splitlines()[-1].strip().startswith("4. uv run mhd-bench try --models gemini:")
 
     def test_no_corpus_returns_empty(self):
         cli_r, api_r, cache_r = self._make_results(cli_found=["Claude"])
         suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=False)
         assert suggestions == []
 
-    def test_max_two_evaluate_suggestions(self):
-        """Even with many tools, max 2 evaluate suggestions."""
+    def test_many_tools_still_give_one_try_suggestion(self):
         cli_r, api_r, cache_r = self._make_results(
             cli_found=["Claude", "Gemini", "Codex"],
             api_found=["GEMINI_API_KEY", "OPENAI_API_KEY"],
         )
         suggestions = suggest_commands(cli_r, api_r, cache_r, corpus_found=True)
-        evaluate_suggestions = [s for s in suggestions if "evaluate" in s]
-        assert len(evaluate_suggestions) <= 2
+        assert len([s for s in suggestions if "mhd-bench try" in s]) == 1
 
 
 class TestShimDetection:

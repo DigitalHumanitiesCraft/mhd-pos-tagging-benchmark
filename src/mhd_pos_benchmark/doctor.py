@@ -37,27 +37,29 @@ _CORPUS_CANDIDATES = [
 BUNDLED_EXTRACT = Path("benchmark") / "v1"
 
 # CLI tools we know about: (binary_name, display_name, preset_name, model_name)
-# All four subscription paths verified end to end on 2026-08-18. Suggestions use
-# --preset so callers inherit the isolation flags from cli_presets rather than a
-# hand-written command. Model names are each tool's own IDs, read from the tool
-# itself (`agy models`, ~/.codex/models_cache.json) or probed against the
-# subscription; they differ from the API model IDs. See cli_presets for the
-# full per-tool lists.
+# The model name is None on purpose. Model names go out of date within months, so
+# no suggestion carries one: `mhd-bench try` reads the models from the programs
+# themselves (`agy models`, ~/.codex/models_cache.json, see preselect.py).
 _CLI_TOOLS = [
-    ("claude", "Claude", "claude", "claude-opus-5"),
-    ("agy", "Antigravity", "antigravity", "gemini-3.1-pro-high"),
-    ("gemini", "Gemini", "gemini", "gemini-3.1-pro-preview"),
-    ("codex", "Codex", "codex", "gpt-5.6-sol"),
-    ("copilot", "Copilot", "copilot", "claude-sonnet-4.6"),
+    ("claude", "Claude", "claude", None),
+    ("agy", "Antigravity", "antigravity", None),
+    ("gemini", "Gemini", "gemini", None),
+    ("codex", "Codex", "codex", None),
+    ("copilot", "Copilot", "copilot", None),
 ]
 
-# API keys we look for: (env_var, provider_name, default_model)
+# API keys we look for: (env_var, provider_name, default_model). No model name, see above.
 _API_KEYS = [
-    ("GEMINI_API_KEY", "gemini", "gemini-3.1-pro-preview"),
-    ("OPENAI_API_KEY", "openai", "gpt-5.6"),
-    ("MISTRAL_API_KEY", "mistral", "mistral-large-latest"),
-    ("GROQ_API_KEY", "groq", "openai/gpt-oss-120b"),
+    ("GEMINI_API_KEY", "gemini", None),
+    ("OPENAI_API_KEY", "openai", None),
+    ("MISTRAL_API_KEY", "mistral", None),
+    ("GROQ_API_KEY", "groq", None),
 ]
+
+# Programs that `mhd-bench try` finds by itself (see preselect.py).
+_TRY_PROGRAMS = ("claude", "agy", "codex")
+
+TRY_COMMAND = "uv run mhd-bench try"
 
 # Path fragments that mark an editor-bundled launcher rather than a real CLI.
 # The VS Code Copilot extension ships a copilot.ps1 that only offers to install
@@ -282,37 +284,47 @@ def suggest_commands(
     corpus_found: bool,
     cache_dir: Path | None = None,
 ) -> list[str]:
-    """Generate max 2 evaluate + 1 compare suggestion based on available tools.
+    """Suggest the next steps. `mhd-bench try` always comes first, then the rest.
 
-    Priority:
-    1. Max 1 CLI suggestion (flat-rate, cheapest) — first found CLI tool
-    2. Max 1 API suggestion (fastest) — first found API key
-    3. If >=2 cached models share documents: compare command
+    1. A program that `try` finds by itself (claude, codex, agy): `uv run mhd-bench try`.
+       Otherwise, if a Copilot program or an API key is found, `try` with that model,
+       written with a placeholder for the name (a name written here would go out of
+       date, and `try` shows the names it knows).
+    2. If >=2 cached models share documents: compare command.
+    3. Nothing found: how to get a first model.
     """
     if not corpus_found:
         return []
 
     suggestions: list[str] = []
 
-    # 1. Best CLI option (first found)
-    for (binary, display, preset, model_name), result in zip(_CLI_TOOLS, cli_results):
-        if result.status == "ok":
-            suggestions.append(
-                f'# Evaluate with {display} CLI (flat-rate, 3 documents):\n'
-                f'mhd-bench evaluate --adapter cli --preset {preset} '
-                f'--model "{model_name}" --subset 3'
-            )
-            break
-
-    # 2. Best API option (first found key)
-    for (env_var, provider, default_model), result in zip(_API_KEYS, api_key_results):
-        if result.status == "ok":
-            suggestions.append(
-                f'# Evaluate with {provider.title()} API (fast, 3 documents):\n'
-                f'mhd-bench evaluate --adapter api --provider {provider} '
-                f'--model {default_model} --subset 3'
-            )
-            break
+    # 1. try. Names of models never appear in a suggestion.
+    found_programs = {
+        binary for (binary, _, _, _), result in zip(_CLI_TOOLS, cli_results)
+        if result.status == "ok"
+    }
+    if found_programs & set(_TRY_PROGRAMS):
+        suggestions.append(
+            "# Find out which of your models tags the test texts well "
+            "(asks you once before it starts):\n" + TRY_COMMAND
+        )
+    else:
+        for (binary, display, preset, _), result in zip(_CLI_TOOLS, cli_results):
+            if result.status == "ok" and binary == "copilot":
+                suggestions.append(
+                    f"# Test {display}. Name the model, the program 'copilot' lists them:\n"
+                    f"{TRY_COMMAND} --models {preset}:<model name>"
+                )
+                break
+        else:
+            for (env_var, provider, _), result in zip(_API_KEYS, api_key_results):
+                if result.status == "ok":
+                    suggestions.append(
+                        f"# Test a model of {provider.title()}. Name the model, "
+                        f"your {provider.title()} account lists them:\n"
+                        f"{TRY_COMMAND} --models {provider}:<model name>"
+                    )
+                    break
 
     # 3. Compare cached results — only models that actually share documents.
     # Comparing disjoint caches aborts on the first missing document, so an
@@ -354,7 +366,7 @@ def suggest_commands(
             '  1. Get a free Gemini API key: https://aistudio.google.com/apikey\n'
             '  2. pip install -e .  (once, in the benchmark folder)\n'
             f'  3. {export_cmd}\n'
-            '  4. mhd-bench evaluate --adapter api --provider gemini --subset 3'
+            f'  4. {TRY_COMMAND} --models gemini:<model name from Google AI Studio>'
         )
 
     return suggestions
