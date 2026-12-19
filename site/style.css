@@ -107,6 +107,9 @@ pre.wrap { white-space: pre-wrap; max-width: 52rem; }
 .start details:last-of-type { border-bottom: 1px solid var(--rule); }
 .start summary { cursor: pointer; font-weight: 600; }
 .start td, .start th { vertical-align: top; }
+.sheet { width: auto; font-size: .92rem; margin: .8rem 0; }
+.sheet td, .sheet th { padding: .25rem .9rem .25rem 0; white-space: nowrap; }
+.start ol .scroll, .start ol pre { max-width: 100%; }
 
 /* Interlinear gloss: gold tag above, wrong tag below */
 .gloss { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }

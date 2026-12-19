@@ -63,12 +63,38 @@ cd mhd-pos-tagging-benchmark</pre>
       <li>
         <p>Test your models. The command finds the programs you have, shows its plan and asks before it starts.</p>
         <pre>uv run mhd-bench try</pre>
-        <!-- TRY-OUTPUT -->
+        <p>The answer on our computer on 19 December 2026, after 11 minutes:</p>
+        <pre class="wrap">Use any of antigravity:gemini-4-carbon-low, codex:gpt-6.3-astra and claude:opus.
+On these texts they are practically equal: the others are less than 1 point behind antigravity:gemini-4-carbon-low.
+antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 min or more.</pre>
+        <div class="scroll"><table class="sheet" aria-label="Example of a test result">
+          <thead><tr><th scope="col">Model</th><th scope="col">Score</th><th scope="col">Without haben/sîn/werden</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td>antigravity:gemini-4-carbon-low</td><td>92.8%</td><td>95.5%</td><td>4 min</td><td>best score</td></tr>
+            <tr><td>codex:gpt-6.3-astra</td><td>92.5%</td><td>95.2%</td><td>9 min</td><td>practically equal</td></tr>
+            <tr><td>claude:opus</td><td>92.2%</td><td>94.9%</td><td>11 min</td><td>practically equal</td></tr>
+          </tbody>
+        </table></div>
+        <p>The third column leaves out <i>haben</i>, <i>sîn</i> and <i>werden</i>, because ReM handles the tags of these verbs differently.</p>
       </li>
       <li>
         <p>Tag your own text with the model you choose.</p>
         <pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre>
-        <!-- TAG-OUTPUT -->
+        <p>You get a table with one row per word. From the beginning of the Nibelungenlied:</p>
+        <div class="scroll"><table class="sheet" aria-label="Example of the tagged table">
+          <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">word</th><th scope="col">sent_as</th><th scope="col">tag</th></tr></thead>
+          <tbody>
+            <tr><td>23</td><td>3</td><td>weinen</td><td></td><td>NOM</td></tr>
+            <tr><td>24</td><td>3</td><td>und</td><td></td><td>CCNJ</td></tr>
+            <tr><td>25</td><td>3</td><td>von</td><td></td><td>PRP</td></tr>
+            <tr><td>26</td><td>3</td><td>kla⸗gen</td><td>klagen</td><td>NOM</td></tr>
+            <tr><td>27</td><td>4</td><td>,</td><td></td><td></td></tr>
+            <tr><td>28</td><td>4</td><td>von</td><td></td><td>PRP</td></tr>
+            <tr><td>29</td><td>4</td><td>küener</td><td></td><td>ADJ</td></tr>
+            <tr><td>30</td><td>4</td><td>recken</td><td></td><td>NOM</td></tr>
+          </tbody>
+        </table></div>
+        <p>The column <code>sent_as</code> shows what the model got when it differs from your text, here a word broken at the end of a line. Punctuation gets no tag.</p>
         <p>The tables are in a folder <code>tagged</code> next to your text. The text is a plain text file in UTF-8. In Word: Save as, Plain text, then choose Unicode (UTF-8). Your spelling stays as it is. A word broken at the end of a line is joined again.</p>
       </li>
     </ol>
@@ -102,7 +128,15 @@ cd mhd-pos-tagging-benchmark</pre>
     </table></div>
     <h3>Decide the doubtful words</h3>
     <pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre>
-    <p>Open <code>my-text-decide.xlsx</code> and write 1 or 2 next to each word, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
+    <p>You get a second table, <code>my-text-decide.xlsx</code>. For the first 63 words of the Nibelungenlied it had these two rows:</p>
+    <div class="scroll"><table class="sheet" aria-label="Example of the list of doubtful words">
+          <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">before</th><th scope="col">word</th><th scope="col">after</th><th scope="col">answer_1</th><th scope="col">answer_2</th><th scope="col">your_choice</th></tr></thead>
+          <tbody>
+            <tr><td>61</td><td>8</td><td>mohte sîn, Kriemhilt geheizen: si</td><td>wart</td><td>ein scœne wîp. dar umbe</td><td>VEX</td><td>VRB</td><td></td></tr>
+            <tr><td>67</td><td>9</td><td>wart ein scœne wîp. dar</td><td>umbe</td><td>muosen degene vil verliesen den</td><td>ADV</td><td>PRP</td><td></td></tr>
+          </tbody>
+        </table></div>
+    <p>In the last column write 1 or 2 for the better answer, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
     <pre>uv run mhd-bench decide tagged/my-text-decide.xlsx</pre>
     <h3>Build your own gold standard</h3>
     <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. You may not have to make it: ReM offers 406 tagged texts for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
