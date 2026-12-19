@@ -33,7 +33,13 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # 494 tests, about 50 s (one fixture builds all site data)
+pytest                          # about 70 s (one fixture builds all site data), no model call
+
+# For researchers: which of my models is best, tag my text, decide the doubtful words
+mhd-bench try [--models claude:opus,codex:gpt-6.3-astra] [--yes]
+mhd-bench try --stored-runs runs/try-2026-12-19 --models claude:opus,codex:gpt-6.3-astra,antigravity:gemini-4-carbon-low
+mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra [--tags my-tags.txt]
+mhd-bench decide tagged/my-text-decide.xlsx
 
 # Corpus
 mhd-bench parse ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora-xml/ --stats

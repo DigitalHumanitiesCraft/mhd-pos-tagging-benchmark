@@ -1426,3 +1426,59 @@ to `main`. It does not deploy the page.
 `CITATION.cff`. `claude-fable-5-2` at chunk size 200 has no reasoning level in its
 metadata, so the page says "not recorded" there, while the README of the runs
 says "model default".
+
+## 2026-12-19: The benchmark answers one question for researchers
+
+**Phase:** Reuse.
+
+Until today the repository showed our results and expected its users to know the
+options of `evaluate`. A researcher asks something else: which of the models I
+have tags my texts best? Three commands now answer that, and the web page starts
+with them. Our own results moved to "Example results".
+
+**`try`** finds the programs on the computer (`agy models`, the model list of
+Codex), picks one model for each, sends the eight texts of `benchmark/v1` in
+pieces of 2,000 words and prints a recommendation. The rule, measured against
+the model with the best score:
+
+| Result | Condition |
+|---|---|
+| clearly behind | the difference holds at token and sentence level after Holm and is at least 1 point |
+| practically equal | the upper end of the 95 % interval of the difference is under 1 point |
+| not settled | everything else |
+
+Speed never decides. A model that gets smaller pieces (Ollama, 20 words) counts
+as clearly behind only from 5 points on, otherwise the result says that it
+cannot be compared. Pieces of 200 words and more count as one setup, because the
+step from 200 to 2,000 words was worth 0.07 to 0.44 points for five models (see
+"Chunk 200 against the full text").
+
+**`tag`** gives every word of a plain text file a tag and writes Excel and TSV.
+Words broken at the end of a line are joined for the model, spelling and
+punctuation stay. With two models it also writes a list of the words where they
+differ. **`decide`** reads the choices back and says which model was right more
+often. Own tags come from a text file with one tag per line.
+
+**First real run.** `uv run mhd-bench try --yes` in a fresh clone, no model
+named, frozen under `runs/try-2026-12-19`:
+
+| Model | Right | Without *haben*, *sîn*, *werden* | Time | Behind the best, upper end |
+|---|---:|---:|---:|---:|
+| `antigravity:gemini-4-carbon-low` | 92.8 % | 95.5 % | 4 min | |
+| `codex:gpt-6.3-astra` | 92.5 % | 95.2 % | 9 min | 0.31, 0.70 |
+| `claude:opus` (`claude-opus-5-5`) | 92.2 % | 94.9 % | 11 min | 0.56, 0.93 |
+
+The recommendation is to use any of the three. The five full-text runs of wave 2
+give the same answer for their five models, with 0.98 as the largest upper end.
+
+**What the runs changed.** `tag` first wrote its tables into the clone of this
+repository, where a transcription could have been published by accident. They now
+go next to the text. One lost count had taken a model out of the comparison. The
+list of other models had 33 lines. All three were found by using the commands.
+
+**Corrected.** Several places called the tags of ReM hand-made. Software proposed
+them and people checked them.
+
+**Open.** One account on one computer. The messages that `try` gives when a
+program is not signed in or a model name is wrong were tested with imitated
+errors, not with every real program.

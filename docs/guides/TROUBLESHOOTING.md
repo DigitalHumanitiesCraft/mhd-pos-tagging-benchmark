@@ -1,6 +1,40 @@
 # Troubleshooting
 
-Common problems and their fixes, ordered by when they typically occur: Installation → Corpus → Evaluation → Results.
+Common problems and their fixes. The first section is for `try`, `tag` and
+`decide`, the others are for developers.
+
+## Testing models and tagging texts
+
+### A program is not found
+
+Run `uv run mhd-bench doctor`. If you installed the program a moment ago, close
+the terminal and open a new one. The chat in the browser or a desktop app is not
+enough, the program must answer in the terminal: try `claude --version`,
+`codex --version` or `agy --version`.
+
+### A model is refused or a name is not known
+
+Open the program once, sign in and ask it something. The names of the models are
+in the [getting started guide](GETTING-STARTED.md#2-test-your-models).
+
+### The run stopped
+
+Run the same command again. `try` continues after the last finished text, `tag`
+after the last finished piece. Nothing is sent twice.
+
+### I want to test a model again
+
+Add `--fresh` to `try`. The earlier results are moved to a folder with `.old` in its name.
+
+### Letters of my text look wrong
+
+The file is not in UTF-8. In Word: Save as, Plain text, then choose Unicode
+(UTF-8). `tag` warns about words with a question mark or a broken character.
+
+### The list of doubtful words cannot be read
+
+Keep the file that ends in `-decide-key.json` next to the table. Save the table
+as an Excel workbook, with one sheet, and change only the column `your_choice`.
 
 ## Installation
 

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "requested_chunk_size": 2000,
+  "documents": {
+    "M033": {
+      "seconds": 11.7,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:29:35Z"
+    },
+    "M174": {
+      "seconds": 39.9,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:30:15Z"
+    },
+    "M040": {
+      "seconds": 31.5,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:30:47Z"
+    },
+    "M255": {
+      "seconds": 119.8,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:32:46Z"
+    },
+    "M226": {
+      "seconds": 127.6,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:34:54Z"
+    },
+    "M021": {
+      "seconds": 124.3,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:36:58Z"
+    },
+    "M114": {
+      "seconds": 131.5,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:39:10Z"
+    },
+    "M121S": {
+      "seconds": 85.6,
+      "chunk_size": 2000,
+      "finished_at": "2026-12-19T11:40:35Z"
+    }
+  }
+}

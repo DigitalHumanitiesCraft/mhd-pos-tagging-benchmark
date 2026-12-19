@@ -1,0 +1,62 @@
+{
+  "runs": [
+    {
+      "adapter": "cli",
+      "benchmark_version": "0.1.0",
+      "chunk_size": 2000,
+      "cli_version": "2.1.353 (Claude Code)",
+      "command_template": "claude -p --output-format json --model {model} {reasoning} --tools \"\" --strict-mcp-config --disable-slash-commands --setting-sources \"\"",
+      "config_hash": "9c84a7d3c37e",
+      "counters": {
+        "calls_total": 8,
+        "chunk_splits": 0,
+        "chunks_total": 8,
+        "failed_chunks": 0,
+        "retries": 0,
+        "timeouts": 0,
+        "tokens_tagged": 7531
+      },
+      "decoding": {
+        "note": "not controllable through this CLI",
+        "reasoning_effort": "high",
+        "reasoning_effort_source": "flag",
+        "temperature": null
+      },
+      "documents": [
+        "M033",
+        "M174",
+        "M040",
+        "M255",
+        "M226",
+        "M021",
+        "M114",
+        "M121S"
+      ],
+      "documents_from_cache": [],
+      "error": null,
+      "finished_at": "2026-12-19T11:40:35Z",
+      "isolation": {
+        "isolate_cwd": true,
+        "probe": "docs/isolation-probe-2026-12-18.json"
+      },
+      "model": "opus",
+      "prompt_sha256": "736e09536957ee7cafe8d9f3e498c66bdfacccd170ccf795054874e9bf334ab3",
+      "reported_model_ids": [
+        "claude-opus-5-5"
+      ],
+      "route": "claude",
+      "started_at": "2026-12-19T11:29:24Z",
+      "status": "completed",
+      "usage": {
+        "cache_creation_input_tokens": 51085,
+        "cache_read_input_tokens": 7808,
+        "calls_reporting": 8,
+        "input_tokens": 16,
+        "output_tokens": 102326,
+        "thinking_tokens": 70895
+      },
+      "wall_seconds": 672.0
+    }
+  ],
+  "schema_version": 1
+}

@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-19T11:40:36Z",
+  "test_texts": {
+    "folder": "benchmark/v1",
+    "documents": [
+      "M033",
+      "M174",
+      "M040",
+      "M255",
+      "M226",
+      "M021",
+      "M114",
+      "M121S"
+    ],
+    "words": 7531
+  },
+  "rule": {
+    "gap_points": 1.0,
+    "gap_other_pieces_points": 5.0,
+    "classes": [
+      "practically equal",
+      "clearly behind",
+      "not settled",
+      "tested in smaller pieces, not comparable"
+    ]
+  },
+  "use": [
+    "antigravity:gemini-4-carbon-low",
+    "codex:gpt-6.3-astra",
+    "claude:opus"
+  ],
+  "faster": "antigravity:gemini-4-carbon-low",
+  "headline": [
+    "Use any of antigravity:gemini-4-carbon-low, codex:gpt-6.3-astra and claude:opus.",
+    "On these texts they are practically equal: the others are less than 1 point behind antigravity:gemini-4-carbon-low.",
+    "antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 min or more."
+  ],
+  "models": [
+    {
+      "name": "antigravity:gemini-4-carbon-low",
+      "verdict": "best score",
+      "score": 0.927765237020316,
+      "score_without_auxiliaries": 0.9545769284032682,
+      "seconds": 217.9,
+      "repeats": 0,
+      "pieces": "2000",
+      "gap_points": null,
+      "gap_upper_points": null,
+      "holds_up": null,
+      "finished": "2026-12-19",
+      "model_ids": [],
+      "texts_in_smaller_pieces": 0
+    },
+    {
+      "name": "codex:gpt-6.3-astra",
+      "verdict": "practically equal",
+      "score": 0.924711193732572,
+      "score_without_auxiliaries": 0.9516687439412824,
+      "seconds": 567.8,
+      "repeats": 0,
+      "pieces": "2000",
+      "gap_points": 0.31,
+      "gap_upper_points": 0.7,
+      "holds_up": false,
+      "finished": "2026-12-19",
+      "model_ids": [],
+      "texts_in_smaller_pieces": 0
+    },
+    {
+      "name": "claude:opus",
+      "verdict": "practically equal",
+      "score": 0.922188288407914,
+      "score_without_auxiliaries": 0.9488990444536768,
+      "seconds": 671.9,
+      "repeats": 0,
+      "pieces": "2000",
+      "gap_points": 0.56,
+      "gap_upper_points": 0.93,
+      "holds_up": true,
+      "finished": "2026-12-19",
+      "model_ids": [
+        "claude-opus-5-5"
+      ],
+      "texts_in_smaller_pieces": 0
+    }
+  ],
+  "not_tested": [],
+  "notes": [
+    "claude:opus ran as claude-opus-5-5."
+  ],
+  "limits": [
+    "The 8 test texts are religious texts of the 12th and 13th century. Your own texts can behave differently.",
+    "Every model ran once. A second run can score a little differently.",
+    "The score changes a lot from text to text.",
+    "In the test texts, merged words are already split. Real transcriptions can be harder."
+  ],
+  "text": [
+    "Use any of antigravity:gemini-4-carbon-low, codex:gpt-6.3-astra and claude:opus.",
+    "On these texts they are practically equal: the others are less than 1 point behind antigravity:gemini-4-carbon-low.",
+    "antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 min or more.",
+    "",
+    "Model                            Score  Without haben/sîn/werden  Time    Result",
+    "antigravity:gemini-4-carbon-low  92.8%  95.5%                     4 min   best score",
+    "codex:gpt-6.3-astra              92.5%  95.2%                     9 min   practically equal",
+    "claude:opus                      92.2%  94.9%                     11 min  practically equal",
+    "",
+    "Score: the share of the words that got the same tag as in the hand-made tags.",
+    "Without haben/sîn/werden: the same score with these verbs left out, because the tag of these verbs is handled differently in the reference data.",
+    "Practically equal: the difference to the best score is under 1 point.",
+    "Clearly behind: the difference is 1 point or more and holds up in the test.",
+    "",
+    "claude:opus ran as claude-opus-5-5.",
+    "",
+    "What this test can and cannot say:",
+    "  - The 8 test texts are religious texts of the 12th and 13th century. Your own texts can behave differently.",
+    "  - Every model ran once. A second run can score a little differently.",
+    "  - The score changes a lot from text to text.",
+    "  - In the test texts, merged words are already split. Real transcriptions can be harder.",
+    "",
+    "All numbers are saved in results/try/summary.json"
+  ],
+  "statistics": {
+    "tokens": 7531,
+    "sentences": 756,
+    "documents": 8,
+    "resamples": 10000,
+    "pairs": [
+      {
+        "a": "antigravity:gemini-4-carbon-low",
+        "b": "codex:gpt-6.3-astra",
+        "diff": 0.0030540432877439916,
+        "sentence_ci": [
+          -0.0008123593901716718,
+          0.007039434221474042
+        ],
+        "robust": false
+      },
+      {
+        "a": "antigravity:gemini-4-carbon-low",
+        "b": "claude:opus",
+        "diff": 0.005576948612402072,
+        "sentence_ci": [
+          0.001969714699422569,
+          0.009270241051008932
+        ],
+        "robust": true
+      },
+      {
+        "a": "codex:gpt-6.3-astra",
+        "b": "claude:opus",
+        "diff": 0.00252290532465808,
+        "sentence_ci": [
+          -0.0012283419453319364,
+          0.006208719907688632
+        ],
+        "robust": false
+      }
+    ]
+  }
+}

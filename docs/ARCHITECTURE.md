@@ -162,10 +162,20 @@ Exception: `DPOS*` always → POS regardless of suffix.
 ```
 src/mhd_pos_benchmark/
 ├── __init__.py              # version
-├── cli.py                   # Click CLI: parse, mapping, evaluate, compare, vex-audit, doctor
+├── cli.py                   # Click CLI: parse, mapping, evaluate, compare, score, doctor, ...
+├── cli_try.py               # Command try: plan, question, result
+├── trial.py                 # Logic of try: runs, resuming, the rule of the recommendation
+├── cli_tagging.py           # Commands tag and decide
+├── tagging.py               # Logic of tag and decide: pieces, tables, list of doubtful words
+├── modelspec.py             # program:model, settings and adapter for it
+├── preselect.py             # Finds installed programs and picks one model for each
+├── tables.py                # xlsx and tsv, every cell as text
+├── wordlist.py              # Words without a corpus as documents for the adapters
 ├── data/
 │   ├── corpus.py            # Token, Document dataclasses
 │   ├── rem_parser.py        # CORA-XML → Document (lxml), sentence and clause numbering from <punc>
+│   ├── plain_text.py        # Text file → words, marks, joined line breaks, pieces
+│   ├── gold_extract.py      # Reads and writes benchmark/v1
 │   └── subset.py            # Genre-stratified sampling + explicit ID selection
 ├── mapping/
 │   ├── tagset_mapper.py     # Load YAML, map tags, find unmapped
@@ -178,7 +188,7 @@ src/mhd_pos_benchmark/
 │   ├── generic_cli.py       # Any CLI tool (claude, gemini, codex, copilot, vibe, ...)
 │   ├── cli_presets.py       # Built-in CLI presets (claude, antigravity, gemini, codex, copilot) + cli-profiles.yaml loader
 │   ├── cached.py            # CachedAdapter: load predictions from previous evaluate runs
-│   ├── prompt_template.py   # Shared prompt + response parsing for all LLMs
+│   ├── prompt_template.py   # Shared prompt, lists of own tags, response parsing for all LLMs
 │   ├── cache.py             # JSONL result cache with config hash
 │   └── run_metadata.py      # run_metadata.json: route, CLI version, times, retry/timeout counters, token usage where the CLI reports it
 └── evaluation/
@@ -195,6 +205,9 @@ src/mhd_pos_benchmark/
 ## CLI
 
 ```bash
+mhd-bench try [--models A,B] [--yes]              # which of my models is best?
+mhd-bench tag FILE --models A[,B] [--tags LIST]   # tag my own text
+mhd-bench decide FILE                             # count my decisions
 mhd-bench parse <corpus_dir> [--stats]
 mhd-bench mapping [--validate --corpus-dir ...]
 mhd-bench evaluate <corpus_dir> --adapter NAME [--subset N | --documents IDs] [--chunk-size N] [--api-key] [-v]
@@ -252,7 +265,8 @@ Three findings, none of which was obvious beforehand:
 3. **Wall-clock is flat.** Fewer, longer calls take about as long as many short
    ones, so there is no speed argument either way.
 
-The default therefore stays at 200. Larger chunks buy accuracy, not savings,
+The default of `evaluate` therefore stays at 200. `try` and `tag` use 2,000 and
+1,500, and 20 for a model on the own computer. Larger chunks buy accuracy, not savings,
 and that trade should be a deliberate, documented choice rather than a default.
 
 Per-call time scales with chunk size, so the CLI adapter's timeout does too
@@ -472,7 +486,7 @@ Python ≥3.13 required.
 
 ## Tests
 
-130 tests in `tests/`:
+One file per module in `tests/`. No test calls a model. The oldest of them:
 - `test_rem_parser.py` (6) — fixture-based, covers simple + multi-mod + metadata
 - `test_tagset_mapper.py` (12) — all suffix patterns, unmappable, unknown tags
 - `test_metrics.py` (4) — perfect/partial accuracy, token counts, confusion shape
