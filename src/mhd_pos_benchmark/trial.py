@@ -454,7 +454,8 @@ def format_plan(
     width = max(len(str(e.spec)) for e in entries)
     for e in entries:
         if e.texts_done == e.texts:
-            what = f"all {e.texts} texts are done from an earlier run, no request needed"
+            what = (f"{'the text is' if e.texts == 1 else f'all {e.texts} texts are'} done from an "
+                    "earlier run, no request needed")
         else:
             what = f"{e.calls} requests, about {format_minutes_range(*e.minutes)}"
             if e.texts_done:

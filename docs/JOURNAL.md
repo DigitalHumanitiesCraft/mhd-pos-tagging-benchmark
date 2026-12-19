@@ -1462,7 +1462,13 @@ often. Own tags come from a text file with one tag per line.
 **`try --gold`** does the same on the researcher's own gold standard, a table with
 the columns `word` and `tag` or named texts in a folder of ReM. It adds the 95 %
 range of each accuracy and the five most common wrong tags. Under 1,000 counted
-words it recommends a model only if all others are clearly behind.
+words it recommends a model only if all others are clearly behind, under 20
+sentences it recommends nothing. If a text has fewer than 10 sentences, the
+sentences of all texts are resampled as one pool: inside a text with one sentence
+the interval would have no width.
+
+**Saved answers** are used again only if the prompts, the tags and the words are
+the same. Otherwise `try` stops before any request and asks for `--fresh`.
 
 **First real run.** `uv run mhd-bench try --yes` in a fresh clone, no model
 named, frozen under `runs/try-2026-12-19`:

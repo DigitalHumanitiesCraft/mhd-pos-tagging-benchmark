@@ -601,7 +601,7 @@ class TestNotice:
         again = gold(table, MODELS)
         assert "Everything is saved from an earlier run. No text is sent." in again.output
         assert "Your text will be sent to:" not in again.output
-        assert "all 1 texts are done from an earlier run, no request needed" in again.output
+        assert "the text is done from an earlier run, no request needed" in again.output
 
     def test_the_plan_counts_the_minutes_by_the_words_of_the_gold_standard(self, world, tmp_path):
         small = gold(self.table(tmp_path, world, 60), "claude:a").output
