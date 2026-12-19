@@ -2,13 +2,13 @@
 # Recompute every number of the wave 2 journal entry (2026-12-18, input form
 # version 2) from the frozen runs under runs/v2-2026-12.
 #
-#   bash scripts/reproduce_v2_2026_12.sh <path-to-ReM-cora-xml> [out-dir]
+#   bash scripts/reproduce_v2_2026_12.sh benchmark/v1 [out-dir]
 #
-# Needs the ReM v2.1 CORA-XML files (see README) and nothing else: no model is
-# called. With the default seed the JSON files are identical from run to run.
+# benchmark/v1 is the bundled test set. A directory with the ReM v2.1 CORA-XML
+# files gives the same numbers. No model is called. With the default seed the JSON files are identical from run to run.
 set -euo pipefail
 
-CORPUS="${1:?usage: reproduce_v2_2026_12.sh <cora-xml-dir> [out-dir]}"
+CORPUS="${1:?usage: reproduce_v2_2026_12.sh <benchmark/v1 or cora-xml-dir> [out-dir]}"
 OUT="${2:-docs/analysis/v2-2026-12}"
 V1="runs/paper-2026-12"
 V2="runs/v2-2026-12"

@@ -2,18 +2,62 @@
 
 Model-agnostic benchmark for Part-of-Speech tagging of Middle High German texts against [ReM](https://www.linguistics.rub.de/rem/) ground truth. Evaluates any POS tagger (LLM, encoder, classical) via a pluggable adapter interface.
 
-**New here?** Start with `mhd-bench doctor` — it checks your setup and tells you exactly what to do next.
+## What you can do with this repository
+
+| You want to | Start here |
+|---|---|
+| see the results | [The web page](#the-web-page), or the tables in the [journal](docs/JOURNAL.md) |
+| score your own tagger | [Score a tagger](#score-a-tagger), no corpus download needed |
+| run a language model | [Evaluate a Model](#evaluate-a-model) |
+| recompute the published numbers | [Recompute the results](#recompute-the-results) |
+| reuse the test set | [benchmark/v1](benchmark/v1/README.md) and its [data statement](docs/DATA-STATEMENT.md) |
 
 ## Quick Start
 
 ```bash
+git clone https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+cd mhd-pos-tagging-benchmark
 pip install -e ".[dev]"
 
-# Download ReM corpus (106 MB) from https://www.linguistics.rub.de/rem/access/index.html
-# Extract into repo root (corpus is auto-detected)
+mhd-bench doctor                          # checks your setup, suggests the next step
+mhd-bench evaluate --adapter passthrough  # sanity check, must give 100%
+```
 
-mhd-bench doctor                                     # check setup, get suggestions
-mhd-bench evaluate --adapter passthrough --subset 3   # sanity check (100% accuracy)
+The test set of eight texts is included. Only to work with other texts of ReM do
+you need the [full corpus](https://www.linguistics.rub.de/rem/access/index.html)
+(106 MB, extract it into the repository root). Once it is there, the commands use
+it instead of the included test set, so name the documents
+with `--documents`.
+
+## Score a tagger
+
+For any tagger, in any language: add a column `tag` to
+[`benchmark/v1/input.tsv`](benchmark/v1/input.tsv), fill it, and run
+
+```bash
+mhd-bench score my-tags.tsv
+```
+
+## Recompute the results
+
+Every published run is stored under `runs/`, so no model is called:
+
+```bash
+mhd-bench compare --cache-dir runs/v2-2026-12/c200 --stats \
+  --models claude-fable-5-2,gemini-4-carbon-low,gpt-6.3-astra \
+  --documents M033,M174,M040,M255,M226,M021,M114,M121S
+```
+
+`bash scripts/reproduce_v2_2026_12.sh benchmark/v1` prints every number of the
+current results.
+
+## The web page
+
+A static page with the results, the errors and the texts word by word:
+
+```bash
+mhd-bench site-data --out site/data
+python -m http.server 8000 --directory site    # then open http://localhost:8000
 ```
 
 ## Evaluate a Model
@@ -76,6 +120,8 @@ mhd-bench parse [corpus_dir] [--stats]                 # parse corpus (auto-dete
 mhd-bench mapping [--validate]                         # show/validate tagset mapping
 mhd-bench evaluate [corpus_dir] --adapter NAME [...]   # run evaluation
 mhd-bench compare [corpus_dir] --models a,b [...]      # compare cached results
+mhd-bench score FILE                                   # score a filled-in input.tsv
+mhd-bench site-data [corpus_dir] --out site/data       # data of the web page
 ```
 
 Corpus directory is auto-detected if omitted.
@@ -113,7 +159,15 @@ Corpus directory is auto-detected if omitted.
 | [HiTS Tagset](docs/HITS-TAGSET.md) | Source: 73 tags with frequencies |
 | [CORA-XML Format](docs/CORA-XML-FORMAT.md) | ReM data format |
 | [Research Context](docs/RESEARCH.md) | Related work, research gap |
+| [Data Statement](docs/DATA-STATEMENT.md) | What the test set contains and cannot show |
+| [Journal](docs/JOURNAL.md) | Every run, result and correction, by date |
 
 ## License
 
-Benchmark code: CC BY-NC-SA 4.0. ReM corpus: CC BY-SA 4.0 (downloaded separately).
+| What | License |
+|---|---|
+| Code, documentation, predictions in `runs/`, analyses | [CC BY-NC-SA 4.0](LICENSE) |
+| `benchmark/v1/`, and the texts in the web page: excerpts from ReM | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cite ReM |
+| Typeface Junicode in `site/fonts/` | [SIL Open Font License 1.1](site/fonts/OFL.txt) |
+
+To cite the benchmark, see [CITATION.cff](CITATION.cff).
