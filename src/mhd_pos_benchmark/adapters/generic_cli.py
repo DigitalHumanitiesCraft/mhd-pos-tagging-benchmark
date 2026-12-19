@@ -97,23 +97,23 @@ def _build_combined_prompt(system_prompt: str, user_prompt: str) -> str:
 
 
 def _npm_shim_launcher(executable_path: str) -> list[str] | None:
-    """Turn an npm .CMD/.BAT wrapper into a direct `node <script>` invocation.
+    """Turn an npm .CMD/.BAT wrapper into a direct invocation of its target.
 
     On Windows, npm installs CLIs as batch wrappers. cmd.exe mangles a long
     multi-line argument passed through such a wrapper: measured 2026-08-18, the
     Copilot CLI received only the first line of the tagging prompt and answered
     nothing usable, while the same call through node returned correct tags.
+    The same cut hits the system prompt that claude takes as a flag (133 of its
+    2,317 characters arrived). A timeout also ends only the wrapper, not the
+    program behind it, so every preset goes through the target directly.
 
-    Only used for presets that pass the prompt as an argument; stdin delivery is
-    unaffected. Returns None when the path is not an npm wrapper or the target
-    script cannot be found, in which case the caller keeps the original path.
+    The target is a script (`node <script>`) or, for packages that ship a native
+    program, an `.exe` (called as is). Returns None when the path is not an npm
+    wrapper or the target cannot be found, in which case the caller keeps the
+    original path.
     """
     path = Path(executable_path)
     if path.suffix.lower() not in {".cmd", ".bat"}:
-        return None
-
-    node = shutil.which("node")
-    if not node:
         return None
 
     try:
@@ -121,7 +121,10 @@ def _npm_shim_launcher(executable_path: str) -> list[str] | None:
     except OSError:
         return None
 
-    match = re.search(r'["\']?%~?dp0%?[\\/]?([^"\'\s%]*node_modules[^"\'\s%]*\.js)', content)
+    match = re.search(
+        r'["\']?%~?dp0%?[\\/]?([^"\'\s%]*node_modules[^"\'\s%]*\.(?:js|exe))',
+        content, re.IGNORECASE,
+    )
     if not match:
         return None
 
@@ -129,8 +132,20 @@ def _npm_shim_launcher(executable_path: str) -> list[str] | None:
     if not script.exists():
         return None
 
+    if script.suffix.lower() == ".exe":
+        logger.info("Bypassing npm wrapper %s, calling %s directly", path, script)
+        return [str(script)]
+
+    node = shutil.which("node")
+    if not node:
+        return None
+
     logger.info("Bypassing npm wrapper %s, calling %s directly", path, script)
     return [node, str(script)]
+
+
+def _is_batch_wrapper(executable_path: str) -> bool:
+    return Path(executable_path).suffix.lower() in {".cmd", ".bat"}
 
 
 # Fallback preset for --cli-cmd mode (embed everything, stdin, raw output)
@@ -233,6 +248,25 @@ class GenericCliAdapter(ModelAdapter):
                 f"Install it first."
             )
         self._resolved_executable = resolved
+        # An npm wrapper (.cmd) is bypassed for every preset: cmd.exe cuts a
+        # multi-line argument at its first line break, and a timeout ends only
+        # the wrapper. Where that cannot be done, a call that passes the
+        # instructions as an argument must not run at all.
+        self._launcher = _npm_shim_launcher(resolved)
+        if self._launcher is None and _is_batch_wrapper(resolved):
+            if self._preset.system_prompt == "flag" or self._preset.prompt_delivery == "argument":
+                raise OSError(
+                    f"'{self._executable}' starts through the npm wrapper {resolved}. "
+                    f"Windows cuts the instructions at their first line break in such a "
+                    f"wrapper, so the model would see only a part of them. The wrapper "
+                    f"could not be bypassed (Node.js missing, or the wrapper points to a "
+                    f"file that is not there). Install Node.js, or install "
+                    f"{self._executable} again the way its maker describes for Windows."
+                )
+            logger.warning(
+                "'%s' starts through the npm wrapper %s. A timeout will end only the "
+                "wrapper, not the program behind it.", self._executable, resolved,
+            )
 
         # What reaches the model: in embed mode the user prompt is wrapped
         # together with the system prompt, otherwise it is sent as is.
@@ -353,13 +387,9 @@ class GenericCliAdapter(ModelAdapter):
             else:
                 cmd.append(part.replace("{model}", self._model))
 
-        # Resolve executable path. For argument-delivered prompts, bypass npm
-        # batch wrappers, which truncate long multi-line arguments on Windows.
-        if preset.prompt_delivery == "argument":
-            launcher = _npm_shim_launcher(self._resolved_executable)
-        else:
-            launcher = None
-        cmd[:1] = launcher or [self._resolved_executable]
+        # Resolve executable path. An npm batch wrapper is bypassed for every
+        # preset (see __init__), because it truncates multi-line arguments.
+        cmd[:1] = self._launcher or [self._resolved_executable]
 
         # Add system prompt flag if separate
         if preset.system_prompt == "flag" and preset.system_prompt_flag:

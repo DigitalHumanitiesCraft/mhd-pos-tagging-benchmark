@@ -414,7 +414,7 @@ class TestExecutableResolution:
         assert _npm_shim_launcher(r"C:\Users\x\.local\bin\claude.EXE") is None
 
     def test_stdin_presets_keep_the_wrapper(self, monkeypatch, tmp_path):
-        """Only argument delivery hits the cmd.exe quoting problem."""
+        """A wrapper that cannot be unwrapped stays for a stdin-only preset (with a warning)."""
         monkeypatch.setattr(
             "mhd_pos_benchmark.adapters.generic_cli.shutil.which",
             lambda name, path=None: r"C:\npm\codex.CMD",
