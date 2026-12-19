@@ -21,7 +21,8 @@ the gap of one point. So a model that lost count once and was asked again in
 pieces of 200 is still compared, with a note. Smaller pieces (a local model gets
 20 words per request) are another setup. Such a model counts as "clearly behind"
 only from five points on and only if the difference holds up, otherwise it is
-"tested in smaller pieces, not comparable".
+"other piece size, not comparable". The same holds the other way round, when
+the local model has the best score.
 
 Results live in `results/try/<route>/<model>/`: `predictions.jsonl` and
 `run_metadata.json` of the adapters, and `try_state.json` of this module (time
@@ -105,7 +106,7 @@ BEST = "best score"
 EQUAL = "practically equal"
 BEHIND = "clearly behind"
 OPEN = "not settled"
-NOT_COMPARABLE = "tested in smaller pieces, not comparable"
+NOT_COMPARABLE = "other piece size, not comparable"
 
 LIMITS = (
     "The 8 test texts are religious texts of the 12th and 13th century. "
@@ -1036,6 +1037,15 @@ def _join(names: Sequence[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def other_pieces_sentence(results: Sequence[Any], names: Sequence[str], measure: str) -> str:
+    """Why these models cannot be compared with the best one, with the sizes of both sides."""
+    best = results[0]
+    sizes = {r.name: r.pieces.replace("+", " and ") for r in results}
+    theirs = _join([f"{n} in pieces of {sizes[n]} words" for n in names])
+    return (f"{best.name} got the texts in pieces of {sizes[best.name]} words, {theirs}. "
+            f"So the {measure} cannot be compared.")
+
+
 @dataclass
 class Answer:
     headline: list[str]         # the sentences that come first
@@ -1104,10 +1114,7 @@ def compose_answer(
                 "To find out, test on your own texts."
             )
         if smaller:
-            headline.append(
-                f"{_join(smaller)} {'was' if len(smaller) == 1 else 'were'} tested in smaller "
-                "pieces, so the score cannot be compared with the others."
-            )
+            headline.append(other_pieces_sentence(results, smaller, "score"))
         faster = faster_model(results, use)
         if faster:
             mine = next(r for r in results if r.name == faster)

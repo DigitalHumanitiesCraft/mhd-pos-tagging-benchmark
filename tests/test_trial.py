@@ -694,7 +694,21 @@ class TestOllama:
         assert by_name["ollama:qwen2.5:14b"]["pieces"] == "20"
         losers = [m for m in summary["models"] if m["verdict"] != trial.BEST]
         assert losers[0]["verdict"] == trial.NOT_COMPARABLE
-        assert "tested in smaller pieces, so the score cannot be compared" in "\n".join(out)
+        assert ("claude:a got the texts in pieces of 2000 words, ollama:qwen2.5:14b in pieces of "
+                "20 words. So the score cannot be compared.") in out
+
+    def test_a_local_model_with_the_best_score_is_the_one_with_small_pieces(self, tmp_path, docs):
+        world = World()
+        world.rate("claude:a", 0.08, 1)
+        world.rate("ollama:big", 0.05, 2)
+        names = "claude:a,ollama:big"
+        outcomes, _ = run(world, names, tmp_path, docs)
+        out, summary = result_of(specs_of(names), docs, outcomes, tmp_path)
+        assert verdicts(summary) == {"ollama:big": trial.BEST, "claude:a": trial.NOT_COMPARABLE}
+        assert ("ollama:big got the texts in pieces of 20 words, claude:a in pieces of 2000 words. "
+                "So the score cannot be compared.") in out
+        assert "smaller" not in "\n".join(out)
+        assert summary["use"] == []
 
     def test_a_local_model_that_is_far_behind_is_clearly_behind(self, tmp_path, docs):
         world = World()

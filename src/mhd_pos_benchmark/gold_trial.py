@@ -800,10 +800,7 @@ def compose_answer(
                     f"{'is' if len(unsettled) == 1 else 'are'} as good. Tag more words to find out."
                 )
             if smaller:
-                headline.append(
-                    f"{trial._join(smaller)} {'was' if len(smaller) == 1 else 'were'} tested in "
-                    "smaller pieces, so the accuracy cannot be compared with the others."
-                )
+                headline.append(trial.other_pieces_sentence(results, smaller, "accuracy"))
             faster = trial.faster_model(results, use)
             if faster:
                 mine = next(r for r in results if r.name == faster)

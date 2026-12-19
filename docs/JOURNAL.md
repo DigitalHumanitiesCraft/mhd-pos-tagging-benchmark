@@ -1449,7 +1449,7 @@ the model with the best score:
 
 Speed never decides. A model that gets smaller pieces (Ollama, 20 words) counts
 as clearly behind only from 5 points on, otherwise the result says that it
-cannot be compared. Pieces of 200 words and more count as one setup, because the
+cannot be compared. The same holds for the others if such a model is the best. Pieces of 200 words and more count as one setup, because the
 step from 200 to 2,000 words was worth 0.07 to 0.44 points for five models (see
 "Chunk 200 against the full text").
 
