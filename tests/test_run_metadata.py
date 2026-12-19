@@ -185,9 +185,9 @@ class TestRunMetadataCli:
         }
 
     def test_unreadable_usage_keeps_the_tags_and_is_counted(self, monkeypatch, tmp_path):
-        # A usage object in another form (here: a profile from cli-profiles.yaml
-        # style output, and a claude answer without the thinking detail) must
-        # not cost the answer: one call, tags kept, no retry.
+        # A usage object in another form (here: the first of two calls reports
+        # prompt_tokens and completion_tokens) must not cost the answer: tags
+        # kept, no retry. The second call reports usage in the expected form.
         monkeypatch.setattr(
             "mhd_pos_benchmark.adapters.generic_cli.shutil.which", lambda _: "/usr/bin/claude"
         )
