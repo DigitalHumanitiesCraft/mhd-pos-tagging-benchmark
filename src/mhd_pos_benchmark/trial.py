@@ -49,6 +49,7 @@ from typing import Any
 
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cached import CachedAdapter
+from mhd_pos_benchmark.adapters.prompt_template import TagSet
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME as METADATA_FILE
 from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
 from mhd_pos_benchmark.data.corpus import Document
@@ -331,8 +332,14 @@ def build_plan(
     results_dir: Path,
     chunk_size: int | None = None,
     fresh: bool = False,
+    reference_words: int | None = None,
 ) -> list[PlanEntry]:
-    """What will be asked of every model, and what is already done from an earlier run."""
+    """What will be asked of every model, and what is already done from an earlier run.
+
+    The minutes in MINUTES are for the 8 test texts. `reference_words` is the
+    size of that set: with it the estimate grows and shrinks with the number of
+    words (`try --gold`). Without it the documents given count as the whole set.
+    """
     entries = []
     for spec in specs:
         settings = default_settings(spec, chunk_size=chunk_size)
@@ -352,7 +359,8 @@ def build_plan(
                 done = finished_documents(results_dir, spec, documents)
         remaining = [d for d in documents if d.id not in done]
         low, high = MINUTES.get(spec.route, MINUTES_UNKNOWN)
-        share = sum(words_of(d) for d in remaining) / max(1, sum(words_of(d) for d in documents))
+        share = sum(words_of(d) for d in remaining) / max(
+            1, reference_words or sum(words_of(d) for d in documents))
         entries.append(PlanEntry(
             spec=spec,
             settings=settings,
@@ -584,10 +592,16 @@ class ProcessTracker:
 
 def make_trial_adapter(
     spec: ModelSpec, settings: RunSettings, cache_dir: Path, tracker: ProcessTracker | None = None,
+    tagset: TagSet | None = None,
 ):
-    """The adapter of the published runs: 15 minutes per request, two tries."""
+    """The adapter of the published runs: 15 minutes per request, two tries.
+
+    `tagset` is for `try --gold` with its own tag list. None keeps the MHDBDB tags.
+    """
+    own_tags = {} if tagset is None else {"tagset": tagset}
     adapter = make_adapter(
         spec, settings, cache_dir, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=ATTEMPTS,
+        **own_tags,
     )
     if tracker is not None and spec.kind == "cli":
         adapter.runner = tracker.run
@@ -618,9 +632,10 @@ class _Worker:
         self, specs: Sequence[ModelSpec], documents: Sequence[Document], results_dir: Path,
         chunk_size: int | None, factory: AdapterFactory, events: queue.Queue,
         tracker: ProcessTracker, clock: Callable[[], float], now: Callable[[], datetime],
-        n_models: int,
+        n_models: int, label: Callable[[Document], str] | None = None,
     ) -> None:
         self.n_models = n_models
+        self.label = label or (lambda document: document.id)
         self.specs, self.documents, self.results_dir = specs, documents, results_dir
         self.chunk_size, self.factory, self.events = chunk_size, factory, events
         self.tracker, self.clock, self.now = tracker, clock, now
@@ -663,7 +678,7 @@ class _Worker:
                     if doc.id in done:
                         count += 1
                         self.say(f"{spec}: text {index} of {total} was done in an earlier run "
-                                 f"({doc.id}), kept.")
+                                 f"({self.label(doc)}), kept.")
                         continue
                     started = self.clock()
                     size = settings.chunk_size
@@ -675,7 +690,7 @@ class _Worker:
                             if spec.is_local or not is_miscount(e) or size <= FALLBACK_CHUNK:
                                 raise
                             size = FALLBACK_CHUNK
-                            self.say(f"{spec}: text {index} of {total} ({doc.id}): the model "
+                            self.say(f"{spec}: text {index} of {total} ({self.label(doc)}): the model "
                                      f"lost count, asking again in pieces of {size} words.")
                             fallback = adapter_for(size)
                             with record_run(fallback):
@@ -685,17 +700,17 @@ class _Worker:
                     except Exception as e:  # noqa: BLE001 - reported in plain words, never a traceback
                         first = index == 1
                         why = explain_failure(spec, e)
-                        self.say(f"{spec}: stopped at text {index} of {total} ({doc.id}). {why}"
+                        self.say(f"{spec}: stopped at text {index} of {total} ({self.label(doc)}). {why}"
                                  + (" The other models go on." if self.n_models > 1 else ""))
                         return ModelOutcome(
                             spec, False, why, texts_done=count,
-                            failed_text="first check" if first else doc.id,
+                            failed_text="first check" if first else self.label(doc),
                         )
                     seconds = self.clock() - started
                     state.documents[doc.id] = DocRecord(round(seconds, 1), size, _iso(self.now()))
                     state.save()
                     count += 1
-                    self.say(f"{spec}: text {index} of {total} done ({doc.id}, "
+                    self.say(f"{spec}: text {index} of {total} done ({self.label(doc)}, "
                              f"{words_of(doc):,} words, {format_duration(seconds)}).")
             self.say(f"{spec}: all {total} texts done.")
             return ModelOutcome(spec, True, texts_done=count)
@@ -733,24 +748,31 @@ def run_models(
     tracker: ProcessTracker | None = None,
     clock: Callable[[], float] = time.monotonic,
     now: Callable[[], datetime] = _utc_now,
+    tagset: TagSet | None = None,
+    label: Callable[[Document], str] | None = None,
 ) -> list[ModelOutcome]:
     """Ask every model for every text. Programs of different routes run at the same time.
 
     `report` gets one line per finished text and is called from this thread, so
     an exception raised in it (Ctrl+C) reaches the caller. On KeyboardInterrupt
     every started program is ended and the exception goes on.
+
+    `tagset` (your own tag list) and `label` (how a text is named in the lines)
+    are for `try --gold`. Without them nothing differs.
     """
     tracker = tracker or ProcessTracker()
     if factory is None:
         def factory(spec, settings, cache_dir):  # noqa: E306
-            return make_trial_adapter(spec, settings, cache_dir, tracker)
+            if tagset is None:
+                return make_trial_adapter(spec, settings, cache_dir, tracker)
+            return make_trial_adapter(spec, settings, cache_dir, tracker, tagset=tagset)
     events: queue.Queue = queue.Queue()
     by_route: dict[str, list[ModelSpec]] = {}
     for spec in specs:
         by_route.setdefault(spec.route, []).append(spec)
     workers = [
         _Worker(group, documents, results_dir, chunk_size, factory, events, tracker, clock, now,
-                len(specs))
+                len(specs), label)
         for group in by_route.values()
     ]
     threads = [threading.Thread(target=w.run, daemon=True, name=f"try-{g}")
@@ -977,7 +999,6 @@ def compose_answer(
     now: datetime | None = None,
 ) -> Answer:
     best = results[0]
-    notes: list[str] = []
     if len(results) == 1:
         headline = [
             f"{best.name} scored {format_percent(best.accuracy)} on the {documents_count} test texts.",
@@ -1030,6 +1051,15 @@ def compose_answer(
                 f"{faster} was also faster: {format_duration(mine.seconds)}, while the "
                 f"others took {format_duration(slowest)} or more."
             )
+    notes = result_notes(results, documents_count, now)
+    return Answer(headline, use, faster, notes)
+
+
+def result_notes(
+    results: Sequence[Any], documents_count: int, now: datetime | None = None,
+) -> list[str]:
+    """Old results, model IDs and texts that were asked again in smaller pieces."""
+    notes: list[str] = []
     current = now or _utc_now()
     for r in results:
         if r.finished:
@@ -1050,7 +1080,7 @@ def compose_answer(
                 f"{r.name} lost count on {r.fallback_texts} of {documents_count} texts and "
                 f"was asked again in pieces of {FALLBACK_CHUNK} words."
             )
-    return Answer(headline, use, faster, notes)
+    return notes
 
 
 def format_table(results: Sequence[ModelResult]) -> list[str]:

@@ -10,6 +10,9 @@ results/
 # Own texts tagged with `mhd-bench tag`: never publish them by accident
 tagged/
 
+# Answers of the models on your own gold standard (`mhd-bench try --gold`)
+tested/
+
 # Built by `mhd-bench site-data` from runs/ (not versioned)
 site/data/
 
