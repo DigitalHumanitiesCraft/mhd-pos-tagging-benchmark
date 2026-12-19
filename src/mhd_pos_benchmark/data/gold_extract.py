@@ -62,7 +62,8 @@ LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/"
 MODIFICATION_NOTICE = (
     "Selected documents of the corpus, converted from CORA-XML. Added: pos_mhdbdb "
     "(the HiTS tag mapped to the MHDBDB tagset) and form (the parts of a word broken "
-    "across lines joined, break mark removed). The annotation of ReM is unchanged."
+    "across lines joined, break mark removed). Left out: morphology, normalised forms, "
+    "further lemma fields and part of the document header. What was kept is unchanged."
 )
 
 

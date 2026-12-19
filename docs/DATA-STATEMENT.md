@@ -18,7 +18,11 @@ morphology. The benchmark uses the lemma and the part of speech.
 
 ## What was changed
 
-- Eight of the 406 documents were taken out, each one complete.
+- Eight of the 406 documents were taken out, each with all its tokens.
+- Kept from the annotation are the forms, the lemma, both part-of-speech fields
+  and the sentence marks. Left out are the normalised form, the morphology
+  (`infl`, `inflClass`), further lemma fields and some header fields. Whoever
+  needs them finds them in ReM under the same document and token IDs.
 - A field `pos_mhdbdb` was added: the HiTS tag mapped to the tagset of the
   Mittelhochdeutsche Begriffsdatenbank (MHDBDB). The mapping is in
   `src/mhd_pos_benchmark/mapping/`, its reasons in

@@ -54,5 +54,5 @@
   "citation": "Roussel, Adam; Klein, Thomas; Dipper, Stefanie; Wegera, Klaus-Peter; Wich-Reif, Claudia (2024). Referenzkorpus Mittelhochdeutsch (1050–1350), Version 2.1, https://www.linguistics.ruhr-uni-bochum.de/rem/. ISLRN 937-948-254-174-0.",
   "license": "CC BY-SA 4.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-  "modification_notice": "Selected documents of the corpus, converted from CORA-XML. Added: pos_mhdbdb (the HiTS tag mapped to the MHDBDB tagset) and form (the parts of a word broken across lines joined, break mark removed). The annotation of ReM is unchanged."
+  "modification_notice": "Selected documents of the corpus, converted from CORA-XML. Added: pos_mhdbdb (the HiTS tag mapped to the MHDBDB tagset) and form (the parts of a word broken across lines joined, break mark removed). Left out: morphology, normalised forms, further lemma fields and part of the document header. What was kept is unchanged."
 }
