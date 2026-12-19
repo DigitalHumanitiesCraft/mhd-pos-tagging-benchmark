@@ -64,7 +64,7 @@ class FakeChat:
 
 
 class FakeOpenAI:
-    def __init__(self, api_key: str = "test", base_url: str = ""):
+    def __init__(self, api_key: str = "test", base_url: str = "", **kwargs):
         self.chat = None  # set by _make_adapter
 
 

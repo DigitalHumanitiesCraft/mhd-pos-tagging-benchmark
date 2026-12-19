@@ -20,9 +20,11 @@ import hashlib
 import json
 import logging
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from mhd_pos_benchmark.adapters.base import ModelAdapter
 from mhd_pos_benchmark.adapters.cache import ResultCache
@@ -62,7 +64,53 @@ PROVIDERS: dict[str, dict[str, str]] = {
         "env_var": "GROQ_API_KEY",
         "default_model": "openai/gpt-oss-120b",
     },
+    # A model on the researcher's own machine. It has its own entry so that it
+    # never falls back to OpenAI: no env var, so the OPENAI_API_KEY is never
+    # read, and a fixed stand-in key because the openai SDK insists on one.
+    # There is no default model, the name comes from `ollama list`.
+    "ollama": {
+        "base_url": "http://localhost:11434/v1",
+        "placeholder_key": "ollama",
+    },
 }
+
+
+class ApiAccessError(RuntimeError):
+    """The call cannot work as set up (wrong key, unknown model). Never retried."""
+
+
+def _openai_is(error: BaseException, class_name: str) -> bool:
+    """Whether `error` is an instance of `openai.<class_name>`.
+
+    Looked up in the loaded module, so a test double of the SDK without these
+    classes simply matches nothing.
+    """
+    cls = getattr(sys.modules.get("openai"), class_name, None)
+    return isinstance(cls, type) and isinstance(error, cls)
+
+
+def _classify_openai_error(error: Exception) -> str | None:
+    """'retry' or 'fatal' for an error of the openai SDK, None for any other error.
+
+    A 429 that says the quota is used up never recovers by waiting, so it is
+    fatal. Any status the list below does not know as transient is fatal too.
+    """
+    if not _openai_is(error, "APIError"):
+        return None
+    if (
+        _openai_is(error, "AuthenticationError")
+        or _openai_is(error, "PermissionDeniedError")
+        or _openai_is(error, "NotFoundError")
+    ):
+        return "fatal"
+    if _openai_is(error, "RateLimitError"):
+        return "fatal" if getattr(error, "code", None) == "insufficient_quota" else "retry"
+    if _openai_is(error, "APIConnectionError"):  # includes APITimeoutError
+        return "retry"
+    status = getattr(error, "status_code", None)
+    if isinstance(status, int) and (status in (408, 409) or status >= 500):
+        return "retry"
+    return "fatal"
 
 
 class GenericApiAdapter(ModelAdapter):
@@ -90,16 +138,32 @@ class GenericApiAdapter(ModelAdapter):
         max_retries: int = 3,
         split_on_mismatch: bool = False,
         tagset: TagSet | None = None,
+        timeout: float | None = None,
     ) -> None:
         self._tagset = tagset or DEFAULT_TAGSET
-        # Resolve provider config
-        provider_config = PROVIDERS.get(provider, {})
-        self._base_url = api_base or provider_config.get("base_url", "https://api.openai.com/v1")
-        self._model = model or provider_config.get("default_model", "gpt-5.6")
+        # Resolve provider config. An unknown provider is an error: falling
+        # back to OpenAI would send a text and a key to the wrong company.
+        if provider not in PROVIDERS:
+            raise ValueError(
+                f"Unknown API provider '{provider}'. Use one of: {', '.join(PROVIDERS)}. "
+                f"For a server that is not listed, pass its address as --api-base."
+            )
+        provider_config = PROVIDERS[provider]
+        self._base_url = api_base or provider_config["base_url"]
+        self._model = model or provider_config.get("default_model")
+        if not self._model:
+            raise ValueError(
+                f"Provider '{provider}' has no default model. Pass the model name "
+                f"(for ollama, the name 'ollama list' shows)."
+            )
 
-        # Resolve API key: explicit > env var > error
-        env_var = provider_config.get("env_var", "OPENAI_API_KEY")
-        api_key = api_key or os.environ.get(env_var)
+        # Resolve API key: explicit > env var of this provider > stand-in > error.
+        # The env var is the provider's own: ollama has none, so it can never
+        # pick up an OPENAI_API_KEY.
+        env_var = provider_config.get("env_var")
+        api_key = api_key or (os.environ.get(env_var) if env_var else None)
+        if not api_key:
+            api_key = provider_config.get("placeholder_key")
         if not api_key:
             # For local endpoints (ollama etc.) an API key may not be needed
             if "localhost" in self._base_url or "127.0.0.1" in self._base_url:
@@ -113,12 +177,17 @@ class GenericApiAdapter(ModelAdapter):
             from openai import OpenAI
         except ImportError:
             raise ImportError(
-                "The 'openai' package is required for --adapter api. "
-                "Install with: pip install mhd-pos-benchmark[api]"
+                "The 'openai' package is missing. Reinstall the benchmark with: "
+                "pip install -e ."
             ) from None
 
-        self._client = OpenAI(api_key=api_key, base_url=self._base_url)
+        # max_retries=0: this adapter counts and paces its own retries. The
+        # SDK's silent ones would multiply them, and a timeout of 15 minutes
+        # would run three times per attempt.
+        self._client = OpenAI(api_key=api_key, base_url=self._base_url, max_retries=0)
         self._chunk_size = chunk_size
+        # Per request. Time grows with the chunk like in the CLI adapter.
+        self._timeout = timeout if timeout is not None else max(300, int(chunk_size * 0.8))
         self._temperature = temperature
         self._max_retries = max_retries
         # A small local model can return 19 tags for 20 words, and at
@@ -213,6 +282,8 @@ class GenericApiAdapter(ModelAdapter):
             prompt = build_tagging_prompt(forms, tagset=self._tagset)
         try:
             return self._call_api(prompt, len(forms))
+        except ApiAccessError:
+            raise
         except RuntimeError:
             if not self._split_on_mismatch or len(forms) < 2:
                 raise
@@ -237,6 +308,7 @@ class GenericApiAdapter(ModelAdapter):
                         {"role": "user", "content": prompt},
                     ],
                     temperature=self._temperature,
+                    timeout=self._timeout,
                 )
 
                 text = response.choices[0].message.content
@@ -266,7 +338,50 @@ class GenericApiAdapter(ModelAdapter):
                     rec.retries += 1
                     time.sleep(min(2 ** attempt, 60))
 
+            except Exception as e:  # noqa: BLE001 - an error of the openai SDK is classified, any other is re-raised
+                verdict = _classify_openai_error(e)
+                if verdict is None:
+                    raise
+                if verdict == "fatal":
+                    rec.failed_chunks += 1
+                    raise ApiAccessError(self._explain_fatal(e)) from e
+                last_error = e
+                if _openai_is(e, "APITimeoutError"):
+                    rec.timeouts += 1
+                logger.warning(
+                    "API error attempt %d/%d: %s", attempt, self._max_retries, e
+                )
+                if attempt < self._max_retries:
+                    rec.retries += 1
+                    time.sleep(min(2 ** attempt, 60))
+
         rec.failed_chunks += 1
-        raise RuntimeError(
-            f"Failed after {self._max_retries} attempts: {last_error}"
-        ) from last_error
+        message = f"Failed after {self._max_retries} attempts: {last_error}"
+        if last_error is not None and _openai_is(last_error, "APIConnectionError"):
+            message += f". {self._connection_hint()}"
+        raise RuntimeError(message) from last_error
+
+    def _connection_hint(self) -> str:
+        host = urlsplit(self._base_url).netloc or self._base_url
+        if self._provider == "ollama":
+            return (f"Could not reach ollama at {host}. Start the Ollama app and "
+                    f"try again.")
+        return (f"Could not reach {host}. Check your internet connection and try "
+                f"again later.")
+
+    def _explain_fatal(self, error: Exception) -> str:
+        """What went wrong and what to do, for a call that cannot work as set up."""
+        detail = str(error)[:300]
+        who = self._provider
+        if _openai_is(error, "AuthenticationError") or _openai_is(error, "PermissionDeniedError"):
+            return (f"{who} did not accept the API key. Check that the key is correct, "
+                    f"still valid and made for {who}. ({detail})")
+        if _openai_is(error, "NotFoundError"):
+            where = (" The command 'ollama list' shows the names you can use."
+                     if who == "ollama" else "")
+            return (f"{who} does not know the model '{self._model}'. Check the spelling."
+                    f"{where} ({detail})")
+        if getattr(error, "code", None) == "insufficient_quota":
+            return (f"The {who} account has no credit left. Check the plan or the "
+                    f"billing of your {who} account. ({detail})")
+        return f"{who} refused the request. ({detail})"

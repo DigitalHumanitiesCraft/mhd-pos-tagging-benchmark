@@ -173,8 +173,8 @@ def _make_adapter(
         from mhd_pos_benchmark.adapters.generic_api import PROVIDERS, GenericApiAdapter
 
         effective_provider = provider or "openai"
-        if model is None:
-            default_model = PROVIDERS.get(effective_provider, {}).get("default_model", "gpt-5.6")
+        default_model = PROVIDERS.get(effective_provider, {}).get("default_model")
+        if model is None and default_model:
             console.print(f"No --model specified, using default: [bold]{default_model}[/bold]")
         return GenericApiAdapter(
             provider=effective_provider,
@@ -391,7 +391,7 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
 )
 @click.option(
     "--provider",
-    type=click.Choice(["openai", "gemini", "mistral", "groq"]),
+    type=click.Choice(["openai", "gemini", "mistral", "groq", "ollama"]),
     default=None,
     help="API provider for --adapter api (default: openai).",
 )
@@ -735,7 +735,7 @@ def repeats(
 )
 @click.option(
     "--provider",
-    type=click.Choice(["openai", "gemini", "mistral", "groq"]),
+    type=click.Choice(["openai", "gemini", "mistral", "groq", "ollama"]),
     default=None,
     help="API provider for 'api' adapter entries.",
 )

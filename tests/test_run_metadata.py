@@ -504,7 +504,7 @@ class _FakeCompletions:
 class TestRunMetadataApi:
     def _adapter(self, monkeypatch, tmp_path, outcomes, **kwargs):
         mod = types.ModuleType("openai")
-        mod.OpenAI = lambda api_key, base_url: types.SimpleNamespace()
+        mod.OpenAI = lambda api_key, base_url, **kwargs: types.SimpleNamespace()
         monkeypatch.setitem(sys.modules, "openai", mod)
         monkeypatch.setattr("mhd_pos_benchmark.adapters.generic_api.time.sleep", lambda _: None)
         from mhd_pos_benchmark.adapters.generic_api import GenericApiAdapter
