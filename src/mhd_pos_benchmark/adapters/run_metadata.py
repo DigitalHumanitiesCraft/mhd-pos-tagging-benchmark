@@ -4,7 +4,8 @@ Every `mhd-bench evaluate` run with a model-calling adapter (`cli`, `api`)
 appends one entry to `<cache_dir>/<model>/run_metadata.json`, next to the
 `predictions.jsonl` it produced. The file is a log: a resumed run is appended,
 never overwritten. It records the route, command template, tool version,
-config hash, decoding settings, wall time and counters, so a published number
+config hash, decoding settings, wall time, counters and token usage (where the
+CLI reports it), so a published number
 can be traced to the call that produced it.
 
 Never recorded: the prompt text (only its SHA-256) and environment variables.
