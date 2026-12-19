@@ -67,7 +67,7 @@ class TestLoadTagsetFile:
     def test_prompt_has_no_mhg_rules_or_examples(self, tmp_path):
         tagset = load_tagset_file(_tag_file(tmp_path, "N\tnoun\nV\tverb\n"))
         for text in (tagset.system_prompt, tagset.task_line):
-            for forbidden in ("Critical Distinctions", "Middle High German", "MHG", "rîter",
+            for forbidden in ("Critical Distinctions", "MHG", "rîter",
                               "sprach", "VEX", "haben"):
                 assert forbidden not in text
         assert 'Output: ["N", "V", "N"]' in tagset.system_prompt
@@ -175,7 +175,8 @@ class TestCliAdapterWithTagset:
         adapter.predict(_document(2))
         stdin = fake_cli[0][1]["input"]
         assert custom.system_prompt in stdin
-        assert "Middle High German" not in stdin
+        assert "Critical Distinctions" in SYSTEM_PROMPT
+        assert "Critical Distinctions" not in stdin
 
     def test_a_tag_of_the_default_set_is_rejected(self, fake_cli, custom, tmp_path, monkeypatch):
         from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter
