@@ -186,10 +186,24 @@ class TestHowTheCommandAsks:
         assert result.exit_code == 0, result.output
         assert provider.calls
 
+    def test_a_cloud_model_of_ollama_is_announced_and_needs_a_yes(self, provider, text_file, tmp_path):
+        result = run(["tag", text_file, "--models", "ollama:ma:120b-cloud", "--out", tmp_path / "o"])
+        assert result.exit_code == 1
+        assert "  Ollama (ollama:ma:120b-cloud)" in result.output
+        assert "stays on this computer" not in result.output
+        assert "--yes" in result.output
+        assert provider.calls == []
+
+    def test_a_local_model_next_to_a_company_is_not_listed_as_one(self, provider, text_file, tmp_path):
+        result = run(["tag", text_file, "--models", "mistral:ma,ollama:mb", "--out", tmp_path / "o"])
+        assert "  Mistral AI (mistral:ma)\nWhoever is named here" in result.output
+        assert "On this computer, without sending it: ollama:mb" in result.output
+
     def test_a_local_model_needs_no_question(self, provider, text_file, tmp_path):
         result = run(["tag", text_file, "--models", "ollama:ma", "--out", tmp_path / "o"])
         assert result.exit_code == 0, result.output
-        assert "Your text stays on this computer." in result.output
+        assert "Your text stays on this computer (ollama:ma)." in result.output
+        assert "sent to" not in result.output
         assert "Send your text" not in result.output
         # one model: no decision table, and the output says why
         assert not (tmp_path / "o" / "text-decide.xlsx").exists()

@@ -39,7 +39,7 @@ COMPANIES = {
     "gemini": "Google",
     "mistral": "Mistral AI",
     "groq": "Groq",
-    "ollama": "nobody, the model runs on this computer",
+    "ollama": "Ollama",
 }
 
 # Fixed, so the same two answers give the same table. This seed mixes the first
@@ -70,6 +70,9 @@ class DecideError(ValueError):
 
 
 def company_of(spec: ModelSpec) -> str:
+    """Who gets the text. Only for a model that does not run on this computer."""
+    if spec.is_local:
+        raise ValueError(f"{spec} runs on this computer, no company gets the text")
     return COMPANIES[spec.route]
 
 

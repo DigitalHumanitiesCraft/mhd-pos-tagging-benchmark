@@ -502,9 +502,10 @@ class TestNotice:
     def test_the_companies_come_from_the_same_function_as_for_tag(self, world, tmp_path):
         out = gold(self.table(tmp_path, world), "claude:a,codex:b,ollama:q").output
         assert "Your text will be sent to:" in out
-        for spec in parse_model_specs("claude:a,codex:b,ollama:q"):
+        for spec in parse_model_specs("claude:a,codex:b"):
             assert f"  {tagging.company_of(spec)} ({spec})" in out
-        assert "These companies get a copy of your text. Only go on if you may share it." in out
+        assert "Whoever is named here gets a copy of your text. Only go on if you may share it." in out
+        assert "On this computer, without sending it: ollama:q" in out
 
     def test_the_sentence_about_the_test_texts_never_appears(self, world, tmp_path):
         out = gold(self.table(tmp_path, world), MODELS).output
@@ -534,9 +535,8 @@ class TestNotice:
 
     def test_a_model_on_this_computer_alone_stays_here_and_asks_per_20_words(self, world, tmp_path):
         out = gold(self.table(tmp_path, world, 100), "ollama:q").output
-        assert "  nobody, the model runs on this computer (ollama:q)" in out
-        assert "Your text stays on this computer." in out
-        assert "These companies get a copy" not in out
+        assert "Your text stays on this computer (ollama:q)." in out
+        assert "will be sent to" not in out and "gets a copy" not in out
         assert "ollama:q  5 requests" in out
         assert world.created == [("ollama:q", 20)]
 

@@ -197,13 +197,16 @@ def _announce(sending, leaving) -> None:
     if not sending:
         _say("\nEverything is saved from an earlier run. No text is sent.")
         return
+    local = ", ".join(str(s) for s in sending if s.is_local)
+    if not leaving:
+        _say(f"\nYour text stays on this computer ({local}).")
+        return
     _say("\nYour text will be sent to:")
-    for spec in sending:
+    for spec in leaving:
         _say(f"  {tagging.company_of(spec)} ({spec})")
-    if leaving:
-        _say("These companies get a copy of your text. Only go on if you may share it.")
-    else:
-        _say("Your text stays on this computer.")
+    _say("Whoever is named here gets a copy of your text. Only go on if you may share it.")
+    if local:
+        _say(f"On this computer, without sending it: {local}")
 
 
 def _write_outputs(prepared, specs, results, tagset, out, write_rows, table_error) -> None:

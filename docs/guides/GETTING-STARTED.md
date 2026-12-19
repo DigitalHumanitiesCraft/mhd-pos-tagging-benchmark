@@ -14,7 +14,8 @@ One of these:
 - **Claude Code, Codex or the Antigravity CLI**, signed in with your subscription.
   The chat in the browser is not enough.
 - **An API key**, for example from OpenAI, Google or Mistral.
-- **A model on your own computer** with [Ollama](https://ollama.com).
+- **A model on your own computer** with [Ollama](https://ollama.com). Models with
+  `cloud` in their name run on the servers of Ollama instead.
 
 With the first two your texts are sent to the company behind the model. The
 [start page](../../README.md#where-your-text-goes) says what that means.

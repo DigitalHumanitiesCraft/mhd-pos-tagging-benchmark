@@ -156,7 +156,9 @@ class TestCompanies:
         assert tagging.company_of(parse_model_specs(spec)[0]) == company
 
     def test_local_model_says_nobody(self):
-        assert tagging.company_of(parse_model_specs("ollama:qwen2.5:14b")[0]).startswith("nobody")
+        assert tagging.company_of(parse_model_specs("ollama:gpt-oss:120b-cloud")[0]) == "Ollama"
+        with pytest.raises(ValueError, match="runs on this computer"):
+            tagging.company_of(parse_model_specs("ollama:qwen2.5:14b")[0])
 
     def test_copilot_names_github(self):
         assert "GitHub" in tagging.company_of(parse_model_specs("copilot:x")[0])

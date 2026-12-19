@@ -61,7 +61,8 @@ many words it takes and where to find tagged texts.
 The models of Claude Code, Codex, Antigravity and every API run on the servers of
 their companies, so your transcription is sent there. Whether it may be used for
 training depends on the company and on your account. The web page lists the rules
-with links. Only a model on your own computer keeps the text with you.
+with links. Only a model on your own computer keeps the text with you. An Ollama
+model with `cloud` in its name runs on the servers of Ollama.
 
 ## Example results
 

@@ -35,6 +35,13 @@ class TestParse:
         assert parse_model_spec("ollama:q").is_local
         assert not parse_model_spec("gemini:g").is_local
 
+    @pytest.mark.parametrize("name", ["gpt-oss:120b-cloud", "glm-4.6:cloud", "GPT-OSS:120B-Cloud"])
+    def test_a_cloud_model_of_ollama_is_not_local(self, name):
+        spec = parse_model_spec(f"ollama:{name}")
+        assert not spec.is_local
+        settings = default_settings(spec)
+        assert settings.chunk_size == 2000 and not settings.split_on_mismatch
+
     def test_unknown_route_lists_the_valid_ones(self):
         with pytest.raises(ValueError, match="Unknown route 'cluade'") as info:
             parse_model_spec("cluade:opus")

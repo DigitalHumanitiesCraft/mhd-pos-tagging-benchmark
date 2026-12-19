@@ -55,8 +55,13 @@ class ModelSpec:
 
     @property
     def is_local(self) -> bool:
-        """True when the model runs on this machine (ollama): no text leaves it."""
-        return self.route == "ollama"
+        """True when the model runs on this machine (ollama): no text leaves it.
+
+        Ollama also offers models that run on its own servers through the same
+        local address. Their names end in `:cloud` or `-cloud`, for example
+        `gpt-oss:120b-cloud`.
+        """
+        return self.route == "ollama" and not self.model.lower().endswith((":cloud", "-cloud"))
 
     def __str__(self) -> str:
         return f"{self.route}:{self.model}"

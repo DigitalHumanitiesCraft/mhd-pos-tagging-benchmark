@@ -360,7 +360,8 @@ def build_plan(
             if conflict is None:
                 done = finished_documents(results_dir, spec, documents)
         remaining = [d for d in documents if d.id not in done]
-        low, high = MINUTES.get(spec.route, MINUTES_UNKNOWN)
+        known = spec.route != "ollama" or spec.is_local   # a cloud model of Ollama was never timed
+        low, high = MINUTES.get(spec.route, MINUTES_UNKNOWN) if known else MINUTES_UNKNOWN
         share = sum(words_of(d) for d in remaining) / max(
             1, reference_words or sum(words_of(d) for d in documents))
         entries.append(PlanEntry(
@@ -525,6 +526,8 @@ def explain_failure(
                  if spec.route == "ollama" else "")
         return (f"{spec} was not accepted: '{program}' does not know the model "
                 f"'{spec.model}'. Check the spelling.{extra}")
+    if spec.route == "ollama" and _LOGIN.search(low):
+        return f"{spec} was refused: you are not signed in to Ollama. Type 'ollama signin' first."
     if _LOGIN.search(low):
         where = "the API key is wrong" if spec.kind == "api" else f"'{program}' is not signed in"
         fix = ("Check the key." if spec.kind == "api"
