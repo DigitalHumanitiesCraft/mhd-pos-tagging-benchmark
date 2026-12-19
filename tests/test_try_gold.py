@@ -93,6 +93,7 @@ class TestTable:
         assert "." not in forms and {"w3", "w4", "w5"} <= set(forms)
         assert "Words sent to each model: 40. Words counted: 37," in result.output
         assert "Punctuation marks without a tag are not sent (5)." in result.output
+        assert "ReM" not in result.output
         assert "Words without a tag are sent too, but they are not counted." in result.output
         data = summary_of(table)
         assert data["gold"]["words_sent"] == 40 and data["gold"]["words_counted"] == 37
@@ -402,7 +403,8 @@ class TestRemFolder:
         assert "to tag 2 texts from cora-xml (X001, X005)." in out
         assert "Words sent to each model: 20. Words counted: 20, in 5 sentences." in out
         assert "Sentences: taken from ReM." in out
-        assert "Punctuation marks without a tag are not sent (2)." in out, "the two foreign words"
+        assert "Punctuation and foreign words, which have no part of speech in ReM, are not sent (2)." in out
+        assert gold_trial.REM_AUXILIARIES in out
         assert "Warning" not in out
         assert (tmp_path / "tested" / "cora-xml-X001-X005").is_dir()
         assert not list(rem.glob("tested*"))
@@ -436,7 +438,7 @@ class TestRemFolder:
         result = invoke(["--gold", str(rem), "--models", "claude:a", "--yes"])
         assert result.exit_code == 1
         assert "holds 5 ReM texts. Name the ones you want with --documents, for example:" in result.output
-        assert f"uv run mhd-bench try --gold {rem} --documents X001,X002" in result.output
+        assert f"uv run mhd-bench try --gold \"{rem}\" --documents X001,X002" in result.output
         assert world.requests == []
 
     def test_documents_without_a_name_is_an_error(self, world, rem):
@@ -651,6 +653,7 @@ class TestResult:
         assert re.search(r"codex:b .*clearly behind\n", out)
         assert "Use claude:a." not in out and "Use any" not in out
         assert "too few" not in out
+        assert summary_of(tmp_path / "my-gold.xlsx")["use"] == ["claude:a"]
 
     def test_under_1000_counted_words_a_small_gap_means_too_few_words_and_no_recommendation(
         self, world, tmp_path,
@@ -665,7 +668,7 @@ class TestResult:
         for forbidden in ("Use claude", "Use any", "practically equal", "do not settle", "faster"):
             assert forbidden not in out, forbidden
         data = summary_of(table)
-        assert data["rule"]["enough_words"] is False and data["use"] == ["claude:a"]
+        assert data["rule"]["enough_words"] is False and data["use"] == []
         assert data["models"][1]["verdict"] == "not enough words to say"
 
     def test_the_border_is_1000_words_exactly(self, world, tmp_path):
@@ -723,7 +726,7 @@ class TestResult:
 
         world.behaviour["codex:b"] = bad
         out = gold(table).output
-        assert "Could not be tested:\n  codex:b: codex:b was refused: 'codex' is not signed in." in out
+        assert "Could not be tested:\n  codex:b was refused: 'codex' is not signed in." in out
         assert "claude:a scored 100.0%" in out
 
     def test_no_model_that_works_gives_exit_1_and_no_summary(self, world, tmp_path):

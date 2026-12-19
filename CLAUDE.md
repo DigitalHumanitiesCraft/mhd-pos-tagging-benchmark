@@ -38,6 +38,7 @@ pytest                          # about 70 s (one fixture builds all site data),
 # For researchers: which of my models is best, tag my text, decide the doubtful words
 mhd-bench try [--models claude:opus,codex:gpt-6.3-astra] [--yes]
 mhd-bench try --stored-runs runs/try-2026-12-19 --models claude:opus,codex:gpt-6.3-astra,antigravity:gemini-4-carbon-low
+mhd-bench try --gold my-gold.xlsx [--tags my-tags.txt]      # or a ReM folder with --documents
 mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra [--tags my-tags.txt]
 mhd-bench decide tagged/my-text-decide.xlsx
 

@@ -165,6 +165,7 @@ src/mhd_pos_benchmark/
 ├── cli.py                   # Click CLI: parse, mapping, evaluate, compare, score, doctor, ...
 ├── cli_try.py               # Command try: plan, question, result
 ├── trial.py                 # Logic of try: runs, resuming, the rule of the recommendation
+├── gold_trial.py            # try --gold: own table or ReM folder as gold standard
 ├── cli_tagging.py           # Commands tag and decide
 ├── tagging.py               # Logic of tag and decide: pieces, tables, list of doubtful words
 ├── modelspec.py             # program:model, settings and adapter for it
@@ -206,6 +207,8 @@ src/mhd_pos_benchmark/
 
 ```bash
 mhd-bench try [--models A,B] [--yes]              # which of my models is best?
+mhd-bench try --gold FILE [--tags LIST]           # the same on my own gold standard
+mhd-bench try --gold FOLDER --documents IDs       # or on texts of ReM
 mhd-bench tag FILE --models A[,B] [--tags LIST]   # tag my own text
 mhd-bench decide FILE                             # count my decisions
 mhd-bench parse <corpus_dir> [--stats]

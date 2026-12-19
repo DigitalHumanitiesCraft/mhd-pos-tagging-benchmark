@@ -995,7 +995,7 @@ def _join(names: Sequence[str]) -> str:
 @dataclass
 class Answer:
     headline: list[str]         # the sentences that come first
-    use: list[str]              # the models the first sentence names
+    use: list[str]              # the models that are recommended, empty if the test cannot say
     faster: str | None
     notes: list[str]            # old results, model IDs, pieces
 
@@ -1037,8 +1037,9 @@ def compose_answer(
         behind = [r.name for r in results if r.verdict == BEHIND]
         unsettled = [r.name for r in results if r.verdict == OPEN]
         smaller = [r.name for r in results if r.verdict == NOT_COMPARABLE]
-        use = [best.name] + equal
         undecided = bool(unsettled or smaller)
+        # Empty when nothing is recommended: a program that reads the summary must not see advice.
+        use = [best.name] + equal if equal or not undecided else []
         if equal:
             headline = [
                 f"Use any of {_join(use)}.",

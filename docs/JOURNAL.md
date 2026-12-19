@@ -1433,8 +1433,8 @@ says "model default".
 
 Until today the repository showed our results and expected its users to know the
 options of `evaluate`. A researcher asks something else: which of the models I
-have tags my texts best? Three commands now answer that, and the web page starts
-with them. Our own results moved to "Example results".
+have tags my texts best? The commands `try`, `tag` and `decide` now answer that,
+and the web page starts with them. Our own results moved to "Example results".
 
 **`try`** finds the programs on the computer (`agy models`, the model list of
 Codex), picks one model for each, sends the eight texts of `benchmark/v1` in
@@ -1459,6 +1459,11 @@ punctuation stay. With two models it also writes a list of the words where they
 differ. **`decide`** reads the choices back and says which model was right more
 often. Own tags come from a text file with one tag per line.
 
+**`try --gold`** does the same on the researcher's own gold standard, a table with
+the columns `word` and `tag` or named texts in a folder of ReM. It adds the 95 %
+range of each accuracy and the five most common wrong tags. Under 1,000 counted
+words it recommends a model only if all others are clearly behind.
+
 **First real run.** `uv run mhd-bench try --yes` in a fresh clone, no model
 named, frozen under `runs/try-2026-12-19`:
 
@@ -1470,6 +1475,10 @@ named, frozen under `runs/try-2026-12-19`:
 
 The recommendation is to use any of the three. The five full-text runs of wave 2
 give the same answer for their five models, with 0.98 as the largest upper end.
+
+`try --gold` was run with real models on a table (272 counted words, the answer:
+too few words to recommend a model) and on two texts in a ReM folder (1,075 words,
+two models practically equal).
 
 **What the runs changed.** `tag` first wrote its tables into the clone of this
 repository, where a transcription could have been published by accident. They now

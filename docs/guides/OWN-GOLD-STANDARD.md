@@ -47,6 +47,12 @@ The final check is missing for 32 of the 406 texts. Their files say so in the
 field `proofreading_by`, with "Die Korrektur ist noch nicht erfolgt." or a dash.
 Leave them out.
 
+With ReM, `VRB instead of VEX` will stand at the top of the most common wrong tags.
+Most of these are no errors. ReM gives every form of *haben*, *sîn* and *werden*
+the auxiliary tag, while the models are told to do so only next to a past
+participle. All models lose these points, so the comparison stays fair, but the
+accuracy is lower than it would be with your own tags.
+
 ReN and ReF use other tags or another structure. Turn the passages you need into
 the table described below and write a tag list for them.
 
@@ -92,6 +98,10 @@ read this explanation, so write it as you would for a student assistant.
 ## What the result says
 
 It holds for the passages you tagged and for texts like them. With fewer than
-1,000 counted words the tool names a model only if the others are clearly behind.
-If you publish a number, name the model, the date, the number of words and the
-tag list, and publish the table if you may.
+1,000 counted words the tool recommends a model only if the others are clearly
+behind. If you publish a number, name the model, the date, the number of words
+and the tag list, and publish the table if you may.
+
+The answers of the models and a file `summary.json` with all numbers are in a
+folder `tested` next to your gold standard. If you correct a tag, run the command
+again: it counts anew and asks no model.

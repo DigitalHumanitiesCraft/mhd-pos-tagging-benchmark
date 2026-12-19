@@ -77,6 +77,11 @@ LIMITS = (
     "person who tags the same words.",
 )
 
+REM_AUXILIARIES = (
+    "VRB instead of VEX is mostly no error: ReM gives every form of haben, sîn and werden the "
+    "auxiliary tag, the models are told to do so only next to a past participle."
+)
+
 PROOFREADING_MISSING = ("", "-", "\u2013", "\u2014")
 
 
@@ -560,7 +565,9 @@ def format_plan(
     if gold.words_sent > gold.words_counted:
         lines.append("Words without a tag are sent too, but they are not counted.")
     if gold.marks_not_sent:
-        lines.append(f"Punctuation marks without a tag are not sent ({gold.marks_not_sent:,}).")
+        what = ("Punctuation and foreign words, which have no part of speech in ReM,"
+                if gold.kind == "rem" else "Punctuation marks without a tag")
+        lines.append(f"{what} are not sent ({gold.marks_not_sent:,}).")
     lines.append(f"Tags: {tag_list_name(tagset)}")
     lines.extend(gold.sentence_lines())
     if gold.left_out:
@@ -710,9 +717,9 @@ def compose_answer(
     else:
         behind = [r.name for r in results if r.verdict == trial.BEHIND]
         if not enough:
-            use = [best.name]
             headline = [f"{best.name} scored highest ({pct(best.accuracy)})."]
             rest = [r.name for r in results[1:] if r.verdict != trial.BEHIND]
+            use = [] if rest else [best.name]   # a program that reads the summary must not see advice
             if behind and not rest:
                 headline.append("The other models are clearly behind it.")
             else:
@@ -727,7 +734,7 @@ def compose_answer(
             equal = [r.name for r in results if r.verdict == trial.EQUAL]
             unsettled = [r.name for r in results if r.verdict == trial.OPEN]
             smaller = [r.name for r in results if r.verdict == trial.NOT_COMPARABLE]
-            use = [best.name] + equal
+            use = [best.name] + equal if equal or not (unsettled or smaller) else []
             if equal:
                 headline = [
                     f"Use any of {trial._join(use)}.",
@@ -804,6 +811,8 @@ def render_result(
             lines.extend(f"    {mix_up_line(*m)}" for m in r.mix_ups)
         else:
             lines.append("    no wrong tags")
+    if gold.kind == "rem":
+        lines.append(REM_AUXILIARIES)
     lines.append("")
     lines.append("Accuracy: the share of the counted words that got the same tag as in your gold standard.")
     lines.append(
@@ -820,8 +829,7 @@ def render_result(
     if failures:
         lines.append("")
         lines.append("Could not be tested:")
-        for f in failures:
-            lines.append(f"  {f.spec}: {f.reason}")
+        lines.extend(trial._failure_lines(failures))
     if answer.notes:
         lines.append("")
         lines.extend(answer.notes)
@@ -924,8 +932,7 @@ def evaluate_and_render(
     ok_specs = [o.spec for o in outcomes if o.ok]
     if not ok_specs:
         lines = ["No model could be tested."]
-        for f in failures:
-            lines.append(f"  {f.spec}: {f.reason}")
+        lines.extend(trial._failure_lines(failures))
         return lines, None
     stored = []
     for spec in ok_specs:

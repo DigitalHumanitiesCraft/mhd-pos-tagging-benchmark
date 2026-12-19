@@ -306,7 +306,7 @@ def _try_gold(
             raise click.ClickException(
                 f"The folder {gold_path} holds {count:,} ReM texts. Name the ones you want with "
                 f"--documents, for example:\n"
-                f"  uv run mhd-bench try --gold {gold_path} --documents {example}\n"
+                f"  uv run mhd-bench try --gold \"{gold_path}\" --documents {example}\n"
                 f"The list of texts is at https://linguistics.rub.de/rem/corpus/texts.html"
             )
         ids = parse_document_ids(documents_arg)
@@ -354,10 +354,11 @@ def _try_gold(
 
     _echo("Started. One line follows for every text that is finished.")
     try:
-        outcomes = trial.run_models(
-            specs, ordered, where, _echo, chunk_size=chunk_size, tagset=tagset,
-            label=gold_trial.label_of,
-        )
+        with trial.quiet_adapters():
+            outcomes = trial.run_models(
+                specs, ordered, where, _echo, chunk_size=chunk_size, tagset=tagset,
+                label=gold_trial.label_of,
+            )
     except KeyboardInterrupt:
         _echo()
         _echo("Stopped. The programs that were started are closed. Run the same command "

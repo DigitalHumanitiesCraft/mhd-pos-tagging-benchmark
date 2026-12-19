@@ -117,10 +117,10 @@ class TestScenarios:
         assert verdicts(summary)["codex:b"] == trial.OPEN
         assert not out[0].startswith("Use")
         assert out[0].startswith("claude:a scored highest")
+        assert summary["use"] == []
         text = "\n".join(out)
         assert "do not settle whether codex:b is as good" in text
         assert "To find out, test on your own texts." in text
-        assert summary["use"] == ["claude:a"]
         # robust, but under 1 point: not "clearly behind"
         row = next(m for m in summary["models"] if m["name"] == "codex:b")
         assert row["holds_up"] is True and row["gap_points"] < 1.0
@@ -1041,12 +1041,13 @@ class TestFrozenRuns:
               "antigravity:gemini-4-neon-medium,codex:gpt-6.3-astra")
 
     @pytest.fixture(scope="class")
-    def evaluated(self, docs):
-        specs = specs_of(self.MODELS)
+    @classmethod
+    def evaluated(cls, docs):
+        specs = specs_of(cls.MODELS)
         stored = []
         for spec in specs:
-            folder = self.STORED / spec.model
-            stored.append(trial.load_stored(spec, self.STORED, folder, docs, None))
+            folder = cls.STORED / spec.model
+            stored.append(trial.load_stored(spec, cls.STORED, folder, docs, None))
         return trial.evaluate_models(docs, stored)
 
     def test_all_five_are_practically_equal_to_the_best(self, evaluated):
