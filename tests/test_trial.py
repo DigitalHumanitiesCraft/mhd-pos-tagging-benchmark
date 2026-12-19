@@ -185,6 +185,14 @@ class TestScenarios:
         again = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
         assert again["use"] == ["claude:a"]
 
+    def test_one_model_alone_is_not_recommended(self, tmp_path, docs):
+        world = World()
+        world.rate("claude:a", 0.03, 1)
+        outcomes, _ = run(world, "claude:a", tmp_path, docs)
+        out, summary = result_of(specs_of("claude:a"), docs, outcomes, tmp_path)
+        assert "One model alone cannot be compared with another." in out
+        assert summary["use"] == []
+
     def test_progress_has_one_line_per_finished_text(self, tmp_path, docs):
         world = World()
         world.rate("claude:a", 0.05, 1)

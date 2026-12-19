@@ -748,6 +748,7 @@ class TestResult:
         out = gold(table, "claude:a").output
         assert re.search(r"claude:a scored 9\d\.\d% on 1,100 counted words \(range 9\d\.\d% to 9\d\.\d%\)\.", out)
         assert "One model alone cannot be compared with another." in out
+        assert summary_of(table)["use"] == []
         assert f'Test a second one: uv run mhd-bench try --gold "{table}" --models claude:a,<another model>' in out
         assert "too few" not in out
 

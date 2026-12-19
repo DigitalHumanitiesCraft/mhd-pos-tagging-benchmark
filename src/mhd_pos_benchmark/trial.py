@@ -1086,7 +1086,7 @@ def compose_answer(
         else:
             headline.append("Test a second one: uv run mhd-bench try --models "
                             f"{best.name},<another model>")
-        use = [best.name]
+        use = []    # one model alone is no recommendation
         faster = None
     else:
         equal = [r.name for r in results if r.verdict == EQUAL]

@@ -759,7 +759,7 @@ def compose_answer(
                 f"With only {amount} the range is {'wide' if measurable else 'unknown'}. "
                 f"{needed} give a {'narrower' if measurable else 'usable'} one."
             )
-        use = [best.name]
+        use = []    # one model alone is no recommendation
     else:
         behind = [r.name for r in results if r.verdict == trial.BEHIND]
         if not enough:
