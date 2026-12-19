@@ -123,6 +123,15 @@ class RunRecorder:
     # Calls whose usage object was there but not in the expected form. Their
     # tokens are missing from the sums, so the report names them.
     usage_unreadable: int = 0
+    # The real model IDs the CLI reported (Claude's `modelUsage`), over all calls.
+    # The model asked for can be an alias (`opus`) that names another model
+    # every few months.
+    model_ids: set[str] = field(default_factory=set)
+    model_ids_unreadable: int = 0
+
+    def add_model_ids(self, ids: list[str] | None) -> None:
+        if ids:
+            self.model_ids.update(ids)
 
     def add_usage(self, usage: dict[str, int] | None) -> None:
         if usage is None:
@@ -287,6 +296,11 @@ def record_run(
             "status": status,
             "error": error,
         }
+        # Only when a CLI reported them, so entries of other routes keep their form.
+        if recorder.model_ids:
+            entry["reported_model_ids"] = sorted(recorder.model_ids)
+        if recorder.model_ids_unreadable:
+            entry["model_ids_unreadable_calls"] = recorder.model_ids_unreadable
         data = load_existing(path)
         data["runs"].append(entry)
         _write(path, data)

@@ -33,6 +33,7 @@ from mhd_pos_benchmark.adapters.base import ModelAdapter
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cli_presets import (
     CliPreset,
+    extract_model_ids,
     extract_response,
     extract_usage,
     get_preset,
@@ -465,6 +466,12 @@ class GenericCliAdapter(ModelAdapter):
                     rec.usage_unreadable += 1
                     if rec.usage_unreadable == 1:
                         logger.warning("Token usage not recorded: %s", e)
+                try:
+                    rec.add_model_ids(extract_model_ids(result.stdout, self._preset))
+                except ValueError as e:
+                    rec.model_ids_unreadable += 1
+                    if rec.model_ids_unreadable == 1:
+                        logger.warning("Model ID not recorded: %s", e)
                 response_text = extract_response(result.stdout, self._preset)
                 tags = parse_tag_response(
                     response_text, expected_count, self._tagset.valid_tags,

@@ -318,6 +318,31 @@ def extract_usage(stdout: str, preset: CliPreset) -> dict[str, int] | None:
     return values
 
 
+def extract_model_ids(stdout: str, preset: CliPreset) -> list[str] | None:
+    """The model IDs a CLI says answered, or None if it names none.
+
+    Only for presets that answer with one JSON object (`json_key`). Read from
+    its `modelUsage` object, whose keys are the real model IDs, as
+    `claude -p --output-format json` prints it (`claude-opus-5-5` when the
+    request said `opus`). Sorted. An object that is not keyed by non-empty
+    text, or empty, raises ValueError: the caller keeps the answer.
+    """
+    if preset.response_format != "json_key":
+        return None
+    try:
+        data = json.loads(stdout.strip())
+    except json.JSONDecodeError:
+        return None  # extract_response reports the broken output
+    used = data.get("modelUsage") if isinstance(data, dict) else None
+    if used is None:
+        return None
+    if not isinstance(used, dict) or not used:
+        raise ValueError("CLI modelUsage is not a non-empty object")
+    if not all(isinstance(key, str) and key for key in used):
+        raise ValueError("CLI modelUsage has a key that is not a model ID")
+    return sorted(used)
+
+
 def extract_response(stdout: str, preset: CliPreset) -> str:
     """Extract the LLM response text from stdout based on preset config."""
     text = stdout.strip()
