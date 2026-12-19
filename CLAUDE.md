@@ -156,7 +156,9 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
 
 - **Python 3.13+** with lxml
 - **CC BY-NC-SA 4.0** license (benchmark code)
-- **ReM data is gitignored** — user downloads separately
+- **The full ReM is gitignored**, user downloads separately. The eight texts of the
+  test set are in `benchmark/v1` (CC BY-SA 4.0, not the code license). Never edit them
+  by hand, rebuild with `mhd-bench export-gold`
 - **Tagset mapping YAML** is the single source of truth for HiTS→MHDBDB conversion
 - **Technology-agnostic** — adapter interface must support any POS tagger, not just LLMs
 - **Docs separation:** `docs/` = promptotyping docs, `docs/guides/` = user-facing guides

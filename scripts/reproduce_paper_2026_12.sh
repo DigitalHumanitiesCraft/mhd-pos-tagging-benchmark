@@ -4,7 +4,7 @@
 #
 #   bash scripts/reproduce_paper_2026_12.sh <path-to-ReM-cora-xml> [out-dir]
 #
-# Needs the ReM v2.1 CORA-XML files (see README) and nothing else: no model is
+# Takes benchmark/v1 (the bundled test set) or the ReM v2.1 CORA-XML files: no model is
 # called. Writes three JSON files; with the default seed they are identical
 # from run to run.
 set -euo pipefail

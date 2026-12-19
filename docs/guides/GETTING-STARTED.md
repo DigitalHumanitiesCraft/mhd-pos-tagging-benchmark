@@ -42,9 +42,11 @@ If you see a version number (e.g. `0.1.0`), the installation worked.
 
 **If `pip` fails:** Some systems need `pip3` instead, or `python3 -m pip install -e ".[dev]"`.
 
-## Step 2: Download the ReM corpus
+## Step 2 (optional): Download the ReM corpus
 
-The benchmark evaluates against the Referenzkorpus Mittelhochdeutsch (ReM). The corpus data is not included in the repository (106 MB, gitignored). You need to download it once.
+The benchmark evaluates against the Referenzkorpus Mittelhochdeutsch (ReM). The eight texts of the test set are included in `benchmark/v1`, and every command uses them when no corpus is found. You can skip this step.
+
+Download the full corpus (106 MB, gitignored) only if you want to work with other texts. Once it is in place, the commands use it instead of the test set, so name the documents with `--documents`.
 
 1. Go to https://www.linguistics.rub.de/rem/access/index.html
 2. Download the **CORA-XML** version

@@ -153,7 +153,7 @@ Deeper analysis for the paper.
 
 | Constraint | Impact | Mitigation |
 |-----------|--------|------------|
-| ReM data is gitignored (106 MB) | Reviewers can't reproduce without downloading | Document download instructions, provide sample fixture |
+| The full ReM is gitignored (106 MB) | Other texts than the eight of the test set need the download | `benchmark/v1` holds the test set, enough to recompute every published run |
 | VA*→VEX overcounts auxiliary | Inflates VEX, undercounts VRB for copula | Document as limitation, affects all models equally |
 | No IPA/CNJ/DIG in mapping | 3 of 19 tags show 0 support | Document; these are rare or structural |
 | KO* excluded (22k tokens) | 0.9% of corpus not evaluated | Phase 2 context-sensitive resolver |
