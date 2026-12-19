@@ -47,8 +47,14 @@ Language area and time as given in the ReM headers. `12,2` is the second half of
 | M121S | Kaiserchronik A (Fragment S) | Legenden- und Geschichtsdichtung | V | bairisch | 13,1 |
 
 Token counts per document are in `benchmark/v1/VERSION.json`: 8,741 in all,
-7,531 of them scored. A token is not scored if its HiTS tag has no counterpart
-in the MHDBDB tagset, for example Latin words and punctuation.
+7,531 of them scored. The other 1,210 are:
+
+- 921 punctuation marks (`$_`)
+- 133 tokens without a tag in ReM (`--`), for example gaps in the manuscript
+- 81 foreign words, mostly Latin (`FM`)
+- 75 conjunctions such as `ſo` and `alſe` with the open HiTS tag `KO*`. They
+  could be `SCNJ`, `CCNJ` or `ADV` depending on the sentence. Leaving them out is
+  a decision of this benchmark ([TAGSET-MAPPING.md](TAGSET-MAPPING.md)).
 
 ## What the test set cannot show
 
@@ -63,8 +69,8 @@ in the MHDBDB tagset, for example Latin words and punctuation.
   and *wërden* as auxiliary (`VA*`, 310 scored tokens). The MHDBDB guideline
   reserves the auxiliary tag for forms with a past participle. `compare --stats
   --gold va-excluded` scores without these tokens.
-- **Three MHDBDB tags never occur**, because HiTS has nothing that maps to
-  them: `CNJ`, `IPA` and `DIG`.
+- **Three MHDBDB tags never occur**, because the mapping gives them no HiTS
+  source: `CNJ`, `IPA` and `DIG`.
 
 ## Contact
 
