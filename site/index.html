@@ -69,7 +69,7 @@ cd mhd-pos-tagging-benchmark</pre>
         <p>Tag your own text with the model you choose.</p>
         <pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre>
         <!-- TAG-OUTPUT -->
-        <p>The text is a plain text file in UTF-8. In Word: Save as, Plain text, then choose Unicode (UTF-8). Your spelling stays as it is. A word broken at the end of a line is joined again.</p>
+        <p>The tables are in a folder <code>tagged</code> next to your text. The text is a plain text file in UTF-8. In Word: Save as, Plain text, then choose Unicode (UTF-8). Your spelling stays as it is. A word broken at the end of a line is joined again.</p>
       </li>
     </ol>
     <details>
@@ -103,7 +103,7 @@ cd mhd-pos-tagging-benchmark</pre>
     <h3>Decide the doubtful words</h3>
     <pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre>
     <p>Open <code>my-text-decide.xlsx</code> and write 1 or 2 next to each word, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
-    <pre>uv run mhd-bench decide my-text-decide.xlsx</pre>
+    <pre>uv run mhd-bench decide tagged/my-text-decide.xlsx</pre>
     <h3>Build your own gold standard</h3>
     <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. You may not have to make it: ReM offers 406 tagged texts for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
     <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>

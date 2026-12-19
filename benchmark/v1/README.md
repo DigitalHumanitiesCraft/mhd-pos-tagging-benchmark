@@ -1,7 +1,7 @@
 # The test set, version 1
 
-Eight Middle High German texts with hand-made part-of-speech tags: 8,741 tokens,
-7,531 of them scored. With these files you can score a tagger and recompute
+Eight Middle High German texts with part-of-speech tags that experts checked:
+8,741 tokens, 7,531 of them scored. With these files you can score a tagger and recompute
 every published run without downloading the full corpus.
 
 ## License and source

@@ -13,8 +13,8 @@ version 2.1, licensed under
 > Version 2.1, https://www.linguistics.ruhr-uni-bochum.de/rem/.
 > ISLRN 937-948-254-174-0.
 
-ReM carries hand-made annotation: lemma, part of speech in the HiTS tagset, and
-morphology. The benchmark uses the lemma and the part of speech.
+Every word in ReM has a lemma, a part of speech in the HiTS tagset and
+morphology. Software proposed them, people checked them. The benchmark uses the lemma and the part of speech.
 
 ## What was changed
 

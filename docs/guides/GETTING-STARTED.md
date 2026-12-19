@@ -90,8 +90,8 @@ choose Unicode (UTF-8).
 uv run mhd-bench tag my-text.txt --models claude:opus
 ```
 
-You get `my-text-tagged.xlsx` with one row per word, and the same table as a text
-file (`.tsv`). Your spelling stays as it is. A word broken at the end of a line is
+In a folder `tagged` next to your text you get `my-text-tagged.xlsx` with one row
+per word, and the same table as a text file (`.tsv`). Your spelling stays as it is. A word broken at the end of a line is
 joined again, and punctuation gets its own row without a tag.
 
 The models use the 16 tags listed in [MHDBDB-TAGSET.md](../MHDBDB-TAGSET.md). For
@@ -116,7 +116,7 @@ Open `my-text-decide.xlsx` before you open the tagged table. It lists the words
 where the two differ. Write 1 or 2 next to each, or 0 if both are wrong. Then
 
 ```bash
-uv run mhd-bench decide my-text-decide.xlsx
+uv run mhd-bench decide tagged/my-text-decide.xlsx
 ```
 
 writes a table with your decisions and tells you which model was right more often.
