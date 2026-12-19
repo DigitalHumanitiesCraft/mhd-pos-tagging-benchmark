@@ -1402,6 +1402,47 @@ def delta(
         console.print(f"\nSaved to {output}")
 
 
+@cli.command("site-data")
+@click.argument("corpus_dir", type=click.Path(path_type=Path), default=None, required=False)
+@click.option(
+    "--out",
+    "out_dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=Path("site/data"),
+    show_default=True,
+    help="Folder for the JSON files (created, JSON files of an earlier build are replaced).",
+)
+@click.option(
+    "--runs-dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    default=Path("runs"),
+    show_default=True,
+    help="The frozen runs.",
+)
+def site_data(corpus_dir: Path | None, out_dir: Path, runs_dir: Path) -> None:
+    """Build every number of the web page from the frozen runs. No model call.
+
+    The page computes nothing except 'gold tag equals predicted tag'. Documents
+    are always the eight pinned ones. The output is deterministic: two builds
+    are byte-identical.
+    """
+    from mhd_pos_benchmark.evaluation.site_data import (
+        PINNED_DOCUMENTS,
+        build_payloads,
+        write_site_data,
+    )
+
+    corpus_dir = _resolve_corpus_dir(corpus_dir)
+    documents = _parse_and_map(corpus_dir, None, PINNED_DOCUMENTS)
+    try:
+        payloads = build_payloads(documents, runs_dir)
+    except ValueError as e:
+        raise click.UsageError(f"site-data: {e}") from e
+    written = write_site_data(out_dir, payloads)
+    size = sum(p.stat().st_size for p in written)
+    console.print(f"\nWrote {len(written)} files ({size} bytes) to {out_dir.as_posix()}")
+
+
 @cli.command()
 def doctor() -> None:
     """Check prerequisites, detect available tools, suggest next steps."""
