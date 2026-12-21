@@ -208,6 +208,20 @@ class TestProgramInTheCurrentFolder:
         assert harness.check_command("o", "linked --model {model}")[0] == "linked"
 
 
+class TestVariableInFrontOfTheProgram:
+    """`API_KEY=... tool` is how a shell sets a variable. The first word is stored, so it is refused."""
+
+    @pytest.mark.parametrize("command", [
+        "API_KEY=secretword tool -m {model}", "'API_KEY=secret word' tool -m {model}", "x=secretword -m {model}"])
+    def test_it_is_refused_and_the_value_is_not_repeated(self, command):
+        with pytest.raises(ValueError, match="starts with a variable") as error:
+            harness.check_command("o", command)
+        assert "secret" not in str(error.value)
+
+    def test_an_assignment_after_the_program_is_fine(self):
+        assert harness.check_command("o", "env API_KEY=x tool -m {model}")[0] == "env"
+
+
 class TestTilde:
     def test_a_program_in_the_home_folder(self):
         with pytest.raises(ValueError, match="~/bin/tool.*not run through a shell"):

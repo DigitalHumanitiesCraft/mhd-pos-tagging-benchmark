@@ -139,7 +139,7 @@ class TestRoundTrip:
         assert "Anthropic" not in result.output
         assert "Groq (groq:ma)" in result.output and "Mistral AI (mistral:mb)" in result.output
         assert "An empty check does not mean right." in result.output
-        assert "caught only about one in six of all errors" in result.output
+        assert "caught only about one in five of all errors" in result.output
         assert "MHDBDB tags only" not in result.output  # default tags: measured
 
     def test_own_tags_say_the_warning_was_not_measured_for_them(

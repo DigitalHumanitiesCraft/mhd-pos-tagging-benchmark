@@ -19,7 +19,7 @@ There are two ways to check the models on your own texts.
 | What you do | You tag your text with two models and choose the right tag where they differ | You give every word of some passages its tag, before you look at any model |
 | Work | In our test two good models differed on 1 to 4 of 100 words | 1,000 words or more, unless you find a text that is tagged already |
 | You learn | which of the two is right more often where they differ | how accurate each model is, and which tags it confuses |
-| You miss | every error that both models make. In our test the list held only about one in six of all errors | nothing on the passages you tagged |
+| You miss | every error that both models make. In our runs the list held only about one in five of all errors | nothing on the passages you tagged |
 | Next model | you start again | you run one command |
 
 Decide the doubtful words if you want a better table of one text. Build a gold

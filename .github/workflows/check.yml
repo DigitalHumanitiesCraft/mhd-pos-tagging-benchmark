@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# A newer push stops the run of an older one, so an older page never goes online last.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest

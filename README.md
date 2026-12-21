@@ -142,7 +142,7 @@ uv run mhd-bench try --harness "opencode=opencode run -m {model}" \
 - The program starts in an empty folder, so write full paths to your own files, with
   forward slashes.
 - Do not write a key or a password into the command. Keep it in the settings of the
-  program or in an environment variable.
+  program, or in an environment variable that you set before you run `mhd-bench`.
 - The benchmark stores the name of the program and a fingerprint of the command, not
   the command itself. Note it down if you want to cite the run.
 

@@ -139,7 +139,7 @@ cd mhd-pos-tagging-benchmark</pre></figure>
         <tr><th scope="row">What you do</th><td>Tag with two models. You get a list of the words where they differ and choose the right tag for each.</td><td>Give every word of some passages the right tag by hand, before you look at any model.</td></tr>
         <tr><th scope="row">Work</th><td>In our runs two good models differed on 1 to 4 of 100 words</td><td>1,000 words or more</td></tr>
         <tr><th scope="row">What you learn</th><td>Which model is right more often where they differ. Your table gets better at the same time.</td><td>How accurate each model is on your texts, and which tags it confuses</td></tr>
-        <tr><th scope="row">What you miss</th><td>Every error that both models make. In our runs that list held only about one in six of all errors.</td><td>Nothing on the passages you tagged. Other texts may differ.</td></tr>
+        <tr><th scope="row">What you miss</th><td>Every error that both models make. In our runs that list held only about one in five of all errors.</td><td>Nothing on the passages you tagged. Other texts may differ.</td></tr>
         <tr><th scope="row">Use it again</th><td>Only for these two models</td><td>For every new model</td></tr>
       </tbody>
     </table></div>
@@ -163,7 +163,7 @@ cd mhd-pos-tagging-benchmark</pre></figure>
     <figure class="dh-code"><pre>uv run mhd-bench try --gold my-gold.xlsx</pre></figure>
     </details>
 
-    <h2 id="your-text">Where your text goes</h2>
+    <h2 id="your-text" tabindex="-1">Where your text goes</h2>
     <p>Models that you use through a subscription or an API run on the servers of a company, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
     <div class="scroll" tabindex="0" role="region" aria-label="What each service may do with your text"><table>
       <thead><tr><th scope="col">Service</th><th scope="col">May the company train its models on your text?</th></tr></thead>

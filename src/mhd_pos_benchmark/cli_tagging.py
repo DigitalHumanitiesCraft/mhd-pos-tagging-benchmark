@@ -289,8 +289,8 @@ def _write_outputs(prepared, specs, results, tagset, out, write_rows, table_erro
         _say(f"  {paths['decide']}  ({_count(decide.count, 'word')} where the models differ)")
         _say(f"  {paths['key']}  (keep it next to the table, 'decide' needs it)")
         _say(f"\nMarked CHECK in the tagged table: {flagged:,} of {prepared.word_count:,} words.")
-    _say("An empty check does not mean right. In our test such a list caught only about "
-         "one in six of all errors.")
+    _say("An empty check does not mean right. In our runs such a list caught only about "
+         "one in five of all errors.")
     if tagset is not None:
         _say("We measured this with the MHDBDB tags only. For your own tags we did not.")
     if decide.count:

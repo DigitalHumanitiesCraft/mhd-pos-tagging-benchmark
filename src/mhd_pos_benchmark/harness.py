@@ -19,6 +19,7 @@ Rules of a command:
   text to tag is passed there. Without it the text goes in through standard input.
 - No other `{...}` is allowed.
 - A backslash is refused: the splitting would drop it from a Windows path.
+- The first word is the program and is stored. `NAME=value` in its place is refused.
 - The program starts in an empty folder, so write full paths to your own files.
   Refused, with a full path in the message:
   the first word if it is not an absolute path and contains a slash, or if
@@ -97,6 +98,12 @@ def check_command(name: str, command: str) -> list[str]:
                 raise ValueError(
                     f"{where} has the placeholder {found}. Only {MODEL} and {PROMPT} can be used."
                 )
+    if _ASSIGNMENT.match(words[0]):
+        # The value is not repeated: it may be a key, and the first word is stored as the program.
+        raise ValueError(
+            f"{where} starts with a variable ({words[0].split('=', 1)[0]}=...). The first word is "
+            f"the program. Set the variable in the terminal before you run mhd-bench."
+        )
     if MODEL in words[0] or PROMPT in words[0]:
         raise ValueError(f"{where} starts with a placeholder. The first word is the program.")
     if not any(MODEL in word for word in words):
@@ -115,6 +122,8 @@ def check_command(name: str, command: str) -> list[str]:
     _check_paths(where, words)
     return words
 
+
+_ASSIGNMENT = re.compile(r"\w+=")
 
 _TILDE = ("The command is not run through a shell, so ~ is not replaced. Write the full "
           "path of the home folder.")

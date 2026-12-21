@@ -1517,8 +1517,9 @@ once: 28 of 28 twice, 10 of 10 twice. No published number changes.
 **`--harness NAME=COMMAND`** connects a program that `try` and `tag` do not know.
 The command is split without a shell, `{model}` is required, and the prompt goes in
 through standard input or in place of `{prompt}`. The program starts in an empty
-folder. Relative paths, `~` and commands that Windows would cut are refused before
-the first request.
+folder. The usual mistakes are refused before the first request: a program or a file
+named by a relative path, `~`, a variable in front of the program, and a command that
+Windows would cut. A path inside a word (`--config=cfg.json`) is not recognised.
 
 The command itself is not stored, only the name of the program and a fingerprint.
 Two earlier versions tried to recognise keys and passwords in it and to hide them.
@@ -1536,6 +1537,11 @@ start page opens with a sentence from the *Kaiserchronik* on which three models 
 three different tags. The text for the agent starts folded. The results say by which
 route a model was reached, F1 is in percent like everything else, and the start page
 and the results explain why their numbers differ: they come from different runs.
+
+**Corrected.** Page, guide and `tag` said that a list of doubtful words held about one
+in six of all errors. That is true of the two pairs in `review-sets.json`. Over all
+pairs of models from different companies the median is 18 to 19 %, so they now say one
+in five.
 
 `check_site.py` now also checks the links, the keyboard and the typed-in example. It
 found a button "Show 0 more of 0 sentences" that should have been hidden.

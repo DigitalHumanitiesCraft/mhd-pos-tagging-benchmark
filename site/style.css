@@ -42,7 +42,7 @@ html { -webkit-text-size-adjust: 100%; scroll-padding-block-start: var(--dh-spac
 
 /* Text */
 main { padding-block: var(--dh-space-6) 0; }
-main:focus { outline: none; }
+main:focus, h2:focus, section:focus { outline: none; }   /* targets of a link, not controls */
 h1 { margin: 0 0 var(--dh-space-4); max-inline-size: 24em; }
 h2 { margin: var(--dh-space-7) 0 var(--dh-space-3); }
 h3 { margin: var(--dh-space-6) 0 var(--dh-space-2); }

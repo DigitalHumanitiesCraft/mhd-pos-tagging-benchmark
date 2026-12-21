@@ -150,6 +150,7 @@ async function results(params) {
 
 function heroSentence(doc, meta, key) {
   const runIdx = doc.runs.map((r, i) => [r, i]).filter(([r]) => groupOf(r) === key).map(([, i]) => i);
+  let disputed = false;
   const items = doc.sentences[HERO.sentence].map((t) => {
     if (!t.p) return h("li", { class: "gl plain" }, h("span", { class: "g" }), h("span", { class: "w", lang: "gmh" }, t.f), h("span", { class: "x" }));
     const counts = new Map();
@@ -157,6 +158,7 @@ function heroSentence(doc, meta, key) {
       const tag = doc.tags[t.p[i]];
       if (tag !== t.g) counts.set(tag, (counts.get(tag) || 0) + 1);
     }
+    if (t.va && counts.size) disputed = true;
     const wrong = [...counts].sort((a, b) => b[1] - a[1])
       .map(([tag, n]) => (runIdx.length === 1 ? `the model says ${tag}` : n === runIdx.length ? `all ${n} say ${tag}` : `${n} of ${runIdx.length} say ${tag}`)).join(", ");
     return h("li", { class: `gl ${wrong ? "wrong" : ""}` },
@@ -165,8 +167,8 @@ function heroSentence(doc, meta, key) {
   return h("figure", { class: "hero-figure" },
     h("ol", { class: "gloss hero" }, items),
     h("figcaption", { class: "note" },
-      `From the ${doc.title}. Above each word the tag given by the experts, below it in red what the models say instead. `,
-      link("about", { section: "vex" }, "Why this verb is disputed")));
+      `From the ${doc.title}. Above each word the tag given by the experts, below it in red what the ${runIdx.length === 1 ? "model says" : "models say"} instead. `,
+      disputed ? link("about", { section: "vex" }, "Why the verb is disputed") : null));
 }
 
 function leaderboard(meta, board, key, variance, deltas) {
@@ -353,7 +355,7 @@ function reviewSection(review) {
   const all = review.gold.raw.sets.filter((s) => s.kind === "two families").flatMap((s) => s.references.map((r) => r.catch_rate));
   return h("section", {}, h("h2", {}, "Which words should a person check?"),
     h("p", {}, "Checking every word of a tagged text is too much work. You can check only the words where two models disagree, or where one model disagrees with itself when run again. More than half of these words are real errors. But most errors are not among them, because models often make the same mistake."),
-    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are counted for one model per row. With these verbs counted, two different models find only ${pct(Math.min(...all), 0)} to ${pct(Math.max(...all), 0)}% of all errors.`,
+    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are counted for one model per row. With these verbs counted, the two pairs of different models find only ${pct(Math.min(...all), 0)} to ${pct(Math.max(...all), 0)}% of all errors.`,
       ["Words where these disagree", "Errors of", ["Words to check", "num"], ["Real errors among them", "num"], ["Share that are errors", "num"], ["Share of all errors found", "num"]], rows));
 }
 
@@ -511,7 +513,8 @@ async function about() {
         h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.user_template)),
       h("h2", { id: "own" }, "Test your own tagger"),
       h("p", {}, "This works for any tagger, not only for language models. ", h("a", { href: "#start" }, "Get the benchmark"), ", which includes the test set. Add a column ", h("code", {}, "tag"), " to ", h("code", {}, "benchmark/v1/input.tsv"), " and fill it. Then score the file:"),
-      h("figure", { class: "dh-code" }, h("pre", {}, "uv run mhd-bench score my-tags.tsv")),
+      h("figure", { class: "dh-code" }, h("pre", { id: "score-command" }, "uv run mhd-bench score my-tags.tsv"),
+        copyButton(h("button", { type: "button", class: "dh-copy", "data-copy": "score-command", "aria-live": "polite" }, "Copy"))),
       h("p", {}, "To add your result to this page, open an issue in the ", h("a", { href: `${REPO}/issues` }, "repository"), "."),
       h("h2", { id: "cite" }, "Cite and reuse"),
       h("p", {}, "To cite the benchmark:"),
@@ -535,8 +538,12 @@ let followed = false;
 
 function move(view, params) {
   const target = params.get("section") && document.getElementById(params.get("section"));
-  if (target) target.scrollIntoView();
-  else if (followed || (lastView !== null && lastView !== view)) window.scrollTo(0, 0);
+  if (target && (followed || lastView !== view)) {
+    // The focus goes along, so that Tab and a screen reader continue from there.
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView();
+  } else if (followed || (lastView !== null && lastView !== view)) window.scrollTo(0, 0);
   followed = false;
   lastView = view;
 }
@@ -603,7 +610,7 @@ MORE.hidden = false;
 MORE.addEventListener("click", () => foldAgentText(MORE.getAttribute("aria-expanded") === "true"));
 foldAgentText(true);
 
-document.querySelectorAll("button[data-copy]").forEach((button) => {
+function copyButton(button) {
   const label = button.textContent;
   button.addEventListener("click", async () => {
     const source = document.getElementById(button.dataset.copy);
@@ -616,7 +623,10 @@ document.querySelectorAll("button[data-copy]").forEach((button) => {
       getSelection().selectAllChildren(source);
       button.textContent = "Selected, now press Ctrl+C";
     }
-    setTimeout(() => { button.textContent = label; }, 2500);
+    button.dataset.state = button.textContent === "Copied" ? "copied" : "failed";
+    setTimeout(() => { button.textContent = label; delete button.dataset.state; }, 2500);
   });
-});
+  return button;
+}
+document.querySelectorAll("button[data-copy]").forEach(copyButton);
 render();
