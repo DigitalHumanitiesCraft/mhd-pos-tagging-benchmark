@@ -1,39 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MHD POS Benchmark</title>
 <meta name="description" content="Find out which of your language models tags parts of speech in Middle High German best, and tag your own transcriptions with it.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/junicode-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="dhcraft/dhcraft-mark-watercolor-128.png" type="image/png">
+<link rel="stylesheet" href="dhcraft/dhcraft-tokens.css">
+<link rel="stylesheet" href="dhcraft/dhcraft-components.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <a class="site-name" href="#start">MHD POS Benchmark</a>
-  <nav aria-label="Views">
-    <a href="#start" data-view="start">Use it</a>
-    <a href="#results" data-view="results errors text">Example results</a>
-    <a href="#about" data-view="about">About the benchmark</a>
+<a class="dh-skip" href="#main">Skip to content</a>
+<header class="dh-head">
+  <a class="dh-brand" href="#start"><img src="dhcraft/dhcraft-mark-watercolor-128.png" alt="" width="28" height="32"> MHD POS Benchmark</a>
+  <nav class="dh-nav" aria-label="Views">
+    <ul>
+      <li><a href="#start" data-view="start">Use it</a></li>
+      <li><a href="#results" data-view="results errors text">Example results</a></li>
+      <li><a href="#about" data-view="about">About the benchmark</a></li>
+    </ul>
   </nav>
+  <a class="repo-link" href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.36 1.09 2.94.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg> GitHub</a>
 </header>
 
-<main id="main" tabindex="-1">
+<main class="dh-page" id="main" tabindex="-1">
   <div id="start" class="start">
     <h1>Which of your language models tags Middle High German best?</h1>
     <p class="lead">Test the models you have access to on eight texts whose tags were checked by experts. Then let the one you choose give a part of speech to every word of your own transcriptions. You get an Excel table.</p>
-    <p>It runs on your own computer. You need no programming, and one of these:</p>
-    <ul>
-      <li>a subscription to language models that you can use in a coding harness, not only in the browser. Claude Code, Codex, the Antigravity CLI and the GitHub Copilot CLI are already set up here. Others <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark#evaluate-a-model">can be connected</a> through their command.</li>
-      <li>an API key from a provider such as OpenAI, Google or Mistral</li>
-      <li>a model on your own computer with Ollama</li>
-    </ul>
+    <figure class="hero-figure">
+      <ol class="gloss hero" id="example">
+        <li class="gl"><span class="g">PRO</span><span class="w" lang="gmh">er</span></li>
+        <li class="gl"><span class="g">VRB</span><span class="w" lang="gmh">tet</span></li>
+        <li class="gl"><span class="g">PRO</span><span class="w" lang="gmh">im</span></li>
+        <li class="gl"><span class="g">NOM</span><span class="w" lang="gmh">leit</span></li>
+        <li class="gl wrong"><span class="g">ADJ</span><span class="w" lang="gmh">gnugeſ</span><span class="x">ADJ, PRO or ADV?</span></li>
+      </ol>
+      <figcaption class="note">From the Kaiserchronik. Above each word is the tag of the experts. For the last word, three models gave three different tags: adjective, pronoun and adverb.</figcaption>
+    </figure>
+    <p>You need no programming. The benchmark runs on your computer, but most models do not: your transcription is sent to the company whose model you use. <a href="#start?section=your-text">See where your text goes</a>.</p>
+    <p><a class="dh-btn" href="#results">See example results</a></p>
 
     <h2>Let your AI agent do it</h2>
-    <p>A coding harness is a program in which a language model works as an agent and can run commands on your computer, for example Claude Code, Codex, Antigravity, Cursor or OpenCode. Open the one you use in an empty folder and paste this text. The agent runs the benchmark for you. Which models are tested is a separate choice.</p>
-    <div class="copybox">
+    <p>A <dfn>coding harness</dfn> is a program in which a language model works as an agent and can run commands on your computer. Claude Code, Codex, Antigravity, Cursor and OpenCode are examples, and there are many more. Open yours in an empty folder and paste this text:</p>
+    <div class="dh-code agent-text">
       <pre id="agent-text">Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
 
 1. Clone the repository. If the program "uv" is missing, ask me before you install it. Run "uv run mhd-bench doctor" in the repository and tell me which models I can test.
@@ -43,67 +53,78 @@
 5. Tell me where the Excel table is and how to read it.
 
 Never tag words yourself, and never change the test texts. If a command fails, show me its message.</pre>
-      <button type="button" class="copy" data-copy="agent-text">Copy the text</button>
+      <p class="agent-buttons">
+        <button type="button" class="copy dh-btn dh-btn--primary" data-copy="agent-text">Copy the text</button>
+        <button type="button" class="dh-btn" id="agent-more" aria-controls="agent-text" aria-expanded="true" hidden>Show the whole text</button>
+      </p>
     </div>
-    <p>Save your transcription as plain text first. In Word: Save as, Plain text, then choose Unicode (UTF-8).</p>
+    <p>The agent only operates the benchmark. Which models it tests is a separate question, and it will ask you. You can use:</p>
+    <ul>
+      <li>a subscription whose models work in a coding harness, not only in the browser. Claude Code, Codex, the Antigravity CLI and the GitHub Copilot CLI need no further setup. You can add any other harness that takes commands, see <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark#evaluate-a-model">the option <code>--harness</code></a>.</li>
+      <li>an API key from a provider such as OpenAI, Google or Mistral</li>
+      <li>a model on your own computer with Ollama</li>
+    </ul>
+    <p>No harness yet? Take the one that belongs to your subscription: <a href="https://code.claude.com/docs/en/setup">Claude Code</a> for Claude, <a href="https://developers.openai.com/codex">Codex</a> for ChatGPT, <a href="https://antigravity.google/docs">Antigravity</a> for Google.</p>
+    <p>Save your transcription as plain text before you start. In Word: Save as, Plain text, then choose Unicode (UTF-8).</p>
     <details>
       <summary>Or type the commands yourself</summary>
     <ol>
       <li>
         <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. It fetches Python and everything else for you. On Windows, in PowerShell:</p>
-        <pre>winget install --id=astral-sh.uv -e</pre>
+        <figure class="dh-code"><pre>winget install --id=astral-sh.uv -e</pre></figure>
         <p>On a Mac or Linux:</p>
-        <pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+        <figure class="dh-code"><pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre></figure>
       </li>
       <li>
         <p>Get the benchmark. Close the terminal, open a new one and type:</p>
-        <pre>git clone https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
-cd mhd-pos-tagging-benchmark</pre>
+        <figure class="dh-code"><pre>git clone https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+cd mhd-pos-tagging-benchmark</pre></figure>
         <p class="note">No git? <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/archive/refs/heads/main.zip">Download the ZIP file</a>, unpack it and open a terminal in that folder.</p>
       </li>
       <li>
         <p>Test your models. The command finds the programs you have, shows its plan and asks before it starts.</p>
-        <pre>uv run mhd-bench try</pre>
+        <figure class="dh-code"><pre>uv run mhd-bench try</pre></figure>
       </li>
       <li>
         <p>Tag your own text with the model you choose.</p>
-        <pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre>
+        <figure class="dh-code"><pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre></figure>
       </li>
     </ol>
     </details>
     <details>
       <summary>Use an API key or Ollama</summary>
       <p>Name the models yourself, as <code>provider:model</code>, with commas between them:</p>
-      <pre>uv run mhd-bench try --models gemini:gemini-3.1-pro-preview,ollama:qwen2.5:14b</pre>
+      <figure class="dh-code"><pre>uv run mhd-bench try --models gemini:gemini-3.1-pro-preview,ollama:qwen2.5:14b</pre></figure>
       <p><code>uv run mhd-bench doctor</code> shows which keys it finds and how to set one. Models on your own computer get the text in pieces of 20 words, because they lose count in longer lists. That takes longer: about 100 minutes for the test texts with a model of 14 billion parameters on our computer.</p>
     </details>
     <details>
       <summary>Use your own tags</summary>
       <p>Without further settings the models use the 16 tags of the Mittelhochdeutsche Begriffsdatenbank, such as NOM for nouns. For other tags, write a text file with one tag per line, then a tab and a short explanation, and add it to the command:</p>
-      <pre>uv run mhd-bench tag my-text.txt --models claude:opus --tags my-tags.txt</pre>
+      <figure class="dh-code"><pre>uv run mhd-bench tag my-text.txt --models claude:opus --tags my-tags.txt</pre></figure>
       <p>The benchmark does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
     </details>
 
     <h2>What you get</h2>
-    <p>First, an answer to which model to use. On our computer on 19 December 2026 it took 11 minutes and said: use any of these three, they are practically equal. The others are less than 1 point behind the best.</p>
-    <div class="scroll"><table class="sheet" aria-label="Example of a benchmark result">
+    <p>First, an answer to which model to use. On our computer on 19 December 2026 it took 11 minutes and said: use any of these three, they are practically equal. The second and third are less than 1 point behind the first.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Example of a benchmark result"><table class="sheet">
       <thead><tr><th scope="col">Model</th><th scope="col">Score</th><th scope="col">Without haben/sîn/werden</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
       <tbody>
         <tr><td>antigravity:gemini-4-carbon-low</td><td>92.8%</td><td>95.5%</td><td>4 min</td><td>best score</td></tr>
         <tr><td>codex:gpt-6.3-astra</td><td>92.5%</td><td>95.2%</td><td>9 min</td><td>practically equal</td></tr>
-        <tr><td>claude:opus</td><td>92.2%</td><td>94.9%</td><td>11 min</td><td>practically equal</td></tr>
+        <tr><td>claude:opus (claude-opus-5-5)</td><td>92.2%</td><td>94.9%</td><td>11 min</td><td>practically equal</td></tr>
       </tbody>
     </table></div>
+    <p class="note">This was a run of its own, in which every text went to the model whole. The numbers in the <a href="#results">example results</a> come from other runs and differ a little.</p>
     <p>The score is the share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). The third column leaves out <i>haben</i>, <i>sîn</i> and <i>werden</i>, because <a href="#about?section=vex">ReM handles the tags of these verbs differently</a>. Good models are often so close that you can take the faster or cheaper one. The benchmark says so, and it says when the texts are not enough to decide.</p>
-    <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order.</p>
+    <p>The eight texts are prose and verse of the twelfth and thirteenth centuries that ReM files under religion, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order.</p>
     <p>Then, a table of your text with one row per word. From the beginning of the Nibelungenlied:</p>
-    <div class="scroll"><table class="sheet" aria-label="Example of the tagged table">
+    <div class="scroll" tabindex="0" role="region" aria-label="Example of the tagged table"><table class="sheet">
       <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">word</th><th scope="col">sent_as</th><th scope="col">tag</th></tr></thead>
       <tbody>
-        <tr><td>23</td><td>3</td><td>weinen</td><td></td><td>NOM</td></tr>
-        <tr><td>24</td><td>3</td><td>und</td><td></td><td>CCNJ</td></tr>
-        <tr><td>25</td><td>3</td><td>von</td><td></td><td>PRP</td></tr>
-        <tr><td>26</td><td>3</td><td>kla⸗gen</td><td>klagen</td><td>NOM</td></tr>
+        <tr><td>23</td><td>3</td><td lang="gmh">weinen</td><td></td><td>NOM</td></tr>
+        <tr><td>24</td><td>3</td><td lang="gmh">und</td><td></td><td>CCNJ</td></tr>
+        <tr><td>25</td><td>3</td><td lang="gmh">von</td><td></td><td>PRP</td></tr>
+        <tr><td>26</td><td>3</td><td lang="gmh">kla⸗gen</td><td lang="gmh">klagen</td><td>NOM</td></tr>
         <tr><td>27</td><td>4</td><td>,</td><td></td><td></td></tr>
       </tbody>
     </table></div>
@@ -112,7 +133,7 @@ cd mhd-pos-tagging-benchmark</pre>
 
     <h2>Check it on your own text</h2>
     <p>Two things show how well a model does on your own text.</p>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="Two ways to check a model on your own text"><table>
       <thead><tr><th scope="col"><span class="dim">You can</span></th><th scope="col">Decide the doubtful words</th><th scope="col">Build your own gold standard</th></tr></thead>
       <tbody>
         <tr><th scope="row">What you do</th><td>Tag with two models. You get a list of the words where they differ and choose the right tag for each.</td><td>Give every word of some passages the right tag by hand, before you look at any model.</td></tr>
@@ -124,27 +145,27 @@ cd mhd-pos-tagging-benchmark</pre>
     </table></div>
     <details>
       <summary>How to decide the doubtful words</summary>
-    <pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre>
-    <p>You get a second table, <code>my-text-decide.xlsx</code>. For the first 63 words of the Nibelungenlied it had these two rows:</p>
-    <div class="scroll"><table class="sheet" aria-label="Example of the list of doubtful words">
+    <figure class="dh-code"><pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre></figure>
+    <p>You get a second table, <code>my-text-decide.xlsx</code>. For the first 63 words of the Nibelungenlied it had these two rows (<code>no</code> also counts the punctuation marks):</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Example of the list of doubtful words"><table class="sheet">
           <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">before</th><th scope="col">word</th><th scope="col">after</th><th scope="col">answer_1</th><th scope="col">answer_2</th><th scope="col">your_choice</th></tr></thead>
           <tbody>
-            <tr><td>61</td><td>8</td><td>mohte sîn, Kriemhilt geheizen: si</td><td>wart</td><td>ein scœne wîp. dar umbe</td><td>VEX</td><td>VRB</td><td></td></tr>
-            <tr><td>67</td><td>9</td><td>wart ein scœne wîp. dar</td><td>umbe</td><td>muosen degene vil verliesen den</td><td>ADV</td><td>PRP</td><td></td></tr>
+            <tr><td>61</td><td>8</td><td>mohte sîn, Kriemhilt geheizen: si</td><td lang="gmh">wart</td><td>ein scœne wîp. dar umbe</td><td>VEX</td><td>VRB</td><td></td></tr>
+            <tr><td>67</td><td>9</td><td>wart ein scœne wîp. dar</td><td lang="gmh">umbe</td><td>muosen degene vil verliesen den</td><td>ADV</td><td>PRP</td><td></td></tr>
           </tbody>
         </table></div>
     <p>In the last column write 1 or 2 for the better answer, or 0 if both are wrong. You do not see which model gave which answer, so do this before you open the tagged table. Then run:</p>
-    <pre>uv run mhd-bench decide tagged/my-text-decide.xlsx</pre>
+    <figure class="dh-code"><pre>uv run mhd-bench decide tagged/my-text-decide.xlsx</pre></figure>
     </details>
     <details>
       <summary>How to get your own gold standard</summary>
     <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. You may not have to make it: ReM offers 406 tagged texts for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
-    <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>
+    <figure class="dh-code"><pre>uv run mhd-bench try --gold my-gold.xlsx</pre></figure>
     </details>
 
-    <h2>Where your text goes</h2>
+    <h2 id="your-text">Where your text goes</h2>
     <p>Models that you use through a subscription or an API run on the servers of a company, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
-    <div class="scroll"><table>
+    <div class="scroll" tabindex="0" role="region" aria-label="What each service may do with your text"><table>
       <thead><tr><th scope="col">Service</th><th scope="col">May the company train its models on your text?</th></tr></thead>
       <tbody>
         <tr><th scope="row">Claude Code</th><td>With a personal account only if the setting for it is on. <a href="https://code.claude.com/docs/en/data-usage">See Anthropic's page</a></td></tr>
@@ -168,10 +189,19 @@ cd mhd-pos-tagging-benchmark</pre>
   <div id="view"></div>
 </main>
 
-<footer class="site-footer">
-  <p>Texts and gold tags: Referenzkorpus Mittelhochdeutsch (ReM) 2.1, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, excerpts with tags mapped to the MHDBDB tagset. Benchmark code: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. <a href="#about?section=cite">How to cite</a>.</p>
-  <p><a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">Code, runs and documentation on GitHub</a></p>
+<footer class="dh-foot">
+  <div class="dh-foot__frame">
+    <p class="dh-foot__brand"><img src="dhcraft/dhcraft-mark-watercolor-128.png" alt="" width="28" height="32">
+      <span><strong>MHD POS Benchmark</strong><br>A site of <a href="https://dhcraft.org">Digital Humanities Craft</a></span></p>
+    <nav class="dh-foot__links" aria-label="Project">
+      <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">Code, runs and documentation</a>
+      <a href="#about?section=cite">How to cite</a>
+      <a href="https://dhcraft.org/imprint/">Imprint</a>
+    </nav>
+    <p class="dh-foot__licence">Texts and gold tags: Referenzkorpus Mittelhochdeutsch (ReM) 2.1, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, excerpts with tags mapped to the MHDBDB tagset. Benchmark code: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. <a href="dhcraft/LICENSE.md">Shared web files</a>: MIT. The DHCraft logo may not be reused.</p>
+  </div>
 </footer>
+<script type="module" src="dhcraft/dhcraft-copy.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

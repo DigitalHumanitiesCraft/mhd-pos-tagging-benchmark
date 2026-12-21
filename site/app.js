@@ -64,6 +64,7 @@ function load(path) {
 const nf = new Intl.NumberFormat("en-US");
 const int = (n) => nf.format(n);
 const pct = (x, d = 2) => (x === null || x === undefined ? "none" : (x * 100).toFixed(d));
+const share = (x) => (x === null || x === undefined ? "none" : `${pct(x, 1)}%`);
 const pp = (x) => (x > 0 ? "+" : x < 0 ? "\u2212" : "") + Math.abs(x).toFixed(2);
 const pval = (p) => (p < 0.0001 ? "< 0.0001" : p.toFixed(4));
 const num = (text, cls = "") => h("td", { class: `num ${cls}` }, text);
@@ -133,14 +134,13 @@ async function results(params) {
     load("meta.json"), load("leaderboard.json"), load("variance.json"), load("deltas.json"),
     load(`tokens/${HERO.doc}.json`)]);
   const key = Object.hasOwn(board.groups, params.get("group")) ? params.get("group") : MAIN_GROUP;
-  const main = board.groups[MAIN_GROUP];
-  const tied = main.runs.filter((r) => r.indistinguishable_from_best).length;
-  const best = main.runs[0];
+  const { runs } = board.groups[key];
+  const tied = runs.filter((r) => r.indistinguishable_from_best).length;
   return [
-    heroSentence(hero, meta),
-    h("h1", {}, `The best of ${main.runs.length} model setups tags ${pct(best.accuracy, 1)}% of the words as the experts did`),
+    h("h1", {}, `${runs.length > 1 ? `The best of ${runs.length} model setups` : runs[0].model} tags ${pct(runs[0].accuracy, 1)}% of the words as the experts did`),
     h("p", { class: "lead" },
-      `${tied} of the ${main.runs.length}, the best included, are too close to call. The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts from the Referenzkorpus Mittelhochdeutsch, with tags checked by experts.`),
+      `${runs.length > 1 ? `${tied} of the ${runs.length}, the best included, are too close to call. ` : ""}The test set is ${int(meta.benchmark.tokens_evaluable)} words from ${meta.benchmark.documents} Middle High German texts from the Referenzkorpus Mittelhochdeutsch, with tags checked by experts.`),
+    heroSentence(hero, meta, key),
     leaderboard(meta, board, key, variance, deltas),
     board.groups[key].runs.length > 1 ? pairSection(board.groups[key], key, params) : null,
     varianceSection(variance),
@@ -148,8 +148,8 @@ async function results(params) {
   ];
 }
 
-function heroSentence(doc, meta) {
-  const runIdx = doc.runs.map((r, i) => [r, i]).filter(([r]) => groupOf(r) === MAIN_GROUP).map(([, i]) => i);
+function heroSentence(doc, meta, key) {
+  const runIdx = doc.runs.map((r, i) => [r, i]).filter(([r]) => groupOf(r) === key).map(([, i]) => i);
   const items = doc.sentences[HERO.sentence].map((t) => {
     if (!t.p) return h("li", { class: "gl plain" }, h("span", { class: "g" }), h("span", { class: "w", lang: "gmh" }, t.f), h("span", { class: "x" }));
     const counts = new Map();
@@ -158,13 +158,13 @@ function heroSentence(doc, meta) {
       if (tag !== t.g) counts.set(tag, (counts.get(tag) || 0) + 1);
     }
     const wrong = [...counts].sort((a, b) => b[1] - a[1])
-      .map(([tag, n]) => (n === runIdx.length ? `all ${n} say ${tag}` : `${n} of ${runIdx.length} say ${tag}`)).join(", ");
+      .map(([tag, n]) => (runIdx.length === 1 ? `the model says ${tag}` : n === runIdx.length ? `all ${n} say ${tag}` : `${n} of ${runIdx.length} say ${tag}`)).join(", ");
     return h("li", { class: `gl ${wrong ? "wrong" : ""}` },
       h("span", { class: "g" }, t.g), h("span", { class: "w", lang: "gmh" }, t.f), h("span", { class: "x" }, wrong));
   });
-  return h("figure", { style: "margin:0" },
+  return h("figure", { class: "hero-figure" },
     h("ol", { class: "gloss hero" }, items),
-    h("figcaption", { class: "note hero-caption" },
+    h("figcaption", { class: "note" },
       `From the ${doc.title}. Above each word the tag given by the experts, below it in red what the models say instead. `,
       link("about", { section: "vex" }, "Why this verb is disputed")));
 }
@@ -175,7 +175,7 @@ function leaderboard(meta, board, key, variance, deltas) {
   const scale = scaleFor(group.runs.flatMap((r) => r.wilson));
   const several = group.runs.length > 1;
   const heads = ["Model", ["Accuracy", "num"], [h("div", {}, "With 95% interval", axis(scale)), ""], ["Without haben, s\u00een, werden", "num"], ["Macro F1", "num"], ["Run time", "num"]];
-  if (several) heads.splice(3, 0, "Against the best");
+  if (several) heads.splice(2, 0, "Against the best");
   const rows = group.runs.flatMap((r) => {
     const id = `d-${r.id.replace(/[^a-z0-9]/gi, "-")}`;
     const detail = h("tr", { class: "detail", id, hidden: true }, h("td", { colspan: heads.length }, h("div", { class: "in-view" }, runDetail(r))));
@@ -187,14 +187,14 @@ function leaderboard(meta, board, key, variance, deltas) {
       },
     }, r.model);
     const cells = [
-      h("th", { scope: "row" }, button),
+      h("th", { scope: "row" }, button, h("span", { class: "route" }, r.route ? `through ${r.route}` : "tool not recorded")),
       num(`${pct(r.accuracy)}%`, "strong"),
-      h("td", { style: "width:34%" }, plotSvg(scale, [ciMark(scale, r.wilson), dotMark(scale, r.accuracy, several && !r.indistinguishable_from_best)],
+      h("td", { style: "width:30%" }, plotSvg(scale, [ciMark(scale, r.wilson), dotMark(scale, r.accuracy, several && !r.indistinguishable_from_best)],
         `${pct(r.accuracy)}%, interval ${pct(r.wilson[0])} to ${pct(r.wilson[1])}%`)),
     ];
-    if (several) cells.push(h("td", { class: r.indistinguishable_from_best ? "dim" : "" },
+    if (several) cells.splice(2, 0, h("td", { class: r.indistinguishable_from_best ? "dim" : "" },
       r.id === group.best ? "highest score" : r.indistinguishable_from_best ? "too close to call" : "behind"));
-    cells.push(num(`${pct(r.va_excluded.accuracy)}%`), num(r.macro_f1.toFixed(3)), num(duration(r.wall_seconds), r.wall_seconds ? "" : "dim"));
+    cells.push(num(`${pct(r.va_excluded.accuracy)}%`), num(`${pct(r.macro_f1, 1)}%`), num(duration(r.wall_seconds), r.wall_seconds ? "" : "dim"));
     return [h("tr", {}, cells), detail];
   });
   const options = [
@@ -210,12 +210,13 @@ function leaderboard(meta, board, key, variance, deltas) {
       h("li", {}, legendSvg(true), "behind the best"),
       h("li", {}, `${group.robust_pairs} of ${group.family_size} pairs of models differ after correction for multiple tests`)) : null,
     h("p", { class: "note" }, `Compare models only inside one table. Each row shows one run, and the same model run again has landed up to ${(Math.max(...variance.models.map((m) => m.summary.accuracy.range)) * 100).toFixed(2)} points away, see `,
-      h("a", { href: "#results", onclick: (e) => { e.preventDefault(); document.getElementById("variance").scrollIntoView(); } }, "three runs of one model"), "."));
+      link("results", { group: key, section: "variance" }, "three runs of one model"), "."),
+    h("p", { class: "note" }, "The three models on the ", h("a", { href: "#start" }, "start page"), " come from another run, of 19 December, with every text sent whole. The words differ too. There, \u201cpractically equal\u201d means that the gap to the best is under 1 point, its margin of error included. Here, \u201cbehind\u201d means that the statistical test can tell the two runs apart, even when the gap is smaller than that."));
 }
 function legendSvg(behind) {
   const svg = s("svg", { viewBox: "0 0 30 14", class: "key", "aria-hidden": "true" });
-  svg.append(s("line", { x1: 2, x2: 28, y1: 7, y2: 7, stroke: "var(--lapis-soft)", "stroke-width": 4, "stroke-linecap": "round" }));
-  svg.append(s("circle", { cx: 15, cy: 7, r: 5, fill: behind ? "var(--surface)" : "var(--lapis)", stroke: behind ? "var(--lapis)" : "var(--surface)", "stroke-width": 2 }));
+  svg.append(s("line", { x1: 2, x2: 28, y1: 7, y2: 7, class: "ci" }));
+  svg.append(s("circle", { class: behind ? "dot behind" : "dot", cx: 15, cy: 7, r: 5 }));
   return svg;
 }
 function groupNote(info, cut, total) {
@@ -335,7 +336,7 @@ async function errors(params) {
     h("section", {}, h("h2", {}, "By part of speech"),
       table("Sorted by how often the tag occurs. F1 combines precision (how many words given this tag deserve it) and recall (how many that deserve it got it).",
         ["Tag", "Meaning", ["Words", "num"], ["Precision", "num"], ["Recall", "num"], ["F1", "num"], ""],
-        tags.map((t) => h("tr", {}, h("th", { scope: "row" }, t.tag), h("td", {}, TAG_NAMES[t.tag] || ""), num(int(t.support)), num(pct(t.precision, 1)), num(pct(t.recall, 1)), num(pct(t.f1, 1), "strong"), bar(t.f1 || 0))), "wide")),
+        tags.map((t) => h("tr", {}, h("th", { scope: "row" }, t.tag), h("td", {}, TAG_NAMES[t.tag] || ""), num(int(t.support)), num(share(t.precision)), num(share(t.recall)), num(share(t.f1), "strong"), bar(t.f1 || 0))), "wide")),
     reviewSection(review),
   ];
 }
@@ -375,13 +376,25 @@ async function text(params) {
 
   const panel = h("aside", { class: "word-panel empty", "aria-live": "polite" },
     h("p", {}, "Select a word to see its lemma, its original tag and what every current run said."));
+  const hint = [...panel.childNodes];
   let pressed = null;
+  const close = () => {
+    if (!pressed) return;
+    pressed.setAttribute("aria-pressed", "false");
+    pressed.focus({ preventScroll: true });
+    pressed = null;
+    panel.classList.add("empty");
+    panel.replaceChildren(...hint);
+  };
   const choose = (btn, t) => {
+    if (pressed === btn) { close(); return; }
     if (pressed) pressed.setAttribute("aria-pressed", "false");
     pressed = btn;
     btn.setAttribute("aria-pressed", "true");
     panel.classList.remove("empty");
-    panel.replaceChildren(...wordPanel(doc, t));
+    panel.replaceChildren(
+      h("button", { type: "button", class: "close", "aria-label": "Close", onclick: close }, "\u00d7"), ...wordPanel(doc, t));
+    panel.scrollTop = 0;
     // On a narrow screen the panel is a sheet at the bottom: keep the word above it.
     // Near the top of the page the sheet moves up with the first scroll, so look again.
     const uncover = (again) => requestAnimationFrame(() => {
@@ -394,11 +407,11 @@ async function text(params) {
     uncover(2);
   };
   const body = h("div", {});
-  const more = h("button", { class: "more", type: "button" });
+  const more = h("button", { class: "more dh-btn", type: "button" });
   let shown = 0;
   const addPage = () => {
     for (const x of sentences.slice(shown, shown + PAGE)) {
-      body.append(h("div", { class: "sentence" }, h("span", { class: "sn" }, String(x.n)), x.tokens.map((t) => {
+      const words = x.tokens.map((t) => {
         const bad = isWrong(t);
         const btn = h("button", {
           type: "button", class: `gl ${bad ? "wrong" : ""} ${t.p ? "" : "plain"}`, "aria-pressed": "false",
@@ -406,7 +419,8 @@ async function text(params) {
         }, h("span", { class: "g" }, t.p ? t.g : ""), h("span", { class: "w", lang: "gmh" }, t.f), h("span", { class: "x" }, bad ? doc.tags[t.p[ri]] : ""));
         btn.addEventListener("click", () => choose(btn, t));
         return btn;
-      })));
+      });
+      body.append(h("div", { class: "sentence" }, h("span", { class: "sn" }, String(x.n)), withMarks(x.tokens, words)));
     }
     shown = Math.min(shown + PAGE, sentences.length);
     const left = sentences.length - shown;
@@ -423,8 +437,19 @@ async function text(params) {
       select("Tags from", runOptions(meta), id, (v) => state({ run: v })),
       h("label", { class: "check" }, h("input", { type: "checkbox", checked: onlyErrors, onchange: (e) => state({ only: e.target.checked ? "errors" : "" }) }), "Only sentences with errors")),
     h("p", {}, `${short(id)} tags ${int(words.length - wrong)} of ${int(words.length)} words as the experts did. Above each word stands the experts' tag, below it in red the model's where it differs. Grey words, such as Latin, are not scored.`),
-    h("div", { class: "reader" }, h("div", {}, sentences.length ? body : h("p", {}, "No errors in this text. Clear the filter to read it."), more), panel),
+    h("div", { class: "reader", onkeydown: (e) => { if (e.key === "Escape") close(); } }, h("div", {}, sentences.length ? body : h("p", {}, "No errors in this text. Clear the filter to read it."), more), panel),
   ];
+}
+
+// A punctuation mark goes into one unbreakable group with the word before it.
+function withMarks(tokens, elements) {
+  const out = [];
+  elements.forEach((el, i) => {
+    const mark = !tokens[i].p && /^\p{P}+$/u.test(tokens[i].f);
+    if (mark && out.length) out[out.length - 1].push(el);
+    else out.push([el]);
+  });
+  return out.map((group) => (group.length > 1 ? h("span", { class: "keep" }, group) : group[0]));
 }
 
 function wordPanel(doc, t) {
@@ -486,14 +511,14 @@ async function about() {
         h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.user_template)),
       h("h2", { id: "own" }, "Test your own tagger"),
       h("p", {}, "This works for any tagger, not only for language models. ", h("a", { href: "#start" }, "Get the benchmark"), ", which includes the test set. Add a column ", h("code", {}, "tag"), " to ", h("code", {}, "benchmark/v1/input.tsv"), " and fill it. Then score the file:"),
-      h("pre", {}, "uv run mhd-bench score my-tags.tsv"),
+      h("figure", { class: "dh-code" }, h("pre", {}, "uv run mhd-bench score my-tags.tsv")),
       h("p", {}, "To add your result to this page, open an issue in the ", h("a", { href: `${REPO}/issues` }, "repository"), "."),
       h("h2", { id: "cite" }, "Cite and reuse"),
       h("p", {}, "To cite the benchmark:"),
       h("p", {}, "Steiner, Christian (2026). ", h("em", {}, "MHD POS Tagging Benchmark"), " (Version 0.1.0) [Software]. Digital Humanities Craft. ", h("a", { href: REPO }, REPO)),
       h("p", {}, "The texts and tags come from ReM. If you use them, also cite the corpus:"),
       h("p", {}, meta.citation_rem),
-      h("p", {}, `The excerpts and their tags may be shared under ${meta.licenses.rem}. The benchmark code is under ${meta.licenses.code}. The typeface is Junicode by Peter S. Baker, under the SIL Open Font License.`)),
+      h("p", {}, `The excerpts and their tags may be shared under ${meta.licenses.rem}. The benchmark code is under ${meta.licenses.code}. The Middle High German words are set in Junicode by Peter S. Baker, the rest in Sora and Instrument Sans, all under the SIL Open Font License.`)),
   ];
 }
 
@@ -505,12 +530,36 @@ const START = document.getElementById("start");
 const SUBNAV = document.getElementById("subnav");
 let turn = 0;
 let lastView = null;
+// Set by a click on a link inside the page. Filters change the hash too, but they must not move the page.
+let followed = false;
+
+function move(view, params) {
+  const target = params.get("section") && document.getElementById(params.get("section"));
+  if (target) target.scrollIntoView();
+  else if (followed || (lastView !== null && lastView !== view)) window.scrollTo(0, 0);
+  followed = false;
+  lastView = view;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href^='#']");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (a.classList.contains("dh-skip")) {
+    // "#main" is no view, so the address stays as it is.
+    e.preventDefault();
+    const main = document.getElementById("main");
+    main.focus({ preventScroll: true });
+    main.scrollIntoView();
+    return;
+  }
+  followed = true;
+  if (a.getAttribute("href") === location.hash) { e.preventDefault(); render(); }
+});
 
 async function render() {
   const mine = ++turn;
   let { view, params } = readHash();
-  if (!Object.hasOwn(VIEWS, view)) { view = "start"; params = new URLSearchParams(); }
-  document.querySelectorAll("nav a").forEach((a) => (a.dataset.view.split(" ").includes(view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (view !== "start" && !Object.hasOwn(VIEWS, view)) { view = "start"; params = new URLSearchParams(); }
+  document.querySelectorAll("a[data-view]").forEach((a) => (a.dataset.view.split(" ").includes(view) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${TITLES[view]}, MHD POS Benchmark`;
   START.hidden = view !== "start";
   SUBNAV.hidden = !["results", "errors", "text"].includes(view);
@@ -518,8 +567,7 @@ async function render() {
   if (view === "start") {
     STATUS.hidden = true;
     VIEW.replaceChildren();
-    if (lastView !== null && lastView !== view) window.scrollTo(0, 0);
-    lastView = view;
+    move(view, params);
     return;
   }
   STATUS.hidden = VIEW.childElementCount > 0;
@@ -540,13 +588,20 @@ async function render() {
     const again = VIEW.querySelectorAll(".filters select, .filters input")[focused];
     if (again) again.focus({ preventScroll: true });
   }
-  const section = params.get("section");
-  const target = section && document.getElementById(section);
-  if (target) target.scrollIntoView();
-  else if (lastView !== null && lastView !== view) window.scrollTo(0, 0);
-  lastView = view;
+  move(view, params);
 }
 window.addEventListener("hashchange", render);
+
+// The text for the agent is long. It starts folded, and without this script it is all there.
+const MORE = document.getElementById("agent-more");
+function foldAgentText(folded) {
+  document.getElementById("agent-text").classList.toggle("folded", folded);
+  MORE.setAttribute("aria-expanded", String(!folded));
+  MORE.textContent = folded ? "Show the whole text" : "Show less";
+}
+MORE.hidden = false;
+MORE.addEventListener("click", () => foldAgentText(MORE.getAttribute("aria-expanded") === "true"));
+foldAgentText(true);
 
 document.querySelectorAll("button[data-copy]").forEach((button) => {
   const label = button.textContent;
@@ -556,7 +611,8 @@ document.querySelectorAll("button[data-copy]").forEach((button) => {
       await navigator.clipboard.writeText(source.textContent.trim());
       button.textContent = "Copied";
     } catch {
-      // No access to the clipboard: select the text, so that Ctrl+C works.
+      // No access to the clipboard: show and select the text, so that Ctrl+C works.
+      foldAgentText(false);
       getSelection().selectAllChildren(source);
       button.textContent = "Selected, now press Ctrl+C";
     }

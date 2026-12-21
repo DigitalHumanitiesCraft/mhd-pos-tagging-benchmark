@@ -5,3 +5,6 @@ runs/** -text
 
 # The gold extract is checksummed and must stay byte-identical on every platform.
 benchmark/** -text
+
+# Shared DHCraft web files, an unchanged copy.
+site/dhcraft/** -text

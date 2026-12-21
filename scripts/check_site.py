@@ -140,7 +140,27 @@ def main() -> int:
         page.wait_for_function("document.querySelector('button.copy').textContent === 'Copied'")
         copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
         check(copied == page.locator("#agent-text").text_content().strip(), "the button copies another text")
-        for target in page.eval_on_selector_all("a[href^='#']:not(.skip)", "a => [...new Set(a.map(x => x.getAttribute('href')))]"):
+        def cut() -> bool:
+            return page.evaluate("(e => e.scrollHeight > e.clientHeight + 1)(document.getElementById('agent-text'))")
+        folded = cut()
+        page.locator("#agent-more").click()
+        check(folded and not cut(), "the button does not unfold the text for the agent")
+
+        # The example is typed into the page: words, gold tags and the three answers against the runs
+        spoken = page.eval_on_selector_all("#example .gl", "a => a.map(x => [x.querySelector('.w').innerText, x.querySelector('.g').innerText])")
+        source = load("tokens/M121S.json")
+        scored = [t for sent in source["sentences"] for t in sent if "p" in t]
+        at = next((i for i in range(len(scored)) if [[t["f"], t["g"]] for t in scored[i:i + len(spoken)]] == spoken), None)
+        check(at is not None, f"example on the start page is not in the test set: {spoken}")
+        answers = []
+        for run in ("gemini-4-carbon-low", "gpt-6.3-astra", "opus"):
+            lines = (SITE.parent / "runs/try-2026-12-19" / run / "predictions.jsonl").read_text(encoding="utf-8").splitlines()
+            tags = next(r["predictions"] for r in map(json.loads, lines) if r["document_id"] == "M121S")
+            answers.append(tags[at:at + len(spoken)] if at is not None else [])
+        check(all(a[:-1] == [g for _, g in spoken[:-1]] for a in answers), f"example: the models differ on another word: {answers}")
+        shown = page.inner_text("#example .x")
+        check(at is None or shown == "{}, {} or {}?".format(*(a[-1] for a in answers)), f"example shows {shown}, the runs say {answers}")
+        for target in page.eval_on_selector_all("a[href^='#']:not(.dh-skip)", "a => [...new Set(a.map(x => x.getAttribute('href')))]"):
             view = target[1:].split("?")[0]
             page.goto("about:blank")
             page.goto(base + target)
@@ -161,15 +181,21 @@ def main() -> int:
             robust = {frozenset((q["a"], q["b"])) for q in group["pairs"] if q["robust"]}
             want = []
             for r in group["runs"]:
-                row = [r["model"], pct(r["accuracy"])]
+                through = f"through {r['route']}" if r["route"] else "tool not recorded"
+                row = [f"{r['model']} {through}", pct(r["accuracy"])]
                 if group["pairs"]:
                     row.append("highest score" if r["id"] == group["best"]
                                else "behind" if frozenset((r["id"], group["best"])) in robust else "too close to call")
-                want.append([*row, pct(r["va_excluded"]["correct"] / r["va_excluded"]["tokens"]), f"{r['macro_f1']:.3f}"])
-            # column 2 is the plot, the last one the run time
-            cells = [[*row[:2], *row[3:-1]] for row in table_cells(page, "#view section:first-of-type")]
+                want.append([*row, pct(r["va_excluded"]["correct"] / r["va_excluded"]["tokens"]), pct(r["macro_f1"], 1)])
+            # the plot has no text, the last column is the run time
+            cells = [[" ".join(row[0].split()), *[c for c in row[1:-1] if c]]
+                     for row in table_cells(page, "#view section:first-of-type")]
             check(cells == want, f"{key}: page shows {cells}, data say {want}")
             runs_seen += len(cells)
+            title = page.inner_text("#view h1")
+            check(pct(group["runs"][0]["accuracy"], 1) in title, f"{key}: the title says {title}")
+            lead, tied = page.inner_text("#view .lead"), sum(r["indistinguishable_from_best"] for r in group["runs"])
+            check(not group["pairs"] or lead.startswith(f"{tied} of the {len(group['runs'])},"), f"{key}: the lead says {lead}")
             for r in group["runs"] if group["pairs"] else []:
                 page.goto("about:blank")
                 page.goto(f"{base}#results?group={key}&vs={r['id']}")
@@ -234,8 +260,11 @@ def main() -> int:
             page.goto("about:blank")
             page.goto(f"{base}#text?doc={d['id']}&run={run}")
             page.wait_for_selector("#view h1")
-            while page.locator(".more:visible").count():
+            for _ in range(100):  # not `while`: a button that never goes away must fail, not hang
+                if not page.locator(".more:visible").count():
+                    break
                 page.locator(".more").click()
+            check(page.locator(".more:visible").count() == 0, f"{d['id']}: the button for more sentences stays")
             shown = page.locator("button.gl:not(.plain)").count()
             red = page.locator("button.gl.wrong").count()
             check(shown == len(words) and red == len(words) - right,
@@ -249,10 +278,59 @@ def main() -> int:
         page.locator("button.gl:not(.plain)").first.focus()
         page.keyboard.press("Enter")
         check(page.locator(".word-panel h2").count() == 1, "Enter on a word does not open its panel")
+        page.keyboard.press("Escape")
+        check(page.locator(".word-panel h2").count() == 0, "Escape does not close the panel")
+        check(page.evaluate("document.activeElement.classList.contains('gl')"), "focus is lost after Escape")
+        page.locator("button.gl:not(.plain)").first.click()
+        page.locator("button.gl:not(.plain)").first.click()
+        check(page.locator(".word-panel h2").count() == 0, "a second click on the word does not close the panel")
         page.locator(".filters select").first.focus()
         page.locator(".filters select").first.select_option(docs[1]["id"])
         page.wait_for_function("t => document.querySelector('#view h1').innerText === t", arg=docs[1]["title"])
         check(page.evaluate("document.activeElement.tagName") == "SELECT", "focus is lost after a filter change")
+
+        # The skip link moves the focus and keeps the view
+        for view in ("results", "about", "start"):
+            page.goto("about:blank")
+            page.goto(f"{base}#{view}")
+            page.wait_for_selector("main h1:visible")
+            before = page.inner_text("main h1:visible")
+            page.locator(".dh-skip").focus()
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(200)
+            check(page.inner_text("main h1:visible") == before and page.url.endswith(f"#{view}"), f"skip link leaves {view}")
+            check(page.evaluate("document.activeElement.id") == "main", f"skip link does not focus the content of {view}")
+
+        # A link on the page moves to its target, also when the view stays. A filter never moves the page.
+        def top(selector: str) -> float:
+            page.wait_for_timeout(300)
+            return page.evaluate("s => document.querySelector(s).getBoundingClientRect().top", selector)
+        page.goto("about:blank")
+        page.goto(f"{base}#about?section=cite")
+        page.wait_for_selector("#cite")
+        check(abs(top("#cite")) < 700 and page.evaluate("scrollY") > 0, "a link to a section does not reach it")
+        page.goto("about:blank")
+        page.goto(f"{base}#start")
+        page.wait_for_selector("#start h1")
+        page.locator("a[href='#start?section=your-text']").click()
+        check(0 <= top("#your-text") < 200, "the link to where the text goes does not reach it")
+        page.goto("about:blank")
+        page.goto(f"{base}#about?section=cite")
+        page.wait_for_selector("#cite")
+        page.locator(".dh-nav a[href='#about']").evaluate("a => a.click()")
+        check(top("body") == 0, "the menu does not go to the top of the same view")
+        page.goto("about:blank")
+        page.goto(f"{base}#results")
+        page.wait_for_selector("#variance")
+        for _ in range(2):  # the second click finds the address unchanged
+            page.locator("a[href*='section=variance']").evaluate("a => a.click()")
+            check(0 <= top("#variance") < 200, "the link to the three runs does not reach them")
+            page.evaluate("scrollTo(0, 0)")
+        page.evaluate("scrollTo(0, 500)")
+        page.locator(".filters select").first.select_option("v2-c2000")
+        page.wait_for_function("document.querySelector('#view h1').innerText.includes('of 5')")
+        page.wait_for_timeout(200)
+        check(page.evaluate("scrollY") > 300, "a filter moves the page")
 
         # On a phone the panel is a sheet at the bottom. It must not hide the word.
         phone = browser.new_page(viewport={"width": 390, "height": 844})
@@ -267,6 +345,12 @@ def main() -> int:
         except PlaywrightTimeout:
             covered = True
         check(not covered, "phone: the panel covers the selected word")
+        phone.locator(".word-panel .close").click()
+        check(not phone.locator(".word-panel").is_visible(), "phone: the panel cannot be closed")
+        # A punctuation mark never starts a line
+        alone = phone.evaluate("""() => [...document.querySelectorAll('.keep')].filter(k =>
+            new Set([...k.children].map(c => Math.round(c.getBoundingClientRect().top))).size > 1).length""")
+        check(phone.locator(".keep").count() > 0 and alone == 0, f"phone: {alone} marks stand on another line than their word")
         browser.close()
     server.shutdown()
 
