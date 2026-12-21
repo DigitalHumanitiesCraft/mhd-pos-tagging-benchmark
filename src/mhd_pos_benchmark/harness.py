@@ -36,7 +36,9 @@ NAME_PATTERN = re.compile(r"[a-z0-9_-]+")
 MODEL = "{model}"
 PROMPT = "{prompt}"
 EXAMPLE = '--harness "opencode=opencode run -m {model}"'
-WINDOWS_LIMIT = 32_767
+# Measured 2026-12-21 with subprocess.run: a command line of 32,766 characters starts,
+# one of 32,767 fails with WinError 206.
+WINDOWS_LIMIT = 32_766
 
 _BRACES = re.compile(r"\{[^{}]*\}")
 _MODEL = re.compile(re.escape(MODEL))
@@ -122,7 +124,8 @@ def check_length(name: str, command: Sequence[str]) -> None:
     limit = command_line_limit()
     if limit is None:
         return
-    size = len(subprocess.list2cmdline(list(command)))
+    # The system counts 16-bit units, not characters.
+    size = len(subprocess.list2cmdline(list(command)).encode("utf-16-le")) // 2
     if size > limit:
         raise CommandTooLongError(
             f"The command for the harness '{name}' would be {size:,} characters long, and "

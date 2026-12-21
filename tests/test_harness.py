@@ -8,6 +8,8 @@ no network, no claude, codex or agy.
 from __future__ import annotations
 
 import shutil
+import subprocess
+import sys
 
 import pytest
 
@@ -124,9 +126,34 @@ class TestLength:
 
     def test_the_limit_of_windows(self, monkeypatch):
         monkeypatch.setattr(harness.sys, "platform", "win32")
-        assert harness.command_line_limit() == 32_767
+        assert harness.command_line_limit() == 32_766
         monkeypatch.setattr(harness.sys, "platform", "linux")
         assert harness.command_line_limit() is None
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the limit of Windows")
+class TestTheRealLimitOfWindows:
+    """Measured 2026-12-21: 32,766 characters start, 32,767 fail with WinError 206."""
+
+    @staticmethod
+    def command_of(size: int) -> list[str]:
+        base = [sys.executable, "-c", "pass"]
+        pad = size - len(subprocess.list2cmdline(base)) - 1   # a space comes before the argument
+        return [*base, "x" * pad]
+
+    def test_the_longest_command_is_accepted_and_starts(self):
+        cmd = self.command_of(32_766)
+        assert len(subprocess.list2cmdline(cmd)) == 32_766
+        harness.check_length("fake", cmd)
+        subprocess.run(cmd, check=True)
+
+    def test_one_more_character_is_refused_before_the_system_does(self):
+        cmd = self.command_of(32_767)
+        assert len(subprocess.list2cmdline(cmd)) == 32_767
+        with pytest.raises(harness.CommandTooLongError, match="Windows allows 32,766"):
+            harness.check_length("fake", cmd)
+        with pytest.raises(OSError, match="206"):
+            subprocess.run(cmd, check=True)
 
 
 class TestOptionsText:
