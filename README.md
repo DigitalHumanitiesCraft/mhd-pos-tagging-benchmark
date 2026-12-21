@@ -6,16 +6,20 @@ experts. Then let the one you choose tag your own transcriptions. You get an Exc
 table.
 
 It runs on your own computer and needs no programming. You need one of these:
-a subscription that you use in Claude Code, Codex, the Antigravity CLI or the
-GitHub Copilot CLI, an API key, or a model on your own computer with Ollama.
+
+- a subscription to language models that you can use in a coding harness, not only
+  in the browser. Claude Code, Codex, the Antigravity CLI and the GitHub Copilot CLI
+  are already set up here. Others [can be connected](#evaluate-a-model) through
+  their command.
+- an API key from a provider such as OpenAI, Google or Mistral
+- a model on your own computer with Ollama
 
 ## Let your AI agent do it
 
-For this you need a coding harness, a program in which a language model works as
-an agent and can run commands on your computer. Claude Code, Codex, Antigravity,
-Cursor and OpenCode are examples, others should work too. Open it in an empty
-folder and paste this text. The agent runs the benchmark for you. Which models are
-tested is a separate choice.
+A coding harness is a program in which a language model works as an agent and can
+run commands on your computer, for example Claude Code, Codex, Antigravity, Cursor
+or OpenCode. Open the one you use in an empty folder and paste this text. The
+agent runs the benchmark for you. Which models are tested is a separate choice.
 
 ```text
 Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
@@ -128,6 +132,11 @@ python -m http.server 8000 --directory site    # then open http://localhost:8000
 # Via CLI tool (Claude, Antigravity, Gemini CLI, Codex, Copilot, ...)
 mhd-bench evaluate --adapter cli \
   --preset claude --model claude-opus-5 --subset 3
+
+# Via the command of any other harness or tool: it gets the prompt as input
+# and prints the answer
+mhd-bench evaluate --adapter cli \
+  --cli-cmd "my-tool --flag" --model my-model --subset 3
 
 # Via API (OpenAI, Gemini, Mistral, Groq, Ollama, ...)
 mhd-bench evaluate --adapter api \
