@@ -200,6 +200,7 @@ button.gl[aria-pressed=true] { background: var(--wash); outline: 2px solid var(-
 .more:hover { border-color: var(--lapis); color: var(--lapis); }
 
 .prose h2 { margin-top: 3rem; }
+.prose a { overflow-wrap: anywhere; }
 .prose ul { padding-left: 1.2rem; }
 .prose li { margin: .3rem 0; }
 .tagset td:first-child, .tagset th { white-space: nowrap; }
