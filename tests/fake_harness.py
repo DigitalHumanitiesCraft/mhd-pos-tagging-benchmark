@@ -35,7 +35,10 @@ def main() -> int:
     rest = list(args)
     model = take(rest, "--model") or ""
     tag = take(rest, "--tag") or "NOM"
-    take(rest, "--api-key")   # a flag with a value, never the prompt
+    for flag in ("--api-key", "--password", "--token"):
+        take(rest, flag)      # a flag with a value, never the prompt
+    # a secret written in one word, as --password=VALUE or API_KEY=VALUE, is no prompt either
+    rest = [a for a in rest if not a.startswith(("--password=", "--token=", "API_KEY=", "KEY="))]
     delivery = "argument" if rest else "stdin"
     prompt = rest[0] if rest else sys.stdin.buffer.read().decode("utf-8")
     log = os.environ.get("FAKE_HARNESS_LOG")

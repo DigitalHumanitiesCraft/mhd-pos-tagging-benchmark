@@ -200,19 +200,62 @@ def command_digest(command: str) -> str:
     return hashlib.sha256(command.encode("utf-8")).hexdigest()
 
 
+def holds_secret(command: str) -> bool:
+    """Whether anything in the command looks like a key, token or password.
+
+    True if `redact` changes the canonical text, or the plain words joined with single
+    spaces (quotes gone, so a value with spaces is seen as the shell sees it), or any
+    single word. Then no part of the arguments is written anywhere: `redact` hides a
+    value only up to the first space, so a password with spaces would be left in part.
+    """
+    from mhd_pos_benchmark.adapters.run_metadata import redact
+
+    words = shlex.split(command)
+    texts = [canonical(command), " ".join(words), *words]
+    return any(redact(text) != text for text in texts)
+
+
+def secret_pieces(command: str) -> list[str]:
+    """The parts of the arguments of a command that holds a secret, longest first.
+
+    Used to hide them in what a failing program says (it may print its arguments).
+    The value of `--flag=value` and `NAME=value` counts, a flag alone does not, and a
+    word with a placeholder does not. Each value counts whole and by its single words.
+    """
+    pieces: set[str] = set()
+    for word in shlex.split(command)[1:]:
+        if MODEL in word or PROMPT in word:
+            continue
+        if "=" in word:
+            word = word.split("=", 1)[1]
+        elif word.startswith("-"):
+            continue
+        for piece in (word, *word.split()):
+            if piece:
+                pieces.add(piece)
+    return sorted(pieces, key=len, reverse=True)
+
+
+def hide_secret(text: str, command: str) -> str:
+    """`text` with the parts of the secret of `command` replaced by ***."""
+    if not holds_secret(command):
+        return text
+    for piece in secret_pieces(command):
+        text = text.replace(piece, "***")
+    return text
+
+
 def copyable(command: str) -> bool:
     """Whether the text can be printed for copying: it passes cmd, both PowerShells and Git Bash.
 
     Not if it holds a character those shells treat in double quotes (a word with a single
     quote counts), or something that looks like a key (that must never be printed).
     """
-    from mhd_pos_benchmark.adapters.run_metadata import redact
-
     if any(mark in command for mark in _NOT_COPYABLE):
         return False
     # A word with a single quote in it is written by `canonical` as '..'"'"'..', so the
     # double quote above already catches it.
-    return redact(command) == command
+    return not holds_secret(command)
 
 
 def option_text(name: str, command: str) -> str:

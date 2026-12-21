@@ -51,6 +51,8 @@ from mhd_pos_benchmark.harness import (
     check_command,
     check_length,
     fill,
+    hide_secret,
+    holds_secret,
     takes_prompt_argument,
 )
 
@@ -373,13 +375,25 @@ class GenericCliAdapter(ModelAdapter):
     def run_metadata_path(self) -> Path:
         return self._cache.directory / FILE_NAME
 
+    def _shown_command(self) -> str:
+        """The command as it may be written down. Hidden except for its program if it holds a secret."""
+        if self._words is not None and holds_secret(self._preset.command):
+            return f"{self._words[0]} ***"
+        return redact(self._preset.command)
+
+    def _hide(self, text: str) -> str:
+        """What a failing program said, without the secret words of a harness command."""
+        if self._words is None:
+            return text
+        return hide_secret(text, self._preset.command)
+
     def run_info(self) -> dict[str, Any]:
         """Static fields for run_metadata.json. Never the prompt text or a key."""
         info: dict[str, Any] = {
             "adapter": "cli",
             "model": self._model_name,
             "route": self._preset.name,
-            "command_template": redact(self._preset.command),
+            "command_template": self._shown_command(),
             "config_hash": self._cache.config_hash,
             "chunk_size": self._chunk_size,
             "prompt_sha256": hashlib.sha256(
@@ -540,7 +554,7 @@ class GenericCliAdapter(ModelAdapter):
                 if result.returncode != 0:
                     raise RuntimeError(
                         f"CLI exited with code {result.returncode}: "
-                        f"{error_text(result.stderr, result.stdout)}"
+                        f"{self._hide(error_text(result.stderr, result.stdout))}"
                     )
 
                 # Usage is metadata. An unreadable usage object must never

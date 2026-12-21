@@ -26,7 +26,7 @@ from mhd_pos_benchmark.modelspec import (
     parse_model_specs,
     read_models,
 )
-from tests.harness_helpers import command, option, read_log
+from tests.harness_helpers import PYTHON, command, option, read_log
 
 NODE = shutil.which("node")
 
@@ -354,8 +354,7 @@ class TestAdapter:
         )
         info = adapter.run_info()
         assert info["route"] == "fake" and info["adapter"] == "cli"
-        assert "{model}" in info["command_template"]
-        assert "sk-abcdef123456" not in info["command_template"] and "***" in info["command_template"]
+        assert info["command_template"] == f"{PYTHON} ***", "only the program is written down"
         assert info["isolation"]["isolate_cwd"] is True
 
     def test_metadata_of_a_plain_cli_cmd_is_unchanged(self, tmp_path, monkeypatch):
