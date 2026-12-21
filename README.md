@@ -9,8 +9,7 @@ It runs on your own computer and needs no programming. You need one of these:
 
 - a subscription to language models that you can use in a coding harness, not only
   in the browser. Claude Code, Codex, the Antigravity CLI and the GitHub Copilot CLI
-  are already set up here. Others [can be connected](#evaluate-a-model) through
-  their command.
+  are already set up here. You can [connect others](#connect-another-harness).
 - an API key from a provider such as OpenAI, Google or Mistral
 - a model on your own computer with Ollama
 
@@ -126,6 +125,31 @@ mhd-bench site-data --out site/data
 python -m http.server 8000 --directory site    # then open http://localhost:8000
 ```
 
+## Connect another harness
+
+`try` and `tag` know Claude Code, Codex, the Antigravity CLI and the GitHub Copilot
+CLI. Any other program works too if it takes a prompt on the command line and prints
+the answer. Give it a name and its command, then use that name with a model:
+
+```bash
+uv run mhd-bench try --harness "opencode=opencode run -m {model}" \
+  --models opencode:PROVIDER/MODEL,claude:opus
+```
+
+- `{model}` stands where the name of the model goes. It is required.
+- The prompt goes in through standard input. If your program wants it as an argument,
+  write `{prompt}` as a word of its own.
+- The program starts in an empty folder, so write full paths to your own files, with
+  forward slashes.
+- Do not write a key or a password into the command. Keep it in the settings of the
+  program or in an environment variable.
+- The benchmark stores the name of the program and a fingerprint of the command, not
+  the command itself. Note it down if you want to cite the run.
+
+A harness adds instructions of its own to the prompt. The benchmark cannot switch
+these off for a program it does not know, so the score is that of the model in this
+harness. The example follows the source code of OpenCode and was not run here.
+
 ## Evaluate a Model
 
 ```bash
@@ -210,7 +234,7 @@ Corpus directory is auto-detected if omitted.
 | `--model NAME` | Model name for display and caching |
 | `--preset NAME` | `claude`, `antigravity`, `gemini`, `codex`, `copilot` (for `--adapter cli`) |
 | `--cli-cmd CMD` | Custom CLI command, when no preset fits |
-| `--harness NAME=COMMAND` | For `try` and `tag`: a program of your own, for example `"opencode=opencode run -m {model}"`, then `--models opencode:MODEL`. `{model}` is required, `{prompt}` as a word of its own passes the text as an argument, else it goes in through standard input. The program starts in an empty folder, so write full paths to your own files. Do not write a key or a password into the command: keep it in the settings of the harness or in an environment variable. The benchmark stores the name of the program and a fingerprint of the command, not the command itself, so note it down if you want to cite the run. |
+| `--harness NAME=COMMAND` | For `try` and `tag`: a program of your own, see [Connect another harness](#connect-another-harness) |
 | `--provider NAME` | `openai`, `gemini`, `mistral`, `groq` (for `--adapter api`) |
 | `--api-key [VALUE]` | API key; bare flag prompts interactively |
 | `--api-base URL` | Custom API base URL (for local models) |
@@ -246,6 +270,7 @@ Corpus directory is auto-detected if omitted.
 | Code, documentation, predictions in `runs/`, analyses | [CC BY-NC-SA 4.0](LICENSE) |
 | `benchmark/v1/`, and the texts in the web page: excerpts from ReM | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cite ReM |
 | Typeface Junicode in `site/fonts/` | [SIL Open Font License 1.1](site/fonts/OFL.txt) |
+| `site/dhcraft/`: shared files of the DHCraft websites | [MIT, fonts OFL 1.1, the logo may not be reused](site/dhcraft/LICENSE.md) |
 
 ## How to cite
 

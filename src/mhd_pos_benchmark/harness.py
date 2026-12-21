@@ -23,7 +23,7 @@ Rules of a command:
   Refused, with a full path in the message:
   the first word if it is not an absolute path and contains a slash, or if
   `shutil.which` finds it at a path that is not absolute (Windows searches the
-  current folder first and then answers `.\run.CMD`), and any other word that is
+  current folder first and answers with a relative path), and any other word that is
   by itself the name of an existing file with an extension (`cfg.json`).
   Also refused: a first word that starts with ~, and `~` or a word that starts
   with `~/` anywhere else (nothing replaces it, the command is not run through

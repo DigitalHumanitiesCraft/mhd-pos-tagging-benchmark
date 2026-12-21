@@ -1511,3 +1511,31 @@ lists a run name twice is refused.
 
 The four published files (`docs/analysis/v2-2026-12/stats-*.json`) hold every pair
 once: 28 of 28 twice, 10 of 10 twice. No published number changes.
+
+## 2026-12-21: Any coding harness, and the web page after three reviews
+
+**`--harness NAME=COMMAND`** connects a program that `try` and `tag` do not know.
+The command is split without a shell, `{model}` is required, and the prompt goes in
+through standard input or in place of `{prompt}`. The program starts in an empty
+folder. Relative paths, `~` and commands that Windows would cut are refused before
+the first request.
+
+The command itself is not stored, only the name of the program and a fingerprint.
+Two earlier versions tried to recognise keys and passwords in it and to hide them.
+Reviews found cases that got through both times: a password with spaces, a token that
+starts with a hyphen, a key in the same word as `{model}`. Such a list is never
+complete, so now nothing has to be recognised. The price is that a run cannot be
+repeated from its files alone if nobody noted the command.
+
+Tested with an imitated harness, and once with Claude Code connected this way. Not
+tested with OpenCode or Cursor.
+
+**Web page.** Three reviews were compared before anything was changed. The page now
+has the DHCraft look (`site/dhcraft` is an unchanged copy of the shared files). The
+start page opens with a sentence from the *Kaiserchronik* on which three models give
+three different tags. The text for the agent starts folded. The results say by which
+route a model was reached, F1 is in percent like everything else, and the start page
+and the results explain why their numbers differ: they come from different runs.
+
+`check_site.py` now also checks the links, the keyboard and the typed-in example. It
+found a button "Show 0 more of 0 sentences" that should have been hidden.

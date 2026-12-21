@@ -13,8 +13,8 @@ One of these:
 
 - **A subscription** to language models that you can use in a coding harness, not
   only in the browser. Claude Code, Codex, the Antigravity CLI and the GitHub Copilot
-  CLI are already set up here. Others
-  [can be connected](../../README.md#evaluate-a-model) through their command.
+  CLI are already set up here. You can
+  [connect others](../../README.md#connect-another-harness).
 - **An API key**, for example from OpenAI, Google or Mistral.
 - **A model on your own computer** with [Ollama](https://ollama.com). Models with
   `cloud` in their name run on the servers of Ollama instead.
