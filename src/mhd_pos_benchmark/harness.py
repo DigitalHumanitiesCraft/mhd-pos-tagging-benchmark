@@ -19,7 +19,7 @@ Rules of a command:
   text to tag is passed there. Without it the text goes in through standard input.
 - No other `{...}` is allowed.
 - A backslash is refused: the splitting would drop it from a Windows path.
-- The first word is the program and is stored. `NAME=value` in its place is refused.
+- The first word is the program. `NAME=value` in its place is refused.
 - The program starts in an empty folder, so write full paths to your own files.
   Refused, with a full path in the message:
   the first word if it is not an absolute path and contains a slash, or if
@@ -99,7 +99,7 @@ def check_command(name: str, command: str) -> list[str]:
                     f"{where} has the placeholder {found}. Only {MODEL} and {PROMPT} can be used."
                 )
     if _ASSIGNMENT.match(words[0]):
-        # The value is not repeated: it may be a key, and the first word is stored as the program.
+        # The value is not repeated: it may be a key.
         raise ValueError(
             f"{where} starts with a variable ({words[0].split('=', 1)[0]}=...). The first word is "
             f"the program. Set the variable in the terminal before you run mhd-bench."

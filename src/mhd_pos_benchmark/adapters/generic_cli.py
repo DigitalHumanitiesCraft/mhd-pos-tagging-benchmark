@@ -379,9 +379,9 @@ class GenericCliAdapter(ModelAdapter):
             "adapter": "cli",
             "model": self._model_name,
             "route": self._preset.name,
-            # The arguments of a harness may hold a key: only its program is written down.
+            # A harness command may hold a key in any word: only its name (`route`) is written.
             "command_template": (redact(self._preset.command) if self._words is None
-                                 else f"{self._words[0]} (arguments not recorded)"),
+                                 else "(not recorded)"),
             "config_hash": self._cache.config_hash,
             "chunk_size": self._chunk_size,
             "prompt_sha256": hashlib.sha256(

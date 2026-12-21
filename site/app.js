@@ -538,7 +538,7 @@ let followed = false;
 
 function move(view, params) {
   const target = params.get("section") && document.getElementById(params.get("section"));
-  if (target && (followed || lastView !== view)) {
+  if (target) {
     // The focus goes along, so that Tab and a screen reader continue from there.
     target.tabIndex = -1;
     target.focus({ preventScroll: true });

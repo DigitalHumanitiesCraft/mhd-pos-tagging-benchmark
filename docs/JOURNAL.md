@@ -1517,14 +1517,16 @@ once: 28 of 28 twice, 10 of 10 twice. No published number changes.
 **`--harness NAME=COMMAND`** connects a program that `try` and `tag` do not know.
 The command is split without a shell, `{model}` is required, and the prompt goes in
 through standard input or in place of `{prompt}`. The program starts in an empty
-folder. The usual mistakes are refused before the first request: a program or a file
-named by a relative path, `~`, a variable in front of the program, and a command that
-Windows would cut. A path inside a word (`--config=cfg.json`) is not recognised.
+folder. Usual mistakes are refused before the first request: a relative path to the
+program, the relative name of an existing file with an extension, `~/`, `NAME=value` in
+front of the program, and a command that Windows would cut. The list is not complete,
+`harness.py` says what is not recognised.
 
-The command itself is not stored, only the name of the program and a fingerprint.
+No word of the command is stored, only the name given to the harness and a fingerprint.
 Two earlier versions tried to recognise keys and passwords in it and to hide them.
 Reviews found cases that got through both times: a password with spaces, a token that
-starts with a hyphen, a key in the same word as `{model}`. Such a list is never
+starts with a hyphen, a key in the same word as `{model}`. A third version stored the
+first word as the program, and in PowerShell a key can stand there. Such a list is never
 complete, so now nothing has to be recognised. The price is that a run cannot be
 repeated from its files alone if nobody noted the command.
 

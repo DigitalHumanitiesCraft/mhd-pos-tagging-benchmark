@@ -143,8 +143,8 @@ uv run mhd-bench try --harness "opencode=opencode run -m {model}" \
   forward slashes.
 - Do not write a key or a password into the command. Keep it in the settings of the
   program, or in an environment variable that you set before you run `mhd-bench`.
-- The benchmark stores the name of the program and a fingerprint of the command, not
-  the command itself. Note it down if you want to cite the run.
+- The benchmark stores the name you gave and a fingerprint of the command, not the
+  command itself. Note it down if you want to cite the run.
 
 A harness adds instructions of its own to the prompt. The benchmark cannot switch
 these off for a program it does not know, so the score is that of the model in this

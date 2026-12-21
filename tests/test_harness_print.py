@@ -22,8 +22,10 @@ from click.testing import CliRunner
 
 from mhd_pos_benchmark import cli as cli_module
 from mhd_pos_benchmark import cli_tagging, cli_try, harness
-from mhd_pos_benchmark.modelspec import parse_harnesses, read_models
+from mhd_pos_benchmark.adapters.generic_cli import WrapperRefusedError
+from mhd_pos_benchmark.modelspec import ModelSpec, parse_harnesses, read_models
 from mhd_pos_benchmark.preselect import Preselection
+from mhd_pos_benchmark.trial import explain_failure
 from tests.gold_helpers import make_rows, write_table
 from tests.harness_helpers import PYTHON, command, option, quoted, read_log
 
@@ -178,14 +180,14 @@ COMMAND_PARAMS = [pytest.param(c, id=f"c{i}") for i, c in enumerate(COMMANDS)]
 
 
 def words_to_look_for(extra: str) -> list[re.Pattern]:
-    """Every word of the command after the program, with the model put in, as a pattern.
+    """Every word of the command, the program too, with the model put in, as a pattern.
 
     A word is not found inside a longer word or flag (`--model` inside `--models`). The
     words of a value that has spaces are looked for one by one. The JSON form of a word
     (`\\u00e4`) is looked for too, because the files are JSON.
     """
     found: set[str] = set()
-    for word in shlex.split(command(extra))[1:]:
+    for word in shlex.split(command(extra)):
         for name in ("m", "bad"):
             filled = word.replace("{model}", name)
             found.update([filled, *filled.split()])
@@ -248,14 +250,47 @@ class TestNoArgumentIsWrittenInAnyFile:
                  for p in patterns if p.search(text)]
         assert leaks == []
 
-    def test_the_metadata_names_the_program_only(self, log, tmp_path):
+    def test_the_metadata_holds_no_word_of_the_command(self, log, tmp_path):
         result = try_(["--harness", option(extra=" --fast value17"), "--models", "fake:m",
                        "--yes", "--results-dir", str(tmp_path / "res")])
         assert result.exit_code == 0, result.output
         meta = json.loads((tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8"))
-        assert meta["runs"][0]["command_template"] == f"{PYTHON} (arguments not recorded)"
+        assert meta["runs"][0]["command_template"] == "(not recorded)"
         state = json.loads((tmp_path / "res" / "fake" / "m" / "try_state.json").read_text("utf-8"))
         assert len(state["command_sha256"]) == 64
+
+    @pytest.mark.parametrize("flow", ["try", "gold"])
+    @pytest.mark.parametrize("bad", [
+        pytest.param(c, id=f"b{i}") for i, c in enumerate([
+            '$env:API_KEY="secretword"; tool -m {model}',
+            "='secretword'; tool -m {model}",
+            '"set API_KEY=secretword" && tool -m {model}',
+            "API-KEY=secretword tool -m {model}",
+            "secretword -m {model}",
+        ])])
+    def test_a_first_word_that_is_no_program_is_in_no_file(self, log, tmp_path, bad, flow):
+        args = ["--harness", option(), "--harness", f"bad={bad}", "--models", "fake:m,bad:m", "--yes"]
+        if flow == "try":
+            args += ["--results-dir", str(tmp_path / "res")]
+        else:
+            args += ["--gold", str(write_table(tmp_path / "g.xlsx", make_rows(60), keep=("word", "tag")))]
+        result = try_(args)
+        written = everything_written_below(tmp_path)
+        assert "The program 'bad' is not installed" in written["summary.json"], result.output
+        assert [name for name, text in written.items() if "secretword" in text] == []
+
+    @pytest.mark.parametrize("error", [
+        RuntimeError("No API key provided. --key secretword"),
+        RuntimeError("unknown model, --key secretword"),
+        RuntimeError("401 unauthorized --key secretword"),
+        RuntimeError("--key secretword"),
+        FileNotFoundError("secretword"),
+        harness.CommandTooLongError("secretword"),
+        WrapperRefusedError("secretword"),
+    ], ids=[f"e{i}" for i in range(7)])
+    def test_no_explanation_for_a_file_repeats_the_command_or_the_output(self, error):
+        spec = ModelSpec(route="mine", model="m", command="secretword --key secretword -m {model}")
+        assert "secretword" not in explain_failure(spec, error, show_output=False)
 
     def test_the_follow_up_line_in_a_file_has_the_placeholder_and_the_console_the_command(
             self, log, tmp_path):

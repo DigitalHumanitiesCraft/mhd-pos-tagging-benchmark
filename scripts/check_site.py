@@ -345,6 +345,18 @@ def main() -> int:
             page.locator("a[href*='section=variance']").evaluate("a => a.click()")
             check(0 <= top("#variance") < 200, "the link to the three runs does not reach them")
             page.evaluate("scrollTo(0, 0)")
+        # An address typed or opened as a bookmark in the same tab
+        for view, section in (("about", "cite"), ("results", "variance"), ("start", "your-text")):
+            page.goto("about:blank")
+            page.goto(f"{base}#{view}")
+            page.wait_for_selector(f"#{section}")
+            page.goto(f"{base}#{view}?section={section}")
+            check(page.evaluate("scrollY") > 0 or top(f"#{section}") < 700, f"address of {section} in the same tab does not reach it")
+            check(top(f"#{section}") < 700, f"address of {section} in the same tab stops short")
+        page.goto("about:blank")
+        page.goto(f"{base}#results?section=variance")
+        page.wait_for_selector("#variance")
+        page.wait_for_timeout(300)
         page.evaluate("scrollTo(0, 500)")
         page.locator(".filters select").first.select_option("v2-c2000")
         page.wait_for_function("document.querySelector('#view h1').innerText.includes('of 5')")

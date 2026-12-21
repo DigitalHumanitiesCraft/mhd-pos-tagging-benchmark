@@ -209,7 +209,7 @@ class TestProgramInTheCurrentFolder:
 
 
 class TestVariableInFrontOfTheProgram:
-    """`API_KEY=... tool` is how a shell sets a variable. The first word is stored, so it is refused."""
+    """`API_KEY=... tool` is how a shell sets a variable. Nothing does that here."""
 
     @pytest.mark.parametrize("command", [
         "API_KEY=secretword tool -m {model}", "'API_KEY=secret word' tool -m {model}", "x=secretword -m {model}"])
@@ -480,7 +480,7 @@ class TestAdapter:
         )
         info = adapter.run_info()
         assert info["route"] == "fake" and info["adapter"] == "cli"
-        assert info["command_template"] == f"{PYTHON} (arguments not recorded)"
+        assert info["command_template"] == "(not recorded)"
         assert info["isolation"]["isolate_cwd"] is True
 
     def test_metadata_of_a_plain_cli_cmd_is_unchanged(self, tmp_path, monkeypatch):

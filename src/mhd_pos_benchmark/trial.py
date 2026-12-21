@@ -565,16 +565,17 @@ def explain_failure(
 ) -> str:
     """One or two plain sentences: what went wrong and what to do.
 
-    `show_output=False` leaves out what the program printed (for a file: a harness
-    program may print its own arguments).
+    `show_output=False` is for a file. For a harness command no word of the command and
+    nothing the program printed is repeated: the harness goes by the name it was given.
     """
     raw = " ".join(str(error).split())
     low = raw.lower()
     short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
     shown = f" ({short})" if show_output else ""
-    program = spec.program
+    hidden = spec.is_custom and not show_output
+    program = spec.route if hidden else spec.program
     if isinstance(error, CommandTooLongError):
-        return f"{spec} cannot be started. {raw}"
+        return f"{spec} cannot be started. " + ("The command is too long." if hidden else raw)
     if isinstance(error, WrapperRefusedError) and spec.is_custom:
         return (f"{spec} cannot be started. Windows would cut the text at its first line "
                 f"break, because '{program}' starts through a wrapper file. Write the command "
@@ -586,7 +587,7 @@ def explain_failure(
                     f"under a new name.")
         return (f"{spec} has results from an earlier version of this program, which called the "
                 f"model in another way. Add --fresh to test the model again.")
-    if "no api key provided" in low:
+    if "no api key provided" in low and not hidden:
         return f"{spec} needs an API key. {raw.partition('provided. ')[2]}"
     if is_miscount(error):
         return (f"{spec} gave back the wrong number of tags, also when it was asked again. "
