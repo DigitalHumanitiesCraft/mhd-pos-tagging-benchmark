@@ -232,4 +232,11 @@ Corpus directory is auto-detected if omitted.
 | `benchmark/v1/`, and the texts in the web page: excerpts from ReM | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cite ReM |
 | Typeface Junicode in `site/fonts/` | [SIL Open Font License 1.1](site/fonts/OFL.txt) |
 
-To cite the benchmark, see [CITATION.cff](CITATION.cff).
+## How to cite
+
+> Steiner, Christian (2026). *MHD POS Tagging Benchmark* (Version 0.1.0)
+> [Software]. Digital Humanities Craft.
+> https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
+
+If you use the test texts or their tags, also cite ReM, see
+[benchmark/v1](benchmark/v1/README.md). Both are in [CITATION.cff](CITATION.cff).

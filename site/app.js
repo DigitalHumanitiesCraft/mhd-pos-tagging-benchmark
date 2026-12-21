@@ -487,7 +487,9 @@ async function about() {
       h("pre", {}, `git clone ${REPO}\ncd mhd-pos-tagging-benchmark\npip install -e .\nmhd-bench score my-tags.tsv`),
       h("p", {}, "Language models with an API or a command line tool run directly, see the ", h("a", { href: `${REPO}/blob/main/docs/guides/GETTING-STARTED.md` }, "guide to the first run"), ". To add your result to this page, open an issue in the ", h("a", { href: `${REPO}/issues` }, "repository"), "."),
       h("h2", { id: "cite" }, "Cite and reuse"),
-      h("p", {}, "The texts and tags come from ReM. If you use them, cite the corpus:"),
+      h("p", {}, "To cite the benchmark:"),
+      h("p", {}, "Steiner, Christian (2026). ", h("em", {}, "MHD POS Tagging Benchmark"), " (Version 0.1.0) [Software]. Digital Humanities Craft. ", h("a", { href: REPO }, REPO)),
+      h("p", {}, "The texts and tags come from ReM. If you use them, also cite the corpus:"),
       h("p", {}, meta.citation_rem),
       h("p", {}, `The excerpts and their tags may be shared under ${meta.licenses.rem}. The benchmark code is under ${meta.licenses.code}. The typeface is Junicode by Peter S. Baker, under the SIL Open Font License.`)),
   ];

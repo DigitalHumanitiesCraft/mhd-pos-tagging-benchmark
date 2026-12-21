@@ -1422,8 +1422,7 @@ best one after the correction over all pairs of its table.
 **CI.** `.github/workflows/check.yml` runs the tests and both checks on every push
 to `main`. It does not deploy the page.
 
-**Open.** The co-authors have not been asked yet whether they want to be named in
-`CITATION.cff`. `claude-fable-5-2` at chunk size 200 has no reasoning level in its
+**Open.** `claude-fable-5-2` at chunk size 200 has no reasoning level in its
 metadata, so the page says "not recorded" there, while the README of the runs
 says "model default".
 
