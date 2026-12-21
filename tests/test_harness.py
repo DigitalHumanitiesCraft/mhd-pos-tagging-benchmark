@@ -7,9 +7,11 @@ no network, no claude, codex or agy.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -115,6 +117,76 @@ class TestRelativePaths:
         for text in (f"python {full} -m {{model}}", "opencode run -m {model} data", "tool noext -m {model}",
                      "tool -m {model} missing.py", "tool -m {model} --flag=x.y"):
             harness.check_command("o", text)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows starts programs of the current folder")
+class TestProgramInTheCurrentFolder:
+    """`run.cmd` or `run` in the current folder: which() answers `.\\run.cmd`, and the program
+    then starts in the empty folder and is not found."""
+
+    @pytest.fixture(autouse=True)
+    def current_folder_is_searched(self, monkeypatch):
+        # This shell sets the variable, and that hides the problem.
+        monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)
+
+    @pytest.fixture
+    def here(self, tmp_path, monkeypatch):
+        folder = tmp_path / "here"
+        folder.mkdir()
+        monkeypatch.chdir(folder)
+        return folder
+
+    @pytest.mark.parametrize("written", ["run.cmd --model {model}", "run --model {model}"])
+    def test_a_cmd_file_of_the_current_folder_is_refused_with_the_full_path(self, here, written):
+        (here / "run.cmd").write_text("@echo off\r\n", encoding="utf-8")
+        with pytest.raises(ValueError) as info:
+            harness.check_command("o", written)
+        text = str(info.value)
+        assert (here / "run.cmd").as_posix() in text and "empty folder" in text
+
+    @pytest.mark.parametrize("written", ["run.exe --model {model}", "run --model {model}"])
+    def test_an_exe_file_of_the_current_folder_is_refused(self, here, written):
+        (here / "run.exe").write_bytes(b"MZ")
+        with pytest.raises(ValueError, match="run.exe"):
+            harness.check_command("o", written)
+
+    def test_a_program_on_the_path_passes(self, here, tmp_path, monkeypatch):
+        tools = tmp_path / "tools"
+        tools.mkdir()
+        (tools / "tool.cmd").write_text("@echo off\r\n", encoding="utf-8")
+        monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ['PATH']}")
+        assert harness.check_command("o", "tool --model {model}")[0] == "tool"
+
+    def test_a_program_that_is_not_found_anywhere_is_left_to_the_start(self, here):
+        assert harness.check_command("o", "no-such-program-here --model {model}")
+
+    def test_a_relative_entry_of_the_path_is_refused_too(self, here, monkeypatch):
+        (here / "bin").mkdir()
+        (here / "bin" / "tool.cmd").write_text("@echo off\r\n", encoding="utf-8")
+        monkeypatch.setenv("PATH", f"bin{os.pathsep}{os.environ['PATH']}")
+        with pytest.raises(ValueError, match="bin/tool.cmd"):
+            harness.check_command("o", "tool --model {model}")
+
+    def test_the_current_folder_may_be_a_path_entry_itself(self, here, monkeypatch):
+        (here / "run.cmd").write_text("@echo off\r\n", encoding="utf-8")
+        monkeypatch.setenv("PATH", f"{here}{os.pathsep}{os.environ['PATH']}")
+        assert harness.check_command("o", "run --model {model}")[0] == "run"
+
+
+class TestTilde:
+    def test_a_program_in_the_home_folder(self):
+        with pytest.raises(ValueError) as info:
+            harness.check_command("o", "~/bin/tool --model {model}")
+        home = Path("~/bin/tool").expanduser().as_posix()
+        assert home in str(info.value) and "~" in str(info.value)
+
+    def test_a_file_in_the_home_folder_as_another_word(self):
+        with pytest.raises(ValueError) as info:
+            harness.check_command("o", "tool --model {model} ~/cfg.json")
+        assert Path("~/cfg.json").expanduser().as_posix() in str(info.value)
+
+    def test_a_tilde_inside_a_word_is_left_alone(self):
+        assert harness.check_command("o", "tool --model {model} a~b --x=~")
 
 
 class TestFill:

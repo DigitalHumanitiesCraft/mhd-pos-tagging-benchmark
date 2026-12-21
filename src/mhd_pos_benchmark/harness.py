@@ -20,7 +20,13 @@ Rules of a command:
 - No other `{...}` is allowed.
 - A backslash is refused: the splitting would drop it from a Windows path.
 - The program starts in an empty folder, so write full paths to your own files.
-  A relative path to a file is refused, and the message names the full path.
+  What is recognised and refused, with the full path named in the message:
+  the program given by a relative path (a slash in the first word), the program
+  found only in the current folder (`run.cmd` or `run.exe` there), a first word
+  or another word that starts with ~ (nothing replaces it), and any other word
+  that is by itself the name of an existing file with an extension (`cfg.json`).
+  Not recognised: a path inside a word (`--config=cfg.json`), a file without an
+  extension, and a file that does not exist yet.
 
 Placeholders are replaced in one pass over the words of the command, so braces
 inside a model name or inside the text are never replaced a second time.
@@ -29,8 +35,10 @@ inside a model name or inside the text are never replaced a second time.
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -108,14 +116,32 @@ def check_command(name: str, command: str) -> list[str]:
 def _check_paths(where: str, words: Sequence[str]) -> None:
     """The program starts in an empty folder: a relative path to a file would not be found."""
     first = words[0]
+    if first.startswith("~"):
+        raise ValueError(
+            f"{where} starts the program with ~ ({first}). The command is not run through a "
+            f"shell, so ~ is not replaced. Write the full path: "
+            f"{Path(first).expanduser().as_posix()}"
+        )
     if ("/" in first) and not Path(first).is_absolute():
         raise ValueError(
             f"{where} starts the program by a relative path ({first}). The program starts in "
             f"an empty folder, so write the full path: {Path(first).resolve().as_posix()}"
         )
+    in_folder = _found_in_the_current_folder(first)
+    if in_folder is not None:
+        raise ValueError(
+            f"{where} starts the program '{first}', which is found in the current folder. "
+            f"The program starts in an empty folder and would not find it, so write the full "
+            f"path: {in_folder}"
+        )
     for word in words[1:]:
         if PROMPT in word or MODEL in word:
             continue
+        if word == "~" or word.startswith("~/"):
+            raise ValueError(
+                f"{where} has {word}. The command is not run through a shell, so ~ is not "
+                f"replaced. Write the full path: {Path(word).expanduser().as_posix()}"
+            )
         path = Path(word)
         try:
             is_file = not path.is_absolute() and bool(path.suffix) and path.is_file()
@@ -127,6 +153,29 @@ def _check_paths(where: str, words: Sequence[str]) -> None:
                 f"starts in an empty folder and would not find it, so write the full path: "
                 f"{path.resolve().as_posix()}"
             )
+
+
+def _found_in_the_current_folder(program: str) -> str | None:
+    """The full path of `program` if it is found only because the current folder is searched.
+
+    Windows looks in the current folder first (unless NoDefaultCurrentDirectoryInExePath is
+    set), and `shutil.which` then answers `.\\run.cmd`. The program starts in another folder
+    and would not be found. A program on an absolute entry of PATH is fine, also when that
+    entry is the current folder.
+    """
+    found = shutil.which(program)
+    if found is None:
+        return None
+    path = Path(found)
+    full = path.resolve()
+    here = Path.cwd().resolve()
+    entries = [Path(e).resolve() for e in os.environ.get("PATH", "").split(os.pathsep)
+               if e and Path(e).is_absolute()]
+    if full.parent == here and here not in entries:
+        return full.as_posix()
+    if not path.is_absolute() and full.parent not in entries:
+        return full.as_posix()      # a relative entry of PATH (".", "bin")
+    return None
 
 
 def takes_prompt_argument(words: Sequence[str]) -> bool:
