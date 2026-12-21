@@ -47,6 +47,12 @@ from mhd_pos_benchmark.adapters.prompt_template import (
     parse_tag_response,
 )
 from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
+from mhd_pos_benchmark.harness import (
+    check_command,
+    check_length,
+    fill,
+    takes_prompt_argument,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +164,10 @@ _CUSTOM_PRESET = CliPreset(
 )
 
 
+class ForeignCacheError(ValueError):
+    """The cache folder holds answers that another command or call setup made."""
+
+
 def error_text(stderr: str | None, stdout: str | None) -> str:
     """What a program said when it failed: both ends of it.
 
@@ -199,8 +209,15 @@ class GenericCliAdapter(ModelAdapter):
         isolate_cwd: bool | None = None,
         reasoning_effort: str | None = None,
         tagset: TagSet | None = None,
+        harness: str | None = None,
     ) -> None:
         self._tagset = tagset or DEFAULT_TAGSET
+        # A harness named with `--harness` (see harness.py): `cli_cmd` is its command
+        # with {model}, and {prompt} where the text goes as an argument. `harness`
+        # is its name, which run_info records as the route.
+        self._words: list[str] | None = None
+        if harness is not None and (preset or not cli_cmd):
+            raise ValueError("A harness needs its command (cli_cmd) and no preset.")
         # Resolve preset or custom command
         if preset:
             self._preset = get_preset(preset)
@@ -217,11 +234,16 @@ class GenericCliAdapter(ModelAdapter):
             if self._preset.caveat:
                 logger.warning("Preset '%s': %s", preset, self._preset.caveat)
         elif cli_cmd:
+            delivery = "stdin"
+            if harness is not None:
+                self._words = check_command(harness, cli_cmd)
+                if takes_prompt_argument(self._words):
+                    delivery = "argument"
             self._preset = CliPreset(
-                name="custom",
+                name=harness or "custom",
                 command=cli_cmd,
                 system_prompt="embed",
-                prompt_delivery="stdin",
+                prompt_delivery=delivery,
                 response_format="raw",
             )
             self._model = model or model_name or f"cli-{shlex.split(cli_cmd)[0]}"
@@ -278,6 +300,8 @@ class GenericCliAdapter(ModelAdapter):
                     f"could not be bypassed (Node.js missing, or the wrapper points to a "
                     f"file that is not there). Install Node.js, or install "
                     f"{self._executable} again the way its maker describes for Windows."
+                    + (" Or write the command without {prompt}, so that the text is passed "
+                       "in another way." if self._words is not None else "")
                 )
             logger.warning(
                 "'%s' starts through the npm wrapper %s. A timeout will end only the "
@@ -327,7 +351,7 @@ class GenericCliAdapter(ModelAdapter):
         )
         if self._cache.foreign_documents:
             n = len(self._cache.foreign_documents)
-            raise ValueError(
+            raise ForeignCacheError(
                 f"{self._cache.directory} already holds predictions for {n} document(s) "
                 f"of this configuration that were made with a different or unrecorded "
                 f"command or call setup (first: {self._cache.foreign_documents[0]}). "
@@ -387,6 +411,15 @@ class GenericCliAdapter(ModelAdapter):
             full_prompt = _build_combined_prompt(self._tagset.system_prompt, user_prompt)
         else:
             full_prompt = user_prompt
+
+        # A harness of the researcher: the words of its command are checked and
+        # filled in one pass, so braces in the model name or the text stay as they are.
+        if self._words is not None:
+            in_argument = takes_prompt_argument(self._words)
+            cmd = fill(self._words, self._model, full_prompt if in_argument else None)
+            cmd[:1] = self._launcher or [self._resolved_executable]
+            check_length(preset.name, cmd)
+            return cmd, None if in_argument else full_prompt
 
         # Split first, substitute after: model names may contain spaces
         # (e.g. Antigravity's "Gemini 3.1 Pro (High)") and must stay one argument.

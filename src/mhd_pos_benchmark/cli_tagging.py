@@ -15,6 +15,8 @@ from pathlib import Path
 
 import click
 
+from mhd_pos_benchmark.harness import OPTION_HELP
+
 
 @click.group()
 def group() -> None:
@@ -57,16 +59,18 @@ def _show_text_summary(path: Path, prepared) -> None:
 @group.command()
 @click.argument("files", nargs=-1, required=True,
                 type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--models", required=True,
+@click.option("--models", default=None,
               help="One or two models, written ROUTE:MODEL, for example claude:opus,codex:gpt-5.6")
+@click.option("--harness", "harness_values", multiple=True, metavar="NAME=COMMAND",
+              help=OPTION_HELP)
 @click.option("--tags", "tags_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
               help="Your own tags: one line per tag, the tag, a tab, then its explanation.")
 @click.option("--out", "out", type=click.Path(file_okay=False, path_type=Path),
               help="Folder for the tables. Default: the folder 'tagged' next to your text.")
 @click.option("--yes", is_flag=True,
               help="Do not ask before the text is sent. The notice is still shown.")
-def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path | None,
-        yes: bool) -> None:
+def tag(files: tuple[Path, ...], models: str | None, harness_values: tuple[str, ...],
+        tags_file: Path | None, out: Path | None, yes: bool) -> None:
     """Tag the words of your own text files with one or two models.
 
     Each text becomes NAME-tagged.xlsx and NAME-tagged.tsv. With two models you
@@ -74,13 +78,21 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path 
     the better tag. Run the same command again after a stop to go on.
     """
     from mhd_pos_benchmark import tagging
+    from mhd_pos_benchmark.adapters.generic_cli import ForeignCacheError
     from mhd_pos_benchmark.adapters.prompt_template import TagSetError, load_tagset_file
     from mhd_pos_benchmark.data.plain_text import PlainTextError, read_text_file
-    from mhd_pos_benchmark.modelspec import parse_model_specs
+    from mhd_pos_benchmark.modelspec import check_harness_needs_models, read_models
     from mhd_pos_benchmark.tables import TableError, write_rows
 
     try:
-        specs = parse_model_specs(models)
+        check_harness_needs_models(models, harness_values)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
+    if not models:
+        raise click.UsageError("Missing option '--models'. Name one or two models, for "
+                               "example --models claude:opus")
+    try:
+        specs = read_models(models, harness_values)
     except ValueError as e:
         raise click.UsageError(str(e)) from e
     if len(specs) > 2:
@@ -143,6 +155,20 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path 
                 try:
                     adapters[(prepared.name, str(spec))] = tagging.build_adapter(
                         spec, out, prepared.name, tagset)
+                except ForeignCacheError as e:
+                    if not spec.is_custom:
+                        raise click.ClickException(
+                            f"{spec} cannot be used: {e}\nRun 'uv run mhd-bench doctor' to see "
+                            f"what is installed."
+                        ) from e
+                    # The answers saved here came from another command. Nothing is sent.
+                    folder = tagging.cache_dir_for(out, prepared.name, spec)
+                    raise click.ClickException(
+                        f"{spec} has saved answers for {prepared.name} that were made with "
+                        f"another command, and nothing was sent. Use the old command to go on, "
+                        f"or move this folder away to start again with the new one:\n"
+                        f"  {folder}"
+                    ) from e
                 except Exception as e:  # noqa: BLE001 - a missing program or key is explained to the user
                     raise click.ClickException(
                         f"{spec} cannot be used: {e}\nRun 'uv run mhd-bench doctor' to see what is "
@@ -176,7 +202,7 @@ def tag(files: tuple[Path, ...], models: str, tags_file: Path | None, out: Path 
                     adapter = adapters[(prepared.name, str(spec))]
                     with quiet_adapters():
                         results.append(
-                            tagging.tag_with_adapter(adapter, prepared, str(spec), _say)
+                            tagging.tag_with_adapter(adapter, prepared, str(spec), _say, spec)
                         )
                 _write_outputs(prepared, specs, results, tagset, out, write_rows, TableError)
         except tagging.TagError as e:
@@ -204,6 +230,10 @@ def _announce(sending, leaving) -> None:
     _say("\nYour text will be sent to:")
     for spec in leaving:
         _say(f"  {tagging.company_of(spec)} ({spec})")
+    for spec in leaving:
+        if spec.is_custom:
+            _say(f"For {spec.route} we cannot tell where the text goes. The program "
+                 f"'{spec.program}' decides that. Check its settings first.")
     _say("Whoever is named here gets a copy of your text. Only go on if you may share it.")
     if local:
         _say(f"On this computer, without sending it: {local}")

@@ -16,6 +16,8 @@ from pathlib import Path
 
 import click
 
+from mhd_pos_benchmark.harness import OPTION_HELP
+
 
 @click.group()
 def group() -> None:
@@ -65,6 +67,8 @@ def _other_models(found, chosen) -> list[str]:
     help="Models to test, written ROUTE:MODEL and separated by commas, for example "
          "claude:opus,codex:<model>. Without it, the programs on this computer decide.",
 )
+@click.option("--harness", "harness_values", multiple=True, metavar="NAME=COMMAND",
+              help=OPTION_HELP)
 @click.option("--yes", "-y", "yes", is_flag=True, help="Start without asking.")
 @click.option(
     "--fresh", is_flag=True,
@@ -102,9 +106,10 @@ def _other_models(found, chosen) -> list[str]:
          "for example M121S,M226.",
 )
 def try_command(
-    models: str | None, yes: bool, fresh: bool, chunk_size: int | None,
-    stored_runs: Path | None, results_dir: Path | None, resamples: int | None,
-    gold: Path | None, tags_file: Path | None, documents_arg: str | None,
+    models: str | None, harness_values: tuple[str, ...], yes: bool, fresh: bool,
+    chunk_size: int | None, stored_runs: Path | None, results_dir: Path | None,
+    resamples: int | None, gold: Path | None, tags_file: Path | None,
+    documents_arg: str | None,
 ) -> None:
     """Find out which of your models tags the test texts well.
 
@@ -113,6 +118,12 @@ def try_command(
     Your own texts are not used. With --gold, your own gold standard is used instead.
     """
     from mhd_pos_benchmark import trial
+    from mhd_pos_benchmark.modelspec import check_harness_needs_models
+
+    try:
+        check_harness_needs_models(models, harness_values)
+    except ValueError as e:
+        raise click.UsageError(str(e)) from e
 
     results_dir_given = results_dir is not None
     results_dir = results_dir or trial.DEFAULT_RESULTS_DIR
@@ -140,7 +151,8 @@ def try_command(
                 "--results-dir cannot be used with --gold. The results go to the folder tested "
                 "next to your gold standard."
             )
-        _try_gold(gold, tags_file, documents_arg, models, yes, fresh, chunk_size, resamples)
+        _try_gold(gold, tags_file, documents_arg, models, yes, fresh, chunk_size, resamples,
+                  harness_values)
         return
 
     try:
@@ -149,10 +161,10 @@ def try_command(
         raise click.ClickException(str(e)) from e
 
     if stored_runs is not None:
-        _show_stored(stored_runs, models, documents, resamples)
+        _show_stored(stored_runs, models, documents, resamples, harness_values)
         return
 
-    specs, found = _choose_models(models)
+    specs, found = _choose_models(models, harness_values)
     others = _other_models(found, specs) if found is not None else []
     hints = list(found.suggestions) if found is not None else []
 
@@ -208,17 +220,17 @@ def try_command(
     trial.write_summary(summary_path, summary)
 
 
-def _choose_models(models: str | None):
+def _choose_models(models: str | None, harness_values: tuple[str, ...] = ()):
     """The models to test and what the programs on this computer offer: (specs, found).
 
     `found` is None when models were named and the search for others failed.
     """
-    from mhd_pos_benchmark.modelspec import parse_model_specs
+    from mhd_pos_benchmark.modelspec import read_models
 
     found = None
     if models:
         try:
-            specs = parse_model_specs(models)
+            specs = read_models(models, harness_values)
         except ValueError as e:
             raise click.UsageError(str(e)) from e
         try:
@@ -284,6 +296,7 @@ def _rerun_command(gold: Path, tags_file: Path | None, ids: list[str] | None) ->
 def _try_gold(
     gold_path: Path, tags_file: Path | None, documents_arg: str | None, models: str | None,
     yes: bool, fresh: bool, chunk_size: int | None, resamples: int,
+    harness_values: tuple[str, ...] = (),
 ) -> None:
     """`try --gold`: the same steps as `try`, on the researcher's own gold standard."""
     from mhd_pos_benchmark import gold_trial, trial
@@ -321,7 +334,7 @@ def _try_gold(
     except trial.TrialError as e:
         raise click.ClickException(str(e)) from e
 
-    specs, found = _choose_models(models)
+    specs, found = _choose_models(models, harness_values)
     others = _other_models(found, specs) if found is not None else []
     hints = list(found.suggestions) if found is not None else []
     where = gold_trial.results_dir(gold_path, ids, tagset)
@@ -390,16 +403,17 @@ def _try_gold(
 
 def _show_stored(
     folder: Path, models: str | None, documents: list, resamples: int,
+    harness_values: tuple[str, ...] = (),
 ) -> None:
     """The answer from runs that are already saved. No model is asked."""
     from mhd_pos_benchmark import trial
     from mhd_pos_benchmark.adapters.cache import ResultCache
-    from mhd_pos_benchmark.modelspec import parse_model_specs
+    from mhd_pos_benchmark.modelspec import read_models
 
     if not models:
         raise click.UsageError("--stored-runs needs --models, so that every model has its route.")
     try:
-        specs = parse_model_specs(models)
+        specs = read_models(models, harness_values)
     except ValueError as e:
         raise click.UsageError(str(e)) from e
     if not folder.is_dir():

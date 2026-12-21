@@ -1,0 +1,159 @@
+"""A harness the researcher names by its command: `--harness NAME=COMMAND`.
+
+`try` and `tag` know claude, codex, antigravity and copilot by themselves. Any
+other program that can answer a prompt on the command line (OpenCode, Cursor CLI,
+a script of your own) is named like this:
+
+    --harness "opencode=opencode run -m {model}"
+    --harness "cursor=cursor-agent -p --model {model} {prompt}"
+
+and used in `--models` as `opencode:some-model`.
+
+Rules of a command:
+
+- It is split into words like a shell does, but it is never run through a shell.
+- `{model}` must occur. It is replaced by the model name, so the model that is
+  measured is always named in the command. It may stand inside a word
+  (`--model={model}`).
+- `{prompt}` is optional. If it occurs it must be a word of its own, and the
+  text to tag is passed there. Without it the text goes in through standard input.
+- No other `{...}` is allowed.
+- A backslash is refused: the splitting would drop it from a Windows path.
+
+Placeholders are replaced in one pass over the words of the command, so braces
+inside a model name or inside the text are never replaced a second time.
+"""
+
+from __future__ import annotations
+
+import re
+import shlex
+import subprocess
+import sys
+from collections.abc import Sequence
+
+NAME_PATTERN = re.compile(r"[a-z0-9_-]+")
+MODEL = "{model}"
+PROMPT = "{prompt}"
+EXAMPLE = '--harness "opencode=opencode run -m {model}"'
+WINDOWS_LIMIT = 32_767
+
+_BRACES = re.compile(r"\{[^{}]*\}")
+_MODEL = re.compile(re.escape(MODEL))
+
+
+OPTION_HELP = (
+    "A program of your own, written NAME=COMMAND, for example "
+    "\"opencode=opencode run -m {model}\". Then name its models in --models as "
+    "NAME:MODEL. {model} stands where the model name goes. If the command has {prompt} "
+    "as a word of its own, the text is passed there, else it goes in through standard "
+    "input. Write paths with forward slashes. You can give --harness more than once."
+)
+
+
+class CommandTooLongError(RuntimeError):
+    """The command line would be longer than the system allows. The message says what to do."""
+
+
+def check_command(name: str, command: str) -> list[str]:
+    """The words of a command with its placeholders, or ValueError that says what to write."""
+    where = f"The command of the harness '{name}'"
+    if not command or not command.strip():
+        raise ValueError(f"{where} is empty. Write it after the = sign, for example {EXAMPLE}")
+    if "\\" in command:
+        raise ValueError(
+            f"{where} has a backslash. Write the path with forward slashes, for example "
+            f"C:/Tools/opencode.exe, because a backslash would be lost when the command is read."
+        )
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        raise ValueError(
+            f"{where} has a quotation mark that is not closed. Check the quotes."
+        ) from None
+    if not words or not words[0].strip():
+        raise ValueError(f"{where} is empty. Write it after the = sign, for example {EXAMPLE}")
+    for word in words:
+        for found in _BRACES.findall(word):
+            if found not in (MODEL, PROMPT):
+                raise ValueError(
+                    f"{where} has the placeholder {found}. Only {MODEL} and {PROMPT} can be used."
+                )
+    if MODEL in words[0] or PROMPT in words[0]:
+        raise ValueError(f"{where} starts with a placeholder. The first word is the program.")
+    if not any(MODEL in word for word in words):
+        raise ValueError(
+            f"{where} needs {MODEL} where the model name goes, so that the model you test is "
+            f"named in the command. For example {EXAMPLE}"
+        )
+    holders = [word for word in words if PROMPT in word]
+    if len(holders) > 1:
+        raise ValueError(f"{where} has {PROMPT} more than once. Write it once.")
+    if holders and holders[0] != PROMPT:
+        raise ValueError(
+            f"{where} has {PROMPT} inside another word. Write it as a word of its own, "
+            f"with spaces around it."
+        )
+    return words
+
+
+def takes_prompt_argument(words: Sequence[str]) -> bool:
+    return PROMPT in words
+
+
+def fill(words: Sequence[str], model: str, prompt: str | None) -> list[str]:
+    """The command with the model (and the prompt) put in. One pass, so braces in them stay."""
+    out = []
+    for word in words:
+        if word == PROMPT and prompt is not None:
+            out.append(prompt)
+        else:
+            out.append(_MODEL.sub(lambda _match: model, word))
+    return out
+
+
+def command_line_limit() -> int | None:
+    """Characters a command line may have, or None where there is no limit that matters."""
+    return WINDOWS_LIMIT if sys.platform == "win32" else None
+
+
+def check_length(name: str, command: Sequence[str]) -> None:
+    """Raise CommandTooLongError when the system would refuse this command line."""
+    limit = command_line_limit()
+    if limit is None:
+        return
+    size = len(subprocess.list2cmdline(list(command)))
+    if size > limit:
+        raise CommandTooLongError(
+            f"The command for the harness '{name}' would be {size:,} characters long, and "
+            f"Windows allows {limit:,}. Write the command without {PROMPT}, so that the text "
+            f"is passed in another way. With 'try' you can also use fewer words per request "
+            f"(--chunk-size)."
+        )
+
+
+def first_program(command: str) -> str:
+    """The program a command starts, for messages. Never raises."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    return words[0] if words else command
+
+
+def option_text(name: str, command: str) -> str:
+    """` --harness "NAME=COMMAND"` as it is typed on a command line."""
+    text = f"{name}={command}"
+    if '"' in text and "'" not in text:
+        return f" --harness '{text}'"
+    return f' --harness "{text}"'
+
+
+def options_text(specs: Sequence) -> str:
+    """The `--harness` options a copied command needs for these specs. Empty without a harness."""
+    seen: dict[str, str] = {}
+    for spec in specs:
+        command = getattr(spec, "command", None)
+        if command is not None:
+            seen.setdefault(spec.route, command)
+    return "".join(option_text(name, command) for name, command in seen.items())

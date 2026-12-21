@@ -52,6 +52,7 @@ from mhd_pos_benchmark.evaluation.stats_report import (
     correctness,
     tag_pairs,
 )
+from mhd_pos_benchmark.harness import options_text
 from mhd_pos_benchmark.modelspec import ModelSpec
 from mhd_pos_benchmark.wordlist import word_documents
 
@@ -986,8 +987,10 @@ def evaluate_and_render(
         cache_dir, folder, state = cache_for(spec)
         stored.append(trial.load_stored(spec, cache_dir, folder, send, state))
     results, analysis = evaluate_models(gold, send, stored, resamples)
+    # The hint repeats the command, so it needs the --harness option of a harness that finished.
     answer = compose_answer(
-        results, gold.words_counted, len(gold.texts), rerun, other_models, now, gold.sentences)
+        results, gold.words_counted, len(gold.texts), rerun + options_text(ok_specs),
+        other_models, now, gold.sentences)
     lines = render_result(gold, results, answer, failures, summary_path)
     return lines, build_summary(gold, tagset, where, results, answer, failures, lines, analysis, now)
 

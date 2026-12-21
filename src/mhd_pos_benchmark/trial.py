@@ -61,6 +61,7 @@ from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
 from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 from mhd_pos_benchmark.evaluation.comparator import align_document
 from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
+from mhd_pos_benchmark.harness import CommandTooLongError, options_text
 from mhd_pos_benchmark.modelspec import (
     FALLBACK_CHUNK,
     ModelSpec,
@@ -253,6 +254,7 @@ class State:
     path: Path
     requested_chunk_size: int | None = None
     documents: dict[str, DocRecord] = field(default_factory=dict)
+    command: str | None = None   # the command of a harness (--harness), None for a built-in route
 
     @classmethod
     def load(cls, folder: Path) -> State:
@@ -263,6 +265,8 @@ class State:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             state.requested_chunk_size = data["requested_chunk_size"]
+            command = data.get("command")
+            state.command = command if isinstance(command, str) else None
             for doc_id, rec in data["documents"].items():
                 state.documents[doc_id] = DocRecord(
                     float(rec["seconds"]), int(rec["chunk_size"]), str(rec["finished_at"]),
@@ -287,6 +291,8 @@ class State:
                 for doc_id, r in self.documents.items()
             },
         }
+        if self.command is not None:
+            data["command"] = self.command
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp", prefix="try_state_")
         try:
             with open(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -383,6 +389,12 @@ def build_plan(
             if (folder / STATE_FILE).exists():
                 state = State.load(folder)
                 conflict = outdated_reason(spec, state, documents, tagset)
+                if conflict is None and spec.command is not None and state.command != spec.command:
+                    conflict = (
+                        f"{spec} has results from an earlier run with another command. Use "
+                        f"the old command to continue that run, or add --fresh to test the "
+                        f"model again with the new one. The old results are kept under a new name."
+                    )
                 earlier = state.requested_chunk_size
                 if conflict is None and earlier is not None and earlier != settings.chunk_size:
                     conflict = (
@@ -477,6 +489,10 @@ def format_plan(
         )
     else:
         lines.append("Only the test texts that come with this program are used.")
+    own = {e.spec.route: e.spec.program for e in entries if e.spec.is_custom and e.calls}
+    for route, program in own.items():
+        lines.append(f"For {route} we cannot tell where the texts go. The program "
+                     f"'{program}' decides that.")
     if fresh:
         lines.append(
             f"--fresh: earlier results of these models in {results_dir.as_posix()} are moved "
@@ -542,8 +558,14 @@ def explain_failure(
     raw = " ".join(str(error).split())
     low = raw.lower()
     short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
-    program = spec.route
+    program = spec.program
+    if isinstance(error, CommandTooLongError):
+        return f"{spec} cannot be started. {raw}"
     if "already holds predictions" in low:
+        if spec.is_custom:
+            return (f"{spec} has results that were made with another command. Add --fresh to "
+                    f"test the model again with the new command. The old results are kept "
+                    f"under a new name.")
         return (f"{spec} has results from an earlier version of this program, which called the "
                 f"model in another way. Add --fresh to test the model again.")
     if "no api key provided" in low:
@@ -740,6 +762,8 @@ class _Worker:
             state.documents = {k: r for k, r in state.documents.items()
                                if k in done or k not in now_asked}
             state.requested_chunk_size = settings.chunk_size
+            if spec.command is not None:
+                state.command = spec.command
             state.save()
             count = 0
             primary = adapter_for(settings.chunk_size)
@@ -1078,8 +1102,10 @@ def faster_model(results: Sequence[ModelResult], use: Sequence[str]) -> str | No
 
 def compose_answer(
     results: Sequence[ModelResult], documents_count: int, other_models: Sequence[str] = (),
-    now: datetime | None = None,
+    now: datetime | None = None, harness_options: str = "",
 ) -> Answer:
+    """`harness_options` are the `--harness` options of the command the researcher
+    typed, so that the command named in the hint works when it is copied."""
     best = results[0]
     if len(results) == 1:
         headline = [
@@ -1087,9 +1113,10 @@ def compose_answer(
             "One model alone cannot be compared with another.",
         ]
         if other_models:
-            headline.append(f"Test a second one: uv run mhd-bench try --models {best.name},{other_models[0]}")
+            headline.append(f"Test a second one: uv run mhd-bench try{harness_options} "
+                            f"--models {best.name},{other_models[0]}")
         else:
-            headline.append("Test a second one: uv run mhd-bench try --models "
+            headline.append(f"Test a second one: uv run mhd-bench try{harness_options} --models "
                             f"{best.name},<another model>")
         use = []    # one model alone is no recommendation
         faster = None
@@ -1303,7 +1330,7 @@ def evaluate_and_render(
         cache_dir, folder, state = cache_for(spec)
         stored.append(load_stored(spec, cache_dir, folder, documents, state))
     results, analysis = evaluate_models(documents, stored, resamples)
-    answer = compose_answer(results, len(documents), other_models, now)
+    answer = compose_answer(results, len(documents), other_models, now, options_text(ok_specs))
     lines = render_result(results, answer, failures, len(documents), summary_path)
     return lines, build_summary(results, answer, failures, documents, lines, analysis, now)
 
