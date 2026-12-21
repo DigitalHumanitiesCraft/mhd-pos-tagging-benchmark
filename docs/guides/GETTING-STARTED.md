@@ -4,8 +4,8 @@ You have transcriptions of Middle High German texts and want a part of speech fo
 every word. This guide shows you which of your language models does that best, and
 how to tag your texts with it. You need no programming.
 
-If you use an AI agent that can run commands on your computer, you can let it do
-all of this: copy the text in the [README](../../README.md#let-your-ai-agent-do-it).
+If you use a coding harness such as Claude Code, Codex or OpenCode, you can let the
+agent in it do all of this: copy the text in the [README](../../README.md#let-your-ai-agent-do-it).
 
 ## What you need
 

@@ -191,6 +191,8 @@ def main() -> int:
         page.goto("about:blank")
         page.goto(f"{base}#results")
         page.wait_for_selector("#variance")
+        # A table in a closed <details> has no visible text.
+        page.eval_on_selector_all("#view details", "a => a.forEach(x => { x.open = true; })")
         want = []
         for m in load("variance.json")["models"]:
             acc = [r["correct"] / r["tokens"] for r in m["summary"]["runs"]]

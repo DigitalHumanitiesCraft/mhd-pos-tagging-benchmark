@@ -32,7 +32,7 @@
     </ul>
 
     <h2>Let your AI agent do it</h2>
-    <p>Any AI agent will do that can run commands on your computer, for example Claude Code, Codex, Antigravity, Cursor or OpenCode. Open it in an empty folder and paste this text. The agent runs the benchmark for you. Which models are tested is a separate choice.</p>
+    <p>For this you need a coding harness, a program in which a language model works as an agent and can run commands on your computer. Claude Code, Codex, Antigravity, Cursor and OpenCode are examples, others should work too. Open it in an empty folder and paste this text. The agent runs the benchmark for you. Which models are tested is a separate choice.</p>
     <div class="copybox">
       <pre id="agent-text">Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
 
@@ -45,8 +45,9 @@
 Never tag words yourself, and never change the test texts. If a command fails, show me its message.</pre>
       <button type="button" class="copy" data-copy="agent-text">Copy the text</button>
     </div>
-
-    <h2>Or type the commands yourself</h2>
+    <p>Save your transcription as plain text first. In Word: Save as, Plain text, then choose Unicode (UTF-8).</p>
+    <details>
+      <summary>Or type the commands yourself</summary>
     <ol>
       <li>
         <p>Install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. It fetches Python and everything else for you. On Windows, in PowerShell:</p>
@@ -63,41 +64,13 @@ cd mhd-pos-tagging-benchmark</pre>
       <li>
         <p>Test your models. The command finds the programs you have, shows its plan and asks before it starts.</p>
         <pre>uv run mhd-bench try</pre>
-        <p>The answer on our computer on 19 December 2026, after 11 minutes:</p>
-        <pre class="wrap">Use any of antigravity:gemini-4-carbon-low, codex:gpt-6.3-astra and claude:opus.
-On these texts they are practically equal: the others are less than 1 point behind antigravity:gemini-4-carbon-low.
-antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 min or more.</pre>
-        <div class="scroll"><table class="sheet" aria-label="Example of a benchmark result">
-          <thead><tr><th scope="col">Model</th><th scope="col">Score</th><th scope="col">Without haben/sîn/werden</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
-          <tbody>
-            <tr><td>antigravity:gemini-4-carbon-low</td><td>92.8%</td><td>95.5%</td><td>4 min</td><td>best score</td></tr>
-            <tr><td>codex:gpt-6.3-astra</td><td>92.5%</td><td>95.2%</td><td>9 min</td><td>practically equal</td></tr>
-            <tr><td>claude:opus</td><td>92.2%</td><td>94.9%</td><td>11 min</td><td>practically equal</td></tr>
-          </tbody>
-        </table></div>
-        <p>The third column leaves out <i>haben</i>, <i>sîn</i> and <i>werden</i>, because ReM handles the tags of these verbs differently.</p>
       </li>
       <li>
         <p>Tag your own text with the model you choose.</p>
         <pre>uv run mhd-bench tag my-text.txt --models claude:opus</pre>
-        <p>You get a table with one row per word. From the beginning of the Nibelungenlied:</p>
-        <div class="scroll"><table class="sheet" aria-label="Example of the tagged table">
-          <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">word</th><th scope="col">sent_as</th><th scope="col">tag</th></tr></thead>
-          <tbody>
-            <tr><td>23</td><td>3</td><td>weinen</td><td></td><td>NOM</td></tr>
-            <tr><td>24</td><td>3</td><td>und</td><td></td><td>CCNJ</td></tr>
-            <tr><td>25</td><td>3</td><td>von</td><td></td><td>PRP</td></tr>
-            <tr><td>26</td><td>3</td><td>kla⸗gen</td><td>klagen</td><td>NOM</td></tr>
-            <tr><td>27</td><td>4</td><td>,</td><td></td><td></td></tr>
-            <tr><td>28</td><td>4</td><td>von</td><td></td><td>PRP</td></tr>
-            <tr><td>29</td><td>4</td><td>küener</td><td></td><td>ADJ</td></tr>
-            <tr><td>30</td><td>4</td><td>recken</td><td></td><td>NOM</td></tr>
-          </tbody>
-        </table></div>
-        <p>The column <code>sent_as</code> shows what the model got when it differs from your text, here a word broken at the end of a line. Punctuation gets no tag.</p>
-        <p>The tables are in a folder <code>tagged</code> next to your text. The text is a plain text file in UTF-8. In Word: Save as, Plain text, then choose Unicode (UTF-8). Your spelling stays as it is. A word broken at the end of a line is joined again.</p>
       </li>
     </ol>
+    </details>
     <details>
       <summary>Use an API key or Ollama</summary>
       <p>Name the models yourself, as <code>provider:model</code>, with commas between them:</p>
@@ -108,14 +81,37 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
       <summary>Use your own tags</summary>
       <p>Without further settings the models use the 16 tags of the Mittelhochdeutsche Begriffsdatenbank, such as NOM for nouns. For other tags, write a text file with one tag per line, then a tab and a short explanation, and add it to the command:</p>
       <pre>uv run mhd-bench tag my-text.txt --models claude:opus --tags my-tags.txt</pre>
-      <p>The benchmark in step 3 does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
+      <p>The benchmark does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
     </details>
 
-    <h2>What the benchmark tells you</h2>
-    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). Good models are often so close that the choice does not matter. The benchmark says so, and you can take the faster or cheaper one. It also says when the texts are not enough to decide.</p>
-    <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order. Two things help you to check that on your own text.</p>
+    <h2>What you get</h2>
+    <p>First, an answer to which model to use. On our computer on 19 December 2026 it took 11 minutes and said: use any of these three, they are practically equal. The others are less than 1 point behind the best.</p>
+    <div class="scroll"><table class="sheet" aria-label="Example of a benchmark result">
+      <thead><tr><th scope="col">Model</th><th scope="col">Score</th><th scope="col">Without haben/sîn/werden</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><td>antigravity:gemini-4-carbon-low</td><td>92.8%</td><td>95.5%</td><td>4 min</td><td>best score</td></tr>
+        <tr><td>codex:gpt-6.3-astra</td><td>92.5%</td><td>95.2%</td><td>9 min</td><td>practically equal</td></tr>
+        <tr><td>claude:opus</td><td>92.2%</td><td>94.9%</td><td>11 min</td><td>practically equal</td></tr>
+      </tbody>
+    </table></div>
+    <p>The score is the share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). The third column leaves out <i>haben</i>, <i>sîn</i> and <i>werden</i>, because <a href="#about?section=vex">ReM handles the tags of these verbs differently</a>. Good models are often so close that you can take the faster or cheaper one. The benchmark says so, and it says when the texts are not enough to decide.</p>
+    <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order.</p>
+    <p>Then, a table of your text with one row per word. From the beginning of the Nibelungenlied:</p>
+    <div class="scroll"><table class="sheet" aria-label="Example of the tagged table">
+      <thead><tr><th scope="col">no</th><th scope="col">line</th><th scope="col">word</th><th scope="col">sent_as</th><th scope="col">tag</th></tr></thead>
+      <tbody>
+        <tr><td>23</td><td>3</td><td>weinen</td><td></td><td>NOM</td></tr>
+        <tr><td>24</td><td>3</td><td>und</td><td></td><td>CCNJ</td></tr>
+        <tr><td>25</td><td>3</td><td>von</td><td></td><td>PRP</td></tr>
+        <tr><td>26</td><td>3</td><td>kla⸗gen</td><td>klagen</td><td>NOM</td></tr>
+        <tr><td>27</td><td>4</td><td>,</td><td></td><td></td></tr>
+      </tbody>
+    </table></div>
+    <p>The <a href="#about?section=tags">list of tags</a> says what they mean. Punctuation gets no tag. Your spelling stays as it is. A word broken at the end of a line is joined for the model, and the column <code>sent_as</code> shows how. The table is in a folder <code>tagged</code> next to your text.</p>
+    <p>Our <a href="#results">example results</a> show the accuracy and the typical errors of models from Anthropic, Google and OpenAI, and every text word by word. <a href="#about">About the benchmark</a> explains the texts, the tags and the instructions the models get.</p>
 
     <h2>Check it on your own text</h2>
+    <p>Two things show how well a model does on your own text.</p>
     <div class="scroll"><table>
       <thead><tr><th scope="col"><span class="dim">You can</span></th><th scope="col">Decide the doubtful words</th><th scope="col">Build your own gold standard</th></tr></thead>
       <tbody>
@@ -126,7 +122,8 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
         <tr><th scope="row">Use it again</th><td>Only for these two models</td><td>For every new model</td></tr>
       </tbody>
     </table></div>
-    <h3>Decide the doubtful words</h3>
+    <details>
+      <summary>How to decide the doubtful words</summary>
     <pre>uv run mhd-bench tag my-text.txt --models claude:opus,codex:gpt-6.3-astra</pre>
     <p>You get a second table, <code>my-text-decide.xlsx</code>. For the first 63 words of the Nibelungenlied it had these two rows:</p>
     <div class="scroll"><table class="sheet" aria-label="Example of the list of doubtful words">
@@ -136,11 +133,14 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
             <tr><td>67</td><td>9</td><td>wart ein scœne wîp. dar</td><td>umbe</td><td>muosen degene vil verliesen den</td><td>ADV</td><td>PRP</td><td></td></tr>
           </tbody>
         </table></div>
-    <p>In the last column write 1 or 2 for the better answer, or 0 if both are wrong. You do not see which model gave which answer. Then run:</p>
+    <p>In the last column write 1 or 2 for the better answer, or 0 if both are wrong. You do not see which model gave which answer, so do this before you open the tagged table. Then run:</p>
     <pre>uv run mhd-bench decide tagged/my-text-decide.xlsx</pre>
-    <h3>Build your own gold standard</h3>
+    </details>
+    <details>
+      <summary>How to get your own gold standard</summary>
     <p>A table with the two columns <code>word</code> and <code>tag</code> is enough. You may not have to make it: ReM offers 406 tagged texts for download, so first see whether one is close to yours in time, region and genre. The <a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark/blob/main/docs/guides/OWN-GOLD-STANDARD.md">guide to your own gold standard</a> says how many words you need, how to choose them and where to find tagged texts.</p>
     <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>
+    </details>
 
     <h2>Where your text goes</h2>
     <p>Models that you use through a subscription or an API run on the servers of a company, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
@@ -157,9 +157,6 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
       </tbody>
     </table></div>
     <p class="note">As the companies stated it on 19 December 2026. Their pages decide.</p>
-
-    <h2>See an example first</h2>
-    <p>We ran the benchmark ourselves with models from Anthropic, Google and OpenAI. The <a href="#results">example results</a> show the accuracy, the typical errors and every text word by word. <a href="#about">About the benchmark</a> explains the texts, the tags and the instructions the models get, and <a href="#about?section=cite">how to cite</a>.</p>
   </div>
   <nav class="subnav" id="subnav" aria-label="Example results" hidden>
     <a href="#results" data-view="results">Accuracy</a>
@@ -172,7 +169,7 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
 </main>
 
 <footer class="site-footer">
-  <p>Texts and gold tags: Referenzkorpus Mittelhochdeutsch (ReM) 2.1, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, excerpts with tags mapped to the MHDBDB tagset. Benchmark code: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. <a href="#about">How to cite</a>.</p>
+  <p>Texts and gold tags: Referenzkorpus Mittelhochdeutsch (ReM) 2.1, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, excerpts with tags mapped to the MHDBDB tagset. Benchmark code: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. <a href="#about?section=cite">How to cite</a>.</p>
   <p><a href="https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark">Code, runs and documentation on GitHub</a></p>
 </footer>
 <script type="module" src="app.js"></script>

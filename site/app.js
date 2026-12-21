@@ -221,13 +221,12 @@ function legendSvg(behind) {
 function groupNote(info, cut, total) {
   const archived = `Runs made before a parser fix: ${int(cut)} of the ${int(total)} words, those broken across a line, reached the models cut off. Kept for the record.`;
   const notes = {
-    "v2-c200": "The text goes to the model in pieces of 200 words. This is the largest group of current runs.",
     "v2-c2000": "Each text goes to the model whole, in a single call. claude-fable-5-2 and gemini-4-carbon-low were run three times, this table shows the first run.",
     "v2-c20-local": "An open model on a laptop with 8 GB of graphics memory. It loses count on longer lists, so it got pieces of 20 words. Its numbers do not compare with the other tables.",
     "paper-c200": archived,
     "paper-c2000": archived,
   };
-  return h("p", {}, notes[info.key] || "");
+  return notes[info.key] ? h("p", {}, notes[info.key]) : null;
 }
 function runDetail(r) {
   const item = (k, v) => [h("div", {}, h("dt", {}, k), h("dd", {}, v))];
@@ -300,9 +299,9 @@ function deltaSection(deltas) {
     table("Current runs", heads("200 words", "Whole text"), rows(deltas.chunk, (d) => short(d.after))),
     h("h3", {}, "One model, two tools"),
     table("claude-opus-5-5 in pieces of 200 words. Both were set to high reasoning. In a short test this setting made no measurable difference in the claude tool, so the levels may not be equal.", heads("antigravity", "claude"), rows(deltas.route, (d) => short(d.after))),
-    h("h3", {}, "Before and after the parser fix"),
+    h("details", {}, h("summary", {}, "Before and after the parser fix"),
     table("Archived December runs against current runs. The fix sends whole words where a line break had cut them.", heads("Before", "After"),
-      rows(deltas.parser, (d) => `${short(d.after)}${groupOf(d.after) === "v2-c2000" ? ", whole text" : ""}`)));
+      rows(deltas.parser, (d) => `${short(d.after)}${groupOf(d.after) === "v2-c2000" ? ", whole text" : ""}`))));
 }
 
 /* ---------- errors ---------- */
@@ -349,9 +348,11 @@ function reviewSection(review) {
     const rep = source.match(/rep-(\d)/);
     rows.push(h("tr", {}, h("th", { scope: "row" }, set.name), h("td", {}, short(source) + (rep ? `, run ${rep[1]}` : "")), num(int(r.flagged)), num(int(r.flagged_errors)), num(`${pct(r.hit_rate, 1)}%`), num(`${pct(r.catch_rate, 1)}%`)));
   }
+  // The start page counts all verbs, this table does not: say how the two numbers fit.
+  const all = review.gold.raw.sets.filter((s) => s.kind === "two families").flatMap((s) => s.references.map((r) => r.catch_rate));
   return h("section", {}, h("h2", {}, "Which words should a person check?"),
-    h("p", {}, "If you tag a text with a model, checking every word is too much work. One idea is to check only the words where two models disagree, or where one model disagrees with itself when run again. Such a list is short, and more than half of its words are real errors. But it misses most errors, because models often make the same mistake."),
-    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are counted for one model per row.`,
+    h("p", {}, "Checking every word of a tagged text is too much work. You can check only the words where two models disagree, or where one model disagrees with itself when run again. More than half of these words are real errors. But most errors are not among them, because models often make the same mistake."),
+    table(`Whole text in one call, ${int(review.gold["va-excluded"].tokens)} words, without the forms of haben, s\u00een and werden. Errors are counted for one model per row. With these verbs counted, two different models find only ${pct(Math.min(...all), 0)} to ${pct(Math.max(...all), 0)}% of all errors.`,
       ["Words where these disagree", "Errors of", ["Words to check", "num"], ["Real errors among them", "num"], ["Share that are errors", "num"], ["Share of all errors found", "num"]], rows));
 }
 
@@ -475,17 +476,18 @@ async function about() {
         h("li", {}, "Most models were run once. The statistical test compares the two outputs at hand. Another run of the same models could turn out differently."),
         h("li", {}, "Macro F1 counts every tag equally, also one with five words. It moves a lot when a rare tag goes wrong."),
         h("li", {}, "Run times were taken on one computer and include waiting for the provider. Read them as a rough guide.")),
-      h("h2", {}, "The tags"),
+      h("h2", { id: "tags" }, "The tags"),
       table(`${meta.tags.length} tags of the MHDBDB are scored`, ["Tag", "Meaning"], meta.tags.map((t) => h("tr", {}, h("th", { scope: "row" }, t), h("td", {}, TAG_NAMES[t] || ""))), "tagset"),
       h("h2", {}, "What the models were told"),
       h("p", {}, "Every model got these instructions, word for word. Tools that are not isolated add instructions of their own, the results table says which."),
-      h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.system),
-      h("p", {}, "The words follow as a numbered list:"),
-      h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.user_template),
+      h("details", {}, h("summary", {}, "Show the instructions"),
+        h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.system),
+        h("p", {}, "The words follow as a numbered list:"),
+        h("pre", { class: "wrap", tabindex: "0" }, meta.prompt.user_template)),
       h("h2", { id: "own" }, "Test your own tagger"),
-      h("p", {}, "The repository contains the test set, so you need no download of the corpus. Add a column ", h("code", {}, "tag"), " to ", h("code", {}, "benchmark/v1/input.tsv"), ", fill it with any tool you like and score the file:"),
-      h("pre", {}, `git clone ${REPO}\ncd mhd-pos-tagging-benchmark\npip install -e .\nmhd-bench score my-tags.tsv`),
-      h("p", {}, "Language models with an API or a command line tool run directly, see the ", h("a", { href: `${REPO}/blob/main/docs/guides/GETTING-STARTED.md` }, "guide to the first run"), ". To add your result to this page, open an issue in the ", h("a", { href: `${REPO}/issues` }, "repository"), "."),
+      h("p", {}, "This works for any tagger, not only for language models. ", h("a", { href: "#start" }, "Get the benchmark"), ", which includes the test set. Add a column ", h("code", {}, "tag"), " to ", h("code", {}, "benchmark/v1/input.tsv"), " and fill it. Then score the file:"),
+      h("pre", {}, "uv run mhd-bench score my-tags.tsv"),
+      h("p", {}, "To add your result to this page, open an issue in the ", h("a", { href: `${REPO}/issues` }, "repository"), "."),
       h("h2", { id: "cite" }, "Cite and reuse"),
       h("p", {}, "To cite the benchmark:"),
       h("p", {}, "Steiner, Christian (2026). ", h("em", {}, "MHD POS Tagging Benchmark"), " (Version 0.1.0) [Software]. Digital Humanities Craft. ", h("a", { href: REPO }, REPO)),

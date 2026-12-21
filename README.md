@@ -11,10 +11,11 @@ GitHub Copilot CLI, an API key, or a model on your own computer with Ollama.
 
 ## Let your AI agent do it
 
-Any AI agent will do that can run commands on your computer, for example Claude
-Code, Codex, Antigravity, Cursor or OpenCode. Open it in an empty folder and paste
-this text. The agent runs the benchmark for you. Which models are tested is a
-separate choice.
+For this you need a coding harness, a program in which a language model works as
+an agent and can run commands on your computer. Claude Code, Codex, Antigravity,
+Cursor and OpenCode are examples, others should work too. Open it in an empty
+folder and paste this text. The agent runs the benchmark for you. Which models are
+tested is a separate choice.
 
 ```text
 Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
