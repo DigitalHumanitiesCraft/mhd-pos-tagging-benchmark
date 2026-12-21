@@ -6,12 +6,15 @@ experts. Then let the one you choose tag your own transcriptions. You get an Exc
 table.
 
 It runs on your own computer and needs no programming. You need one of these:
-Claude Code, Codex or the Antigravity CLI with your subscription, an API key, or a
-model on your own computer with Ollama.
+a subscription that you use in Claude Code, Codex, the Antigravity CLI or the
+GitHub Copilot CLI, an API key, or a model on your own computer with Ollama.
 
 ## Let your AI agent do it
 
-Open Claude Code, Codex or Antigravity in an empty folder and paste this text:
+Any AI agent will do that can run commands on your computer, for example Claude
+Code, Codex, Antigravity, Cursor or OpenCode. Open it in an empty folder and paste
+this text. The agent runs the benchmark for you. Which models are tested is a
+separate choice.
 
 ```text
 Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
@@ -58,7 +61,7 @@ many words it takes and where to find tagged texts.
 
 ## Where your text goes
 
-The models of Claude Code, Codex, Antigravity and every API run on the servers of
+Models that you use through a subscription or an API run on the servers of
 their companies, so your transcription is sent there. Whether it may be used for
 training depends on the company and on your account. The web page lists the rules
 with links. Only a model on your own computer keeps the text with you. An Ollama
@@ -66,7 +69,7 @@ model with `cloud` in its name runs on the servers of Ollama.
 
 ## Example results
 
-We ran the test with models from Anthropic, Google and OpenAI. The results are on
+We ran the benchmark with models from Anthropic, Google and OpenAI. The results are on
 [the web page](#the-web-page), and every run, number and correction is in the
 [journal](docs/JOURNAL.md).
 

@@ -4,15 +4,15 @@ You have transcriptions of Middle High German texts and want a part of speech fo
 every word. This guide shows you which of your language models does that best, and
 how to tag your texts with it. You need no programming.
 
-If you use an AI agent such as Claude Code, Codex or Antigravity, you can let it do
+If you use an AI agent that can run commands on your computer, you can let it do
 all of this: copy the text in the [README](../../README.md#let-your-ai-agent-do-it).
 
 ## What you need
 
 One of these:
 
-- **Claude Code, Codex or the Antigravity CLI**, signed in with your subscription.
-  The chat in the browser is not enough.
+- **A subscription** that you use in Claude Code, Codex, the Antigravity CLI or the
+  GitHub Copilot CLI. The chat in the browser is not enough.
 - **An API key**, for example from OpenAI, Google or Mistral.
 - **A model on your own computer** with [Ollama](https://ollama.com). Models with
   `cloud` in their name run on the servers of Ollama instead.
@@ -74,8 +74,8 @@ Each tool has its own names for the models. Take the name from the tool:
 
 ### What the answer means
 
-- **practically equal:** the models are less than one point apart, and the test is
-  sure of that. Take the one you like, for example the faster or cheaper one.
+- **practically equal:** the models are less than one point apart, and the benchmark
+  is sure of that. Take the one you like, for example the faster or cheaper one.
 - **clearly behind:** at least one point worse than the best, and not by chance.
 - **not settled:** the test texts are not enough to decide.
 

@@ -260,7 +260,7 @@ function pairSection(group, key, params) {
   }).sort((a, b) => ids.indexOf(a.other) - ids.indexOf(b.other));
   return h("section", {},
     h("h2", {}, "Is one model really better than another?"),
-    h("p", {}, "Two models that score alike still err on different words. The test looks only at the words where exactly one of the two is right. A difference counts here if it survives the correction for all pairs in the table, both word by word and sentence by sentence."),
+    h("p", {}, "Two models that score alike still err on different words. The statistical test looks only at the words where exactly one of the two is right. A difference counts here if it survives the correction for all pairs in the table, both word by word and sentence by sentence."),
     h("div", { class: "filters" }, select("Compare", ids.map((i) => [i, short(i)]), current, (v) => go("results", { group: key, vs: v }))),
     table(`${short(current)} against the other models`,
       ["Other model", ["Difference in points", "num"], [`Only ${short(current)} right`, "num"], ["Only the other right", "num"], ["p, corrected, by word", "num"], ["p, corrected, by sentence", "num"], "Verdict"],
@@ -471,8 +471,8 @@ async function about() {
       h("h2", {}, "How to read the results"),
       h("ul", {},
         h("li", {}, "The interval says how far the accuracy could move with another sample of words of the same kind. It says nothing about other kinds of text: between the texts of this test set alone, scores differ by several points."),
-        h("li", {}, "\u201cToo close to call\u201d means that the test found no reliable difference. It does not prove that two models are equally good."),
-        h("li", {}, "Most models were run once. The test compares the two outputs at hand. Another run of the same models could turn out differently."),
+        h("li", {}, "\u201cToo close to call\u201d means that the statistical test found no reliable difference. It does not prove that two models are equally good."),
+        h("li", {}, "Most models were run once. The statistical test compares the two outputs at hand. Another run of the same models could turn out differently."),
         h("li", {}, "Macro F1 counts every tag equally, also one with five words. It moves a lot when a rare tag goes wrong."),
         h("li", {}, "Run times were taken on one computer and include waiting for the provider. Read them as a rough guide.")),
       h("h2", {}, "The tags"),
@@ -498,7 +498,7 @@ async function about() {
 /* ---------- router ---------- */
 
 const VIEWS = { results, errors, text, about };
-const TITLES = { start: "Use it", results: "Example results", errors: "Errors", text: "Read the texts", about: "About the test" };
+const TITLES = { start: "Use it", results: "Example results", errors: "Errors", text: "Read the texts", about: "About the benchmark" };
 const START = document.getElementById("start");
 const SUBNAV = document.getElementById("subnav");
 let turn = 0;

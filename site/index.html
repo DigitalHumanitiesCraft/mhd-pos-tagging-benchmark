@@ -16,7 +16,7 @@
   <nav aria-label="Views">
     <a href="#start" data-view="start">Use it</a>
     <a href="#results" data-view="results errors text">Example results</a>
-    <a href="#about" data-view="about">About the test</a>
+    <a href="#about" data-view="about">About the benchmark</a>
   </nav>
 </header>
 
@@ -26,13 +26,13 @@
     <p class="lead">Test the models you have access to on eight texts whose tags were checked by experts. Then let the one you choose give a part of speech to every word of your own transcriptions. You get an Excel table.</p>
     <p>It runs on your own computer. You need no programming, and one of these:</p>
     <ul>
-      <li>Claude Code, Codex or the Antigravity CLI, signed in with your subscription. The chat in the browser is not enough.</li>
+      <li>a subscription that you use in Claude Code, Codex, the Antigravity CLI or the GitHub Copilot CLI. The chat in the browser is not enough.</li>
       <li>an API key, for example from OpenAI, Google or Mistral</li>
       <li>a model on your own computer with Ollama</li>
     </ul>
 
     <h2>Let your AI agent do it</h2>
-    <p>Open Claude Code, Codex or Antigravity in an empty folder and paste this text.</p>
+    <p>Any AI agent will do that can run commands on your computer, for example Claude Code, Codex, Antigravity, Cursor or OpenCode. Open it in an empty folder and paste this text. The agent runs the benchmark for you. Which models are tested is a separate choice.</p>
     <div class="copybox">
       <pre id="agent-text">Help me find out which language model tags parts of speech in Middle High German best, and then tag my own texts with it. Use this tool: https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark
 
@@ -67,7 +67,7 @@ cd mhd-pos-tagging-benchmark</pre>
         <pre class="wrap">Use any of antigravity:gemini-4-carbon-low, codex:gpt-6.3-astra and claude:opus.
 On these texts they are practically equal: the others are less than 1 point behind antigravity:gemini-4-carbon-low.
 antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 min or more.</pre>
-        <div class="scroll"><table class="sheet" aria-label="Example of a test result">
+        <div class="scroll"><table class="sheet" aria-label="Example of a benchmark result">
           <thead><tr><th scope="col">Model</th><th scope="col">Score</th><th scope="col">Without haben/sîn/werden</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
           <tbody>
             <tr><td>antigravity:gemini-4-carbon-low</td><td>92.8%</td><td>95.5%</td><td>4 min</td><td>best score</td></tr>
@@ -108,11 +108,11 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
       <summary>Use your own tags</summary>
       <p>Without further settings the models use the 16 tags of the Mittelhochdeutsche Begriffsdatenbank, such as NOM for nouns. For other tags, write a text file with one tag per line, then a tab and a short explanation, and add it to the command:</p>
       <pre>uv run mhd-bench tag my-text.txt --models claude:opus --tags my-tags.txt</pre>
-      <p>The test in step 3 does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
+      <p>The benchmark in step 3 does not tell you how well a model handles your tags. For that you need your own gold standard.</p>
     </details>
 
-    <h2>What the test tells you</h2>
-    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). Good models are often so close that the choice does not matter. The test says so, and you can take the faster or cheaper one. It also says when the texts are not enough to decide.</p>
+    <h2>What the benchmark tells you</h2>
+    <p>The share of words where a model gives the same tag as the experts of the Referenzkorpus Mittelhochdeutsch (ReM). Good models are often so close that the choice does not matter. The benchmark says so, and you can take the faster or cheaper one. It also says when the texts are not enough to decide.</p>
     <p>The eight texts are religious prose and verse of the twelfth and thirteenth centuries, with 7,531 scored words. A charter, a romance or a late manuscript can give other numbers and another order. Two things help you to check that on your own text.</p>
 
     <h2>Check it on your own text</h2>
@@ -120,9 +120,9 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
       <thead><tr><th scope="col"><span class="dim">You can</span></th><th scope="col">Decide the doubtful words</th><th scope="col">Build your own gold standard</th></tr></thead>
       <tbody>
         <tr><th scope="row">What you do</th><td>Tag with two models. You get a list of the words where they differ and choose the right tag for each.</td><td>Give every word of some passages the right tag by hand, before you look at any model.</td></tr>
-        <tr><th scope="row">Work</th><td>In our test two good models differed on 1 to 4 of 100 words</td><td>1,000 words or more</td></tr>
+        <tr><th scope="row">Work</th><td>In our runs two good models differed on 1 to 4 of 100 words</td><td>1,000 words or more</td></tr>
         <tr><th scope="row">What you learn</th><td>Which model is right more often where they differ. Your table gets better at the same time.</td><td>How accurate each model is on your texts, and which tags it confuses</td></tr>
-        <tr><th scope="row">What you miss</th><td>Every error that both models make. In our test that list held only about one in six of all errors.</td><td>Nothing on the passages you tagged. Other texts may differ.</td></tr>
+        <tr><th scope="row">What you miss</th><td>Every error that both models make. In our runs that list held only about one in six of all errors.</td><td>Nothing on the passages you tagged. Other texts may differ.</td></tr>
         <tr><th scope="row">Use it again</th><td>Only for these two models</td><td>For every new model</td></tr>
       </tbody>
     </table></div>
@@ -143,7 +143,7 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
     <pre>uv run mhd-bench try --gold my-gold.xlsx</pre>
 
     <h2>Where your text goes</h2>
-    <p>The models of Claude Code, Codex, Antigravity and every API run on the servers of their companies, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
+    <p>Models that you use through a subscription or an API run on the servers of a company, so your transcription is sent there. Only with a model that runs on your own computer does it stay with you. Check this before you send unpublished work:</p>
     <div class="scroll"><table>
       <thead><tr><th scope="col">Service</th><th scope="col">May the company train its models on your text?</th></tr></thead>
       <tbody>
@@ -153,12 +153,13 @@ antigravity:gemini-4-carbon-low was also faster: 4 min, while the others took 9 
         <tr><th scope="row">Gemini API</th><td>In the EEA, Switzerland and the UK no. Elsewhere yes, if you use it without paying. <a href="https://aistudio.google.com/docs/terms">See Google's terms</a></td></tr>
         <tr><th scope="row">OpenAI API, Claude API</th><td>No, unless you agree to it</td></tr>
         <tr><th scope="row">Ollama</th><td>No. A model on your own computer sends nothing. Models with <code>cloud</code> in their name run on Ollama's servers. <a href="https://docs.ollama.com/faq">See Ollama's page</a></td></tr>
+        <tr><th scope="row">Copilot and others</th><td>We have not looked this up. Read the terms of the company first.</td></tr>
       </tbody>
     </table></div>
     <p class="note">As the companies stated it on 19 December 2026. Their pages decide.</p>
 
     <h2>See an example first</h2>
-    <p>We ran the test ourselves with models from Anthropic, Google and OpenAI. The <a href="#results">example results</a> show the accuracy, the typical errors and every text word by word. <a href="#about">About the test</a> explains the texts, the tags and the instructions the models get, and <a href="#about?section=cite">how to cite</a>.</p>
+    <p>We ran the benchmark ourselves with models from Anthropic, Google and OpenAI. The <a href="#results">example results</a> show the accuracy, the typical errors and every text word by word. <a href="#about">About the benchmark</a> explains the texts, the tags and the instructions the models get, and <a href="#about?section=cite">how to cite</a>.</p>
   </div>
   <nav class="subnav" id="subnav" aria-label="Example results" hidden>
     <a href="#results" data-view="results">Accuracy</a>
