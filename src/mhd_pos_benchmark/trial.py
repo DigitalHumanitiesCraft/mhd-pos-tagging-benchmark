@@ -55,12 +55,14 @@ from typing import Any
 
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cached import CachedAdapter
+from mhd_pos_benchmark.adapters.generic_cli import WrapperRefusedError
 from mhd_pos_benchmark.adapters.prompt_template import DEFAULT_TAGSET, TagSet
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME as METADATA_FILE
 from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
 from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 from mhd_pos_benchmark.evaluation.comparator import align_document
 from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
+from mhd_pos_benchmark.harness import CommandTooLongError, command_digest, options_text
 from mhd_pos_benchmark.modelspec import (
     FALLBACK_CHUNK,
     ModelSpec,
@@ -253,6 +255,9 @@ class State:
     path: Path
     requested_chunk_size: int | None = None
     documents: dict[str, DocRecord] = field(default_factory=dict)
+    # SHA-256 of the canonical command of a harness (--harness), None for a built-in route.
+    # Never the command itself: it may hold a key.
+    command_sha256: str | None = None
 
     @classmethod
     def load(cls, folder: Path) -> State:
@@ -263,6 +268,8 @@ class State:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             state.requested_chunk_size = data["requested_chunk_size"]
+            digest = data.get("command_sha256")
+            state.command_sha256 = digest if isinstance(digest, str) else None
             for doc_id, rec in data["documents"].items():
                 state.documents[doc_id] = DocRecord(
                     float(rec["seconds"]), int(rec["chunk_size"]), str(rec["finished_at"]),
@@ -287,6 +294,8 @@ class State:
                 for doc_id, r in self.documents.items()
             },
         }
+        if self.command_sha256 is not None:
+            data["command_sha256"] = self.command_sha256
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp", prefix="try_state_")
         try:
             with open(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -383,8 +392,19 @@ def build_plan(
             if (folder / STATE_FILE).exists():
                 state = State.load(folder)
                 conflict = outdated_reason(spec, state, documents, tagset)
+                # Notes without a finished text are no results: a start that failed
+                # (wrong program, missing key) must not bind the next try.
+                saved = bool(state.documents)
+                if (conflict is None and saved and spec.command is not None
+                        and state.command_sha256 != command_digest(spec.command)):
+                    conflict = (
+                        f"{spec} has results from an earlier run with another command. Use "
+                        f"the old command to continue that run, or add --fresh to test the "
+                        f"model again with the new one. The old results are kept under a new name."
+                    )
                 earlier = state.requested_chunk_size
-                if conflict is None and earlier is not None and earlier != settings.chunk_size:
+                if (conflict is None and saved and earlier is not None
+                        and earlier != settings.chunk_size):
                     conflict = (
                         f"{spec} has results from an earlier run with {earlier} words per "
                         f"request. Leave out --chunk-size to continue that run, or add --fresh "
@@ -477,6 +497,10 @@ def format_plan(
         )
     else:
         lines.append("Only the test texts that come with this program are used.")
+    own = {e.spec.route: e.spec.program for e in entries if e.spec.is_custom and e.calls}
+    for route, program in own.items():
+        lines.append(f"For {route} we cannot tell where the texts go. The program "
+                     f"'{program}' decides that.")
     if fresh:
         lines.append(
             f"--fresh: earlier results of these models in {results_dir.as_posix()} are moved "
@@ -537,13 +561,29 @@ def quiet_adapters():
 def explain_failure(
     spec: ModelSpec, error: BaseException,
     waited: str = f"within {REQUEST_TIMEOUT_SECONDS // 60} minutes",
+    show_output: bool = True,
 ) -> str:
-    """One or two plain sentences: what went wrong and what to do."""
+    """One or two plain sentences: what went wrong and what to do.
+
+    `show_output=False` leaves out what the program printed (for a file: a harness
+    program may print its own arguments).
+    """
     raw = " ".join(str(error).split())
     low = raw.lower()
     short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
-    program = spec.route
+    shown = f" ({short})" if show_output else ""
+    program = spec.program
+    if isinstance(error, CommandTooLongError):
+        return f"{spec} cannot be started. {raw}"
+    if isinstance(error, WrapperRefusedError) and spec.is_custom:
+        return (f"{spec} cannot be started. Windows would cut the text at its first line "
+                f"break, because '{program}' starts through a wrapper file. Write the command "
+                f"without {{prompt}}, so that the text is passed in another way.")
     if "already holds predictions" in low:
+        if spec.is_custom:
+            return (f"{spec} has results that were made with another command. Add --fresh to "
+                    f"test the model again with the new command. The old results are kept "
+                    f"under a new name.")
         return (f"{spec} has results from an earlier version of this program, which called the "
                 f"model in another way. Add --fresh to test the model again.")
     if "no api key provided" in low:
@@ -556,7 +596,7 @@ def explain_failure(
         and ("not found on path" in low or "install" in low)
     ):
         return (f"The program '{program}' is not installed, or the computer cannot find it. "
-                f"'uv run mhd-bench doctor' shows what is installed. ({short})")
+                f"'uv run mhd-bench doctor' shows what is installed.{shown}")
     if isinstance(error, subprocess.TimeoutExpired) or "timed out" in low:
         return (f"{spec} did not answer {waited}. "
                 f"Try again later, or choose another model.")
@@ -577,7 +617,7 @@ def explain_failure(
             return "Ollama is not running. Start the Ollama app and run this command again."
         return (f"{spec} could not be reached. Check your internet connection "
                 f"and run this command again.")
-    return f"{spec} failed. ({short})"
+    return f"{spec} failed.{shown}"
 
 
 # ---------------------------------------------------------------------------
@@ -683,6 +723,13 @@ class ModelOutcome:
     reason: str | None = None
     texts_done: int = 0
     failed_text: str | None = None
+    # For a file: the same reason without what the program printed (set for a harness only).
+    reason_for_files: str | None = None
+
+
+def for_files(failures: Sequence[ModelOutcome]) -> list[ModelOutcome]:
+    """The failures as a file may hold them: nothing a harness program printed."""
+    return [replace(f, reason=f.reason_for_files or f.reason) for f in failures]
 
 
 AdapterFactory = Callable[[ModelSpec, RunSettings, Path], Any]
@@ -739,10 +786,14 @@ class _Worker:
             now_asked = {d.id for d in self.documents}
             state.documents = {k: r for k, r in state.documents.items()
                                if k in done or k not in now_asked}
+            # The adapter first: it refuses a program that is missing and answers saved
+            # with another command. The notes are written only when it exists.
+            primary = adapter_for(settings.chunk_size)
             state.requested_chunk_size = settings.chunk_size
+            if spec.command is not None:
+                state.command_sha256 = command_digest(spec.command)
             state.save()
             count = 0
-            primary = adapter_for(settings.chunk_size)
             with record_run(primary):
                 for index, doc in enumerate(self.documents, 1):
                     if self.tracker.stopped.is_set():
@@ -777,6 +828,7 @@ class _Worker:
                         return ModelOutcome(
                             spec, False, why, texts_done=count,
                             failed_text="first check" if first else self.label(doc),
+                            reason_for_files=explain_failure(spec, e, show_output=False),
                         )
                     seconds = self.clock() - started
                     state.documents[doc.id] = DocRecord(
@@ -795,7 +847,8 @@ class _Worker:
         except Exception as e:  # noqa: BLE001
             why = explain_failure(spec, e)
             self.say(f"{spec}: could not start. {why}")
-            return ModelOutcome(spec, False, why)
+            return ModelOutcome(spec, False, why,
+                                reason_for_files=explain_failure(spec, e, show_output=False))
         finally:
             for adapter in adapters.values():
                 close = getattr(adapter, "close", None)
@@ -1078,8 +1131,10 @@ def faster_model(results: Sequence[ModelResult], use: Sequence[str]) -> str | No
 
 def compose_answer(
     results: Sequence[ModelResult], documents_count: int, other_models: Sequence[str] = (),
-    now: datetime | None = None,
+    now: datetime | None = None, harness_options: str = "",
 ) -> Answer:
+    """`harness_options` are the `--harness` options of the command the researcher
+    typed, so that the command named in the hint works when it is copied."""
     best = results[0]
     if len(results) == 1:
         headline = [
@@ -1087,9 +1142,10 @@ def compose_answer(
             "One model alone cannot be compared with another.",
         ]
         if other_models:
-            headline.append(f"Test a second one: uv run mhd-bench try --models {best.name},{other_models[0]}")
+            headline.append(f"Test a second one: uv run mhd-bench try{harness_options} "
+                            f"--models {best.name},{other_models[0]}")
         else:
-            headline.append("Test a second one: uv run mhd-bench try --models "
+            headline.append(f"Test a second one: uv run mhd-bench try{harness_options} --models "
                             f"{best.name},<another model>")
         use = []    # one model alone is no recommendation
         faster = None
@@ -1303,7 +1359,13 @@ def evaluate_and_render(
         cache_dir, folder, state = cache_for(spec)
         stored.append(load_stored(spec, cache_dir, folder, documents, state))
     results, analysis = evaluate_models(documents, stored, resamples)
-    answer = compose_answer(results, len(documents), other_models, now)
+    answer = compose_answer(results, len(documents), other_models, now, options_text(ok_specs))
     lines = render_result(results, answer, failures, len(documents), summary_path)
-    return lines, build_summary(results, answer, failures, documents, lines, analysis, now)
+    # The file gets its own text: no command of a harness and nothing a harness printed.
+    file_answer = compose_answer(
+        results, len(documents), other_models, now, options_text(ok_specs, for_file=True))
+    file_failures = for_files(failures)
+    file_lines = render_result(results, file_answer, file_failures, len(documents), summary_path)
+    return lines, build_summary(
+        results, file_answer, file_failures, documents, file_lines, analysis, now)
 

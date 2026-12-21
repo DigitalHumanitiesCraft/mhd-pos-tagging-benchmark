@@ -169,6 +169,7 @@ src/mhd_pos_benchmark/
 ├── cli_tagging.py           # Commands tag and decide
 ├── tagging.py               # Logic of tag and decide: pieces, tables, list of doubtful words
 ├── modelspec.py             # program:model, settings and adapter for it
+├── harness.py               # --harness NAME=COMMAND: rules for the command, canonical text, printed option
 ├── preselect.py             # Finds installed programs and picks one model for each
 ├── tables.py                # xlsx and tsv, every cell as text
 ├── wordlist.py              # Words without a corpus as documents for the adapters

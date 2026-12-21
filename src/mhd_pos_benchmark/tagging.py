@@ -73,6 +73,9 @@ def company_of(spec: ModelSpec) -> str:
     """Who gets the text. Only for a model that does not run on this computer."""
     if spec.is_local:
         raise ValueError(f"{spec} runs on this computer, no company gets the text")
+    if spec.is_custom:
+        # A harness named with --harness: nobody can say who runs it or where it sends the text.
+        return f"The makers of {spec.route} and of its model"
     return COMPANIES[spec.route]
 
 
@@ -133,12 +136,14 @@ def pending_pieces(adapter, prepared: PreparedText) -> list[int]:
 
 def tag_with_adapter(
     adapter, prepared: PreparedText, label: str,
-    say: Callable[[str, bool], None],
+    say: Callable[[str, bool], None], spec: ModelSpec | None = None,
 ) -> list[str]:
     """Tag all pieces with one adapter. Saved pieces cost no call.
 
     `say(text, newline)` shows progress. A failure raises TagError and names
     the piece. The pieces before it stay saved, so the same command goes on.
+    `spec` is the model of the adapter. Without it the label is read as ROUTE:MODEL,
+    which cannot be done for the harness of a researcher (it has no known name).
     """
     from mhd_pos_benchmark.adapters.run_metadata import record_run
 
@@ -158,7 +163,7 @@ def tag_with_adapter(
                 saved = number - 1
                 from mhd_pos_benchmark.trial import explain_failure
 
-                why = explain_failure(modelspec.parse_model_spec(label), e, waited="in time")
+                why = explain_failure(spec or modelspec.parse_model_spec(label), e, waited="in time")
                 raise TagError(
                     f"{label} failed on piece {number} of {total}. {why}\n"
                     f"{saved} of {total} saved. Run the same command again to go on."

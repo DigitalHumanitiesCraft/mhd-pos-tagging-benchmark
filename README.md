@@ -187,8 +187,8 @@ mhd-bench compare --adapters passthrough,majority --subset 3
 
 ```bash
 mhd-bench doctor                                       # check setup, suggest commands
-mhd-bench try [--models A,B] [--gold FILE]             # which of my models is best?
-mhd-bench tag FILE --models A[,B] [--tags LIST]        # tag my own text, write Excel
+mhd-bench try [--models A,B] [--gold FILE] [--harness NAME=COMMAND]   # which of my models is best?
+mhd-bench tag FILE --models A[,B] [--tags LIST] [--harness NAME=COMMAND]   # tag my own text, write Excel
 mhd-bench decide FILE                                  # count my decisions on doubtful words
 mhd-bench parse [corpus_dir] [--stats]                 # parse corpus (auto-detected)
 mhd-bench mapping [--validate]                         # show/validate tagset mapping
@@ -210,6 +210,7 @@ Corpus directory is auto-detected if omitted.
 | `--model NAME` | Model name for display and caching |
 | `--preset NAME` | `claude`, `antigravity`, `gemini`, `codex`, `copilot` (for `--adapter cli`) |
 | `--cli-cmd CMD` | Custom CLI command, when no preset fits |
+| `--harness NAME=COMMAND` | For `try` and `tag`: a program of your own, for example `"opencode=opencode run -m {model}"`, then `--models opencode:MODEL`. `{model}` is required, `{prompt}` as a word of its own passes the text as an argument, else it goes in through standard input. The program starts in an empty folder, so write full paths to your own files. Do not write a key or a password into the command: keep it in the settings of the harness or in an environment variable. The benchmark stores the name of the program and a fingerprint of the command, not the command itself, so note it down if you want to cite the run. |
 | `--provider NAME` | `openai`, `gemini`, `mistral`, `groq` (for `--adapter api`) |
 | `--api-key [VALUE]` | API key; bare flag prompts interactively |
 | `--api-base URL` | Custom API base URL (for local models) |
