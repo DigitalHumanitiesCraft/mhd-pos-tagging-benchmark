@@ -197,6 +197,49 @@ class TestTryWithAHarness:
         assert read_log(log) == []
 
 
+class TestAWrapperThatWouldCutTheText:
+    """A .cmd wrapper that cannot be bypassed, with {prompt}: not "not installed"."""
+
+    @pytest.fixture
+    def wrapper(self, tmp_path, monkeypatch):
+        from mhd_pos_benchmark import doctor
+
+        folder = tmp_path / "npm"
+        (folder / "node_modules" / "@vendor" / "tool").mkdir(parents=True)   # no script inside
+        path = folder / "tool.cmd"
+        path.write_text('@ECHO off\r\n"%_prog%"  "%dp0%\\node_modules\\@vendor\\tool\\cli.js" %*\r\n',
+                        encoding="utf-8", newline="")
+        monkeypatch.setattr(doctor, "resolve_real_executable", lambda name: str(path))
+        return path
+
+    OPT = "tool=tool -m {model} {prompt}"
+
+    def check(self, text):
+        assert "Windows would cut the text at its first line break" in text
+        assert "Write the command without {prompt}" in text
+        assert "npm" not in text and "not installed" not in text and "Node.js" not in text
+        assert "Traceback" not in text
+
+    def test_try(self, log, tmp_path, wrapper):
+        result = try_(["--harness", self.OPT, "--models", "tool:m", "--yes",
+                       "--results-dir", str(tmp_path / "res")])
+        assert result.exit_code == 1
+        self.check(result.output)
+
+    def test_tag(self, log, tmp_path, wrapper, text_file):
+        result = tag([text_file, "--harness", self.OPT, "--models", "tool:m", "--yes",
+                      "--out", tmp_path / "o"])
+        assert result.exit_code == 1
+        self.check(result.output)
+
+    def test_a_built_in_route_keeps_its_own_text(self, tmp_path, wrapper):
+        from mhd_pos_benchmark.adapters.generic_cli import GenericCliAdapter, WrapperRefusedError
+
+        with pytest.raises(WrapperRefusedError, match="npm wrapper"):
+            GenericCliAdapter(preset="copilot", model="m", cache_dir=tmp_path / "c")
+        assert issubclass(WrapperRefusedError, OSError)
+
+
 class TestAFailedStartLeavesNoNotes:
     """Notes about a run (`try_state.json`) are written only when the adapter exists."""
 

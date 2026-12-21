@@ -78,7 +78,7 @@ def tag(files: tuple[Path, ...], models: str | None, harness_values: tuple[str, 
     the better tag. Run the same command again after a stop to go on.
     """
     from mhd_pos_benchmark import tagging
-    from mhd_pos_benchmark.adapters.generic_cli import ForeignCacheError
+    from mhd_pos_benchmark.adapters.generic_cli import ForeignCacheError, WrapperRefusedError
     from mhd_pos_benchmark.adapters.prompt_template import TagSetError, load_tagset_file
     from mhd_pos_benchmark.data.plain_text import PlainTextError, read_text_file
     from mhd_pos_benchmark.modelspec import check_harness_needs_models, read_models
@@ -169,6 +169,15 @@ def tag(files: tuple[Path, ...], models: str | None, harness_values: tuple[str, 
                         f"or move this folder away to start again with the new one:\n"
                         f"  {folder}"
                     ) from e
+                except WrapperRefusedError as e:
+                    if not spec.is_custom:
+                        raise click.ClickException(
+                            f"{spec} cannot be used: {e}\nRun 'uv run mhd-bench doctor' to see "
+                            f"what is installed."
+                        ) from e
+                    from mhd_pos_benchmark.trial import explain_failure
+
+                    raise click.ClickException(explain_failure(spec, e)) from e
                 except Exception as e:  # noqa: BLE001 - a missing program or key is explained to the user
                     raise click.ClickException(
                         f"{spec} cannot be used: {e}\nRun 'uv run mhd-bench doctor' to see what is "

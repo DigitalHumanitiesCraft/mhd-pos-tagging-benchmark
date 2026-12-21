@@ -55,6 +55,7 @@ from typing import Any
 
 from mhd_pos_benchmark.adapters.cache import ResultCache
 from mhd_pos_benchmark.adapters.cached import CachedAdapter
+from mhd_pos_benchmark.adapters.generic_cli import WrapperRefusedError
 from mhd_pos_benchmark.adapters.prompt_template import DEFAULT_TAGSET, TagSet
 from mhd_pos_benchmark.adapters.run_metadata import FILE_NAME as METADATA_FILE
 from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
@@ -566,6 +567,10 @@ def explain_failure(
     program = spec.program
     if isinstance(error, CommandTooLongError):
         return f"{spec} cannot be started. {raw}"
+    if isinstance(error, WrapperRefusedError) and spec.is_custom:
+        return (f"{spec} cannot be started. Windows would cut the text at its first line "
+                f"break, because '{program}' starts through a wrapper file. Write the command "
+                f"without {{prompt}}, so that the text is passed in another way.")
     if "already holds predictions" in low:
         if spec.is_custom:
             return (f"{spec} has results that were made with another command. Add --fresh to "

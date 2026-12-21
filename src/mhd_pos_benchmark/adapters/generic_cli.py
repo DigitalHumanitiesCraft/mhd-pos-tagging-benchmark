@@ -164,6 +164,10 @@ _CUSTOM_PRESET = CliPreset(
 )
 
 
+class WrapperRefusedError(OSError):
+    """An npm .cmd wrapper that cannot be bypassed would cut the instructions."""
+
+
 class ForeignCacheError(ValueError):
     """The cache folder holds answers that another command or call setup made."""
 
@@ -293,7 +297,7 @@ class GenericCliAdapter(ModelAdapter):
         self._launcher = _npm_shim_launcher(resolved)
         if self._launcher is None and _is_batch_wrapper(resolved):
             if self._preset.system_prompt == "flag" or self._preset.prompt_delivery == "argument":
-                raise OSError(
+                raise WrapperRefusedError(
                     f"'{self._executable}' starts through the npm wrapper {resolved}. "
                     f"Windows cuts the instructions at their first line break in such a "
                     f"wrapper, so the model would see only a part of them. The wrapper "
