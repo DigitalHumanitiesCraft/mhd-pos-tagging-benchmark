@@ -7,7 +7,7 @@ authors:
     given-names: Christian
     affiliation: "Digital Humanities Craft OG"
 version: 0.1.0
-date-released: "2026-12-19"
+date-released: "2026-12-21"
 repository-code: "https://github.com/DigitalHumanitiesCraft/mhd-pos-tagging-benchmark"
 license: CC-BY-NC-SA-4.0
 keywords:

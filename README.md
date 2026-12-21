@@ -5,6 +5,8 @@ Test the models you have access to on eight texts whose tags were checked by
 experts. Then let the one you choose tag your own transcriptions. You get an Excel
 table.
 
+Web page with instructions and example results: <https://dhcraft.org/mhd-pos-tagging-benchmark/>
+
 It runs on your own computer and needs no programming. You need one of these:
 
 - a subscription to language models that you can use in a coding harness, not only
@@ -67,14 +69,14 @@ many words it takes and where to find tagged texts.
 
 Models that you use through a subscription or an API run on the servers of
 their companies, so your transcription is sent there. Whether it may be used for
-training depends on the company and on your account. The web page lists the rules
+training depends on the company and on your account. The [web page](https://dhcraft.org/mhd-pos-tagging-benchmark/) lists the rules
 with links. Only a model on your own computer keeps the text with you. An Ollama
 model with `cloud` in its name runs on the servers of Ollama.
 
 ## Example results
 
 We ran the benchmark with models from Anthropic, Google and OpenAI. The results are on
-[the web page](#the-web-page), and every run, number and correction is in the
+[the web page](https://dhcraft.org/mhd-pos-tagging-benchmark/#results), and every run, number and correction is in the
 [journal](docs/JOURNAL.md).
 
 # For developers and tool builders
@@ -118,7 +120,9 @@ current results.
 
 ## The web page
 
-A static page with the results, the errors and the texts word by word:
+<https://dhcraft.org/mhd-pos-tagging-benchmark/> is a static page with the
+results, the errors and the texts word by word. Every push to `main` publishes it once
+all checks have passed. To see it on your own computer:
 
 ```bash
 mhd-bench site-data --out site/data
