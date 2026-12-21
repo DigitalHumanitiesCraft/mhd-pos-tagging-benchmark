@@ -393,8 +393,11 @@ class GenericCliAdapter(ModelAdapter):
                 "isolate_cwd": self._isolate_cwd,
                 "probe": ISOLATION_PROBE,
             },
-            "version_executable": self._resolved_executable,
         }
+        # A harness of the researcher is never started for its version: only the
+        # command they wrote is run. Its cli_version stays null.
+        if self._words is None:
+            info["version_executable"] = self._resolved_executable
         if not self._tagset.is_default:
             info["tagset"] = {"name": self._tagset.name, "tags": list(self._tagset.tags)}
         return info

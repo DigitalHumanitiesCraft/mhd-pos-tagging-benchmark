@@ -175,6 +175,7 @@ def detect_cli_version(executable: str) -> str | None:
     try:
         result = subprocess.run(
             [executable, "--version"],
+            stdin=subprocess.DEVNULL,   # a program that waits for input must not hold us up
             capture_output=True,
             encoding="utf-8",
             errors="replace",
