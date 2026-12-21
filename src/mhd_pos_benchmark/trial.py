@@ -62,7 +62,7 @@ from mhd_pos_benchmark.adapters.run_metadata import load_existing, record_run
 from mhd_pos_benchmark.data.corpus import INPUT_FORM_VERSION, Document
 from mhd_pos_benchmark.evaluation.comparator import align_document
 from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
-from mhd_pos_benchmark.harness import CommandTooLongError, options_text
+from mhd_pos_benchmark.harness import CommandTooLongError, command_digest, options_text
 from mhd_pos_benchmark.modelspec import (
     FALLBACK_CHUNK,
     ModelSpec,
@@ -255,7 +255,9 @@ class State:
     path: Path
     requested_chunk_size: int | None = None
     documents: dict[str, DocRecord] = field(default_factory=dict)
-    command: str | None = None   # the command of a harness (--harness), None for a built-in route
+    # SHA-256 of the canonical command of a harness (--harness), None for a built-in route.
+    # Never the command itself: it may hold a key.
+    command_sha256: str | None = None
 
     @classmethod
     def load(cls, folder: Path) -> State:
@@ -266,8 +268,8 @@ class State:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             state.requested_chunk_size = data["requested_chunk_size"]
-            command = data.get("command")
-            state.command = command if isinstance(command, str) else None
+            digest = data.get("command_sha256")
+            state.command_sha256 = digest if isinstance(digest, str) else None
             for doc_id, rec in data["documents"].items():
                 state.documents[doc_id] = DocRecord(
                     float(rec["seconds"]), int(rec["chunk_size"]), str(rec["finished_at"]),
@@ -292,8 +294,8 @@ class State:
                 for doc_id, r in self.documents.items()
             },
         }
-        if self.command is not None:
-            data["command"] = self.command
+        if self.command_sha256 is not None:
+            data["command_sha256"] = self.command_sha256
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix=".tmp", prefix="try_state_")
         try:
             with open(fd, "w", encoding="utf-8", newline="\n") as f:
@@ -394,7 +396,7 @@ def build_plan(
                 # (wrong program, missing key) must not bind the next try.
                 saved = bool(state.documents)
                 if (conflict is None and saved and spec.command is not None
-                        and state.command != spec.command):
+                        and state.command_sha256 != command_digest(spec.command)):
                     conflict = (
                         f"{spec} has results from an earlier run with another command. Use "
                         f"the old command to continue that run, or add --fresh to test the "
@@ -776,7 +778,7 @@ class _Worker:
             primary = adapter_for(settings.chunk_size)
             state.requested_chunk_size = settings.chunk_size
             if spec.command is not None:
-                state.command = spec.command
+                state.command_sha256 = command_digest(spec.command)
             state.save()
             count = 0
             with record_run(primary):

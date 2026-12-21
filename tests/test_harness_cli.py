@@ -126,13 +126,14 @@ class TestTryWithAHarness:
         assert {tuple(r["cwd_entries"]) for r in read_log(log)} == {()}
 
     def test_the_run_is_recorded_with_the_name_of_the_harness(self, log, tmp_path):
-        self.run_one(tmp_path, opt=option(extra=" --api-key sk-abcdef123456"))
+        done = self.run_one(tmp_path, opt=option(extra=" --api-key sk-abcdef123456"))
+        assert done.exit_code == 0, done.output
         meta = json.loads((tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8"))
         run = meta["runs"][0]
         assert run["route"] == "fake" and run["adapter"] == "cli"
         assert "{model}" in run["command_template"] and "sk-abcdef123456" not in run["command_template"]
         state = json.loads((tmp_path / "res" / "fake" / "m" / "try_state.json").read_text("utf-8"))
-        assert state["command"].startswith(command().split(" --model")[0])
+        assert len(state["command_sha256"]) == 64 and "command" not in state
 
     def test_another_command_for_the_same_model_is_stopped_with_a_message(self, log, tmp_path):
         assert self.run_one(tmp_path).exit_code == 0

@@ -193,9 +193,9 @@ class TestOptionsText:
         specs = read_models("o:a,o:b,claude:x", ["o=opencode run -m {model}"])
         assert harness.options_text(specs) == ' --harness "o=opencode run -m {model}"'
 
-    def test_a_command_with_double_quotes_gets_single_quotes(self):
-        text = harness.option_text("o", 'tool --label "a b" -m {model}')
-        assert text == ''' --harness 'o=tool --label "a b" -m {model}\''''
+    def test_a_word_with_a_space_is_in_single_quotes_inside_the_double_ones(self):
+        text = harness.option_text("o", harness.canonical('tool --label "a b" -m {model}'))
+        assert text == ''' --harness "o=tool --label 'a b' -m {model}"'''
 
 
 class TestParseHarnesses:

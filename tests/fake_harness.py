@@ -35,6 +35,7 @@ def main() -> int:
     rest = list(args)
     model = take(rest, "--model") or ""
     tag = take(rest, "--tag") or "NOM"
+    take(rest, "--api-key")   # a flag with a value, never the prompt
     delivery = "argument" if rest else "stdin"
     prompt = rest[0] if rest else sys.stdin.buffer.read().decode("utf-8")
     log = os.environ.get("FAKE_HARNESS_LOG")
@@ -48,6 +49,8 @@ def main() -> int:
     failure = os.environ.get("FAKE_HARNESS_FAIL")
     if failure:
         print(failure, file=sys.stderr)
+        if os.environ.get("FAKE_HARNESS_ECHO"):
+            print("arguments:", args, file=sys.stderr)   # some programs do this when they fail
         return 1
     task = prompt.split("--- REFERENCE ---")[0]
     words = NUMBERED.findall(task)

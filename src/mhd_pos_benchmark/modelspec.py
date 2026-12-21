@@ -23,7 +23,13 @@ from pathlib import Path
 
 from mhd_pos_benchmark.adapters.generic_api import PROVIDERS
 from mhd_pos_benchmark.adapters.prompt_template import TagSet
-from mhd_pos_benchmark.harness import EXAMPLE, NAME_PATTERN, check_command, first_program
+from mhd_pos_benchmark.harness import (
+    EXAMPLE,
+    NAME_PATTERN,
+    canonical,
+    check_command,
+    first_program,
+)
 
 CLI_ROUTES = ("claude", "codex", "antigravity", "copilot")
 
@@ -109,8 +115,12 @@ def parse_harnesses(values: Sequence[str]) -> dict[str, str]:
             )
         if name in found:
             raise ValueError(f"The harness '{name}' is given twice. Name each harness once.")
-        check_command(name, command)
-        found[name] = command.strip()
+        words = check_command(name, command)
+        # One text for one command, however it was quoted: spec, cache and notes use it.
+        found[name] = canonical(command)
+        if check_command(name, found[name]) != words:
+            raise ValueError(f"The command of the harness '{name}' could not be read back. "
+                             f"Write it with fewer special characters.")
     return found
 
 

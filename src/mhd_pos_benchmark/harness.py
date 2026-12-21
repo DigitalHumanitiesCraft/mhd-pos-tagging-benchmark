@@ -28,6 +28,7 @@ inside a model name or inside the text are never replaced a second time.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shlex
 import subprocess
@@ -173,12 +174,55 @@ def first_program(command: str) -> str:
     return words[0] if words else command
 
 
+_SAFE_WORD = re.compile(r"[A-Za-z0-9_@%+=:,./{}-]+")
+# Characters that cmd, PowerShell or Git Bash treat in their own way inside double quotes.
+_NOT_COPYABLE = ('"', "$", "`", "%", "!")
+PLACEHOLDER = "<your command>"
+
+
+def _quote(word: str) -> str:
+    if word and _SAFE_WORD.fullmatch(word):
+        return word
+    return "'" + word.replace("'", "'\"'\"'") + "'"
+
+
+def canonical(command: str) -> str:
+    """One text for one command: the words joined with single spaces.
+
+    A word is put in single quotes only if it needs them. Placeholders need none
+    and an empty word becomes ''. `check_command(canonical(c))` gives the words of `c`.
+    """
+    return " ".join(_quote(word) for word in shlex.split(command))
+
+
+def command_digest(command: str) -> str:
+    """What is kept of a command in the notes of a run: a hash, never the text (it may hold a key)."""
+    return hashlib.sha256(command.encode("utf-8")).hexdigest()
+
+
+def copyable(command: str) -> bool:
+    """Whether the text can be printed for copying: it passes cmd, both PowerShells and Git Bash.
+
+    Not if it holds a character those shells treat in double quotes (a word with a single
+    quote counts), or something that looks like a key (that must never be printed).
+    """
+    from mhd_pos_benchmark.adapters.run_metadata import redact
+
+    if any(mark in command for mark in _NOT_COPYABLE):
+        return False
+    # A word with a single quote in it is written by `canonical` as '..'"'"'..', so the
+    # double quote above already catches it.
+    return redact(command) == command
+
+
 def option_text(name: str, command: str) -> str:
-    """` --harness "NAME=COMMAND"` as it is typed on a command line."""
-    text = f"{name}={command}"
-    if '"' in text and "'" not in text:
-        return f" --harness '{text}'"
-    return f' --harness "{text}"'
+    """` --harness "NAME=COMMAND"` as it is typed on a command line.
+
+    A command that cannot be copied safely (see `copyable`) is replaced by a
+    placeholder, so that nobody copies a line that fails or shows a key.
+    """
+    shown = command if copyable(command) else PLACEHOLDER
+    return f' --harness "{name}={shown}"'
 
 
 def options_text(specs: Sequence) -> str:
