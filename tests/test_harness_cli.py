@@ -131,7 +131,7 @@ class TestTryWithAHarness:
         meta = json.loads((tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8"))
         run = meta["runs"][0]
         assert run["route"] == "fake" and run["adapter"] == "cli"
-        assert run["command_template"].endswith(" ***") and "sk-abcdef123456" not in run["command_template"]
+        assert run["command_template"].endswith(" (arguments not recorded)")
         state = json.loads((tmp_path / "res" / "fake" / "m" / "try_state.json").read_text("utf-8"))
         assert len(state["command_sha256"]) == 64 and "command" not in state
 

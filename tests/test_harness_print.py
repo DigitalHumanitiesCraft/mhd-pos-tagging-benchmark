@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import base64
 import json
+import re
+import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -154,163 +157,125 @@ def try_(args):
     return CliRunner().invoke(cli_module.cli, ["try", *args, "--resamples", "300"])
 
 
-def files_with_the_key(folder: Path) -> list[str]:
-    """Every file below `folder` that holds the key, except the log of the fake program itself
-    (the program is given the key on purpose, so it may write it down)."""
-    return [str(p.relative_to(folder)) for p in folder.rglob("*")
-            if p.is_file() and p.name != "harness.jsonl" and KEY.encode() in p.read_bytes()]
+# ---------------------------------------------------------------------------
+# No file holds an argument of the command, whatever it looks like
+# ---------------------------------------------------------------------------
 
-
-class TestNoKeyInClearText:
-    def test_try_holds_no_key_in_any_file_or_line(self, log, tmp_path):
-        result = try_(["--harness", option(extra=KEYED), "--models", "fake:m", "--yes",
-                       "--results-dir", str(tmp_path / "res")])
-        assert result.exit_code == 0 and KEY not in result.output
-        assert files_with_the_key(tmp_path / "res") == []
-        state = json.loads((tmp_path / "res" / "fake" / "m" / "try_state.json").read_text("utf-8"))
-        assert len(state["command_sha256"]) == 64 and "command" not in state
-        meta = (tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8")
-        assert KEY not in meta and f"{PYTHON} ***" in meta
-
-    def test_try_when_the_program_fails_and_echoes_its_arguments(self, log, tmp_path, monkeypatch):
-        monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-        monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
-        result = try_(["--harness", option(extra=KEYED), "--models", "fake:m", "--yes",
-                       "--results-dir", str(tmp_path / "res")])
-        assert result.exit_code == 1
-        assert read_log(log), "the program did run and echo"
-        assert KEY not in result.output
-        assert files_with_the_key(tmp_path / "res") == []
-
-    def test_try_gold_holds_no_key(self, log, tmp_path, monkeypatch):
-        table = write_table(tmp_path / "g.xlsx", make_rows(60), keep=("word", "tag"))
-        for fail in (False, True):
-            if fail:
-                monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-                monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
-            result = try_(["--gold", str(table), "--harness", option(extra=KEYED),
-                           "--models", "fake:m", "--yes", *(["--fresh"] if fail else [])])
-            assert KEY not in result.output, result.output
-        assert files_with_the_key(tmp_path) == []
-
-    def test_tag_holds_no_key(self, log, tmp_path, monkeypatch):
-        text = tmp_path / "t.txt"
-        text.write_text("Dô ſprach der rîter.\n", encoding="utf-8")
-        for fail in (False, True):
-            if fail:
-                monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-                monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
-            result = CliRunner().invoke(cli_module.cli, [
-                "tag", str(text), "--harness", option(extra=KEYED), "--models", "fake:m",
-                "--yes", "--out", str(tmp_path / ("o2" if fail else "o"))])
-            assert KEY not in result.output, result.output
-        assert files_with_the_key(tmp_path) == []
-
-
-# (the text after the program, the parts of the secret that must be found nowhere)
-SECRETS = [
-    (' --password="plumzed vorkal quennet"', ["plumzed", "vorkal", "quennet"]),
-    (' --password "it\'s zandrik"', ["it's", "zandrik"]),
-    (" --password=\"it's brolvex\"", ["it's", "brolvex"]),
-    (" --token 'tarmoq wibble fendar'", ["tarmoq", "wibble", "fendar"]),
-    (" --token=ulvrix", ["ulvrix"]),
-    (" API_KEY='gorvane hultz'", ["gorvane", "hultz"]),
-    (" --api-key skrinvel", ["skrinvel"]),
+LONG_TOKEN = "tk" + "AbCdEfGhIj" * 120   # 1202 characters
+# The text after "--model {model}" as the researcher writes it.
+COMMANDS = [
+    ' --password "plumzed vorkal quennet"',
+    ' --password "pässwört mit lücken"',
+    " --token -AbSecretvalue",
+    " --url 'https://h/v1?model={model}&key=secretword'",
+    " -H x-api-key:secretword",
+    f" --token {LONG_TOKEN}",
+    f" --api-key {KEY}",
+    " --fast value17",   # harmless words are not recorded either
 ]
+# ids without the words: the folder of a test is named after its id
+COMMAND_PARAMS = [pytest.param(c, id=f"c{i}") for i, c in enumerate(COMMANDS)]
 
 
-# ids without the secret: the folder of a test is named after its id
-PARAMS = [pytest.param(e, p, id=f"s{i}") for i, (e, p) in enumerate(SECRETS)]
+def words_to_look_for(extra: str) -> list[re.Pattern]:
+    """Every word of the command after the program, with the model put in, as a pattern.
+
+    A word is not found inside a longer word or flag (`--model` inside `--models`). The
+    words of a value that has spaces are looked for one by one. The JSON form of a word
+    (`\\u00e4`) is looked for too, because the files are JSON.
+    """
+    found: set[str] = set()
+    for word in shlex.split(command(extra))[1:]:
+        for name in ("m", "bad"):
+            filled = word.replace("{model}", name)
+            found.update([filled, *filled.split()])
+        if "{model}" not in word and "{prompt}" not in word:
+            found.add(word)
+    found = {w for w in found if w and w not in ("m", "bad")}
+    found |= {json.dumps(w, ensure_ascii=True)[1:-1] for w in found}
+    return [re.compile(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])") for w in sorted(found)]
 
 
-class TestHoldsSecret:
-    @pytest.mark.parametrize(("extra", "parts"), SECRETS)
-    def test_a_secret_is_seen_in_any_form(self, extra, parts):
-        assert harness.holds_secret(canon(f"tool -m {{model}}{extra}"))
-
-    @pytest.mark.parametrize("plain", [
-        "tool -m {model}", "tool -m {model} --label 'two words'", "tool -m {model} {prompt}",
-        "opencode run -m {model} --format json",
-    ])
-    def test_a_plain_command_holds_none(self, plain):
-        assert not harness.holds_secret(canon(plain))
-
-    def test_copyable_and_holds_secret_agree(self):
-        for extra, _ in SECRETS:
-            text = canon(f"tool -m {{model}}{extra}")
-            assert harness.option_text("a", text) == ' --harness "a=<your command>"'
+def everything_written_below(folder: Path) -> dict[str, str]:
+    """Every file below `folder` as text (workbooks and zips member by member), except
+    the log of the fake program itself, which is given the arguments on purpose."""
+    texts: dict[str, str] = {}
+    for p in folder.rglob("*"):
+        if not p.is_file() or p.name == "harness.jsonl":
+            continue
+        if p.suffix in (".xlsx", ".zip"):
+            with zipfile.ZipFile(p) as z:
+                for member in z.namelist():
+                    texts[f"{p.name}:{member}"] = z.read(member).decode("utf-8", "replace")
+        else:
+            texts[p.name] = p.read_bytes().decode("utf-8", "replace")
+    return texts
 
 
-def texts_below(*folders: Path) -> str:
-    """Everything written below the folders, except the log of the fake program itself."""
-    out = []
-    for folder in folders:
-        for p in folder.rglob("*"):
-            if p.is_file() and p.name != "harness.jsonl":
-                out.append(p.read_text(encoding="utf-8", errors="replace"))
-    return "\n".join(out)
+class TestNoArgumentIsWrittenInAnyFile:
+    def settle(self, monkeypatch, fail: bool):
+        if fail:
+            monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
+            monkeypatch.setenv("FAKE_HARNESS_FAIL_MODEL", "bad")
+            monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
 
-
-def the_parts_are_hidden(text: str, parts: list[str]) -> list[str]:
-    return [f"{part}: ...{text[max(0, text.find(part) - 60):text.find(part) + 60]}..."
-            for part in parts if part in text]
-
-
-class TestNoSecretAnywhere:
-    @pytest.mark.parametrize(("extra", "parts"), PARAMS)
-    def test_try(self, log, tmp_path, extra, parts):
-        result = try_(["--harness", option(extra=extra), "--models", "fake:m", "--yes",
-                       "--results-dir", str(tmp_path / "res")])
-        assert result.exit_code == 0, result.output
-        assert the_parts_are_hidden(result.output + texts_below(tmp_path / "res"), parts) == []
-        meta = json.loads((tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8"))
-        assert meta["runs"][0]["command_template"] == f"{PYTHON} ***"
-
-    @pytest.mark.parametrize(("extra", "parts"), PARAMS)
-    def test_try_when_the_program_fails_and_echoes_its_arguments(
-            self, log, tmp_path, monkeypatch, extra, parts):
-        monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-        monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
-        result = try_(["--harness", option(extra=extra), "--models", "fake:m", "--yes",
-                       "--results-dir", str(tmp_path / "res")])
-        assert result.exit_code == 1
-        assert read_log(log), "the program did run and echo"
-        assert the_parts_are_hidden(result.output + texts_below(tmp_path / "res"), parts) == []
-
-    @pytest.mark.parametrize(("extra", "parts"), PARAMS[:3])
-    def test_try_gold(self, log, tmp_path, monkeypatch, extra, parts):
-        table = write_table(tmp_path / "g.xlsx", make_rows(60), keep=("word", "tag"))
-        shown = ""
-        for fail in (False, True):
-            if fail:
-                monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-                monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
-            result = try_(["--gold", str(table), "--harness", option(extra=extra),
-                           "--models", "fake:m", "--yes", *(["--fresh"] if fail else [])])
-            shown += result.output
-        assert the_parts_are_hidden(shown + texts_below(tmp_path), parts) == []
-
-    @pytest.mark.parametrize(("extra", "parts"), PARAMS[:3])
-    def test_tag(self, log, tmp_path, monkeypatch, extra, parts):
-        text = tmp_path / "t.txt"
-        text.write_text("Dô ſprach der rîter.\n", encoding="utf-8")
-        shown = ""
-        for fail in (False, True):
-            if fail:
-                monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
-                monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
+    @pytest.mark.parametrize("fail", [False, True], ids=["run", "fails"])
+    @pytest.mark.parametrize("flow", ["try", "gold", "tag"])
+    @pytest.mark.parametrize("extra", COMMAND_PARAMS)
+    def test_nothing_of_the_command_is_in_a_file(self, log, tmp_path, monkeypatch, flow, fail, extra):
+        self.settle(monkeypatch, fail)
+        models = "fake:m,fake:bad" if fail else "fake:m"
+        harness_option = option(extra=extra)
+        if flow == "try":
+            result = try_(["--harness", harness_option, "--models", models, "--yes",
+                           "--results-dir", str(tmp_path / "res")])
+        elif flow == "gold":
+            table = write_table(tmp_path / "g.xlsx", make_rows(60), keep=("word", "tag"))
+            result = try_(["--gold", str(table), "--harness", harness_option,
+                           "--models", models, "--yes"])
+        else:
+            text = tmp_path / "t.txt"
+            text.write_text("Dô ſprach der rîter.\n", encoding="utf-8")
             result = CliRunner().invoke(cli_module.cli, [
-                "tag", str(text), "--harness", option(extra=extra), "--models", "fake:m",
-                "--yes", "--out", str(tmp_path / ("o2" if fail else "o"))])
-            shown += result.output
-        assert the_parts_are_hidden(shown + texts_below(tmp_path), parts) == []
+                "tag", str(text), "--harness", harness_option, "--models", models,
+                "--yes", "--out", str(tmp_path / "o")])
+        assert not isinstance(result.exception, (OSError, KeyError, AttributeError)), result.output
+        assert read_log(log), "the program did run"
+        patterns = words_to_look_for(extra)
+        written = everything_written_below(tmp_path)
+        assert written, "files were written"
+        leaks = [f"{name}: {p.pattern}" for name, text in written.items()
+                 for p in patterns if p.search(text)]
+        assert leaks == []
 
-    def test_a_command_without_a_secret_is_recorded_as_before(self, log, tmp_path):
-        result = try_(["--harness", option(), "--models", "fake:m", "--yes",
-                       "--results-dir", str(tmp_path / "res")])
+    def test_the_metadata_names_the_program_only(self, log, tmp_path):
+        result = try_(["--harness", option(extra=" --fast value17"), "--models", "fake:m",
+                       "--yes", "--results-dir", str(tmp_path / "res")])
         assert result.exit_code == 0, result.output
         meta = json.loads((tmp_path / "res" / "fake" / "m" / "run_metadata.json").read_text("utf-8"))
-        assert "--model {model}" in meta["runs"][0]["command_template"]
+        assert meta["runs"][0]["command_template"] == f"{PYTHON} (arguments not recorded)"
+        state = json.loads((tmp_path / "res" / "fake" / "m" / "try_state.json").read_text("utf-8"))
+        assert len(state["command_sha256"]) == 64
+
+    def test_the_follow_up_line_in_a_file_has_the_placeholder_and_the_console_the_command(
+            self, log, tmp_path):
+        result = try_(["--harness", option(extra=" --fast value17"), "--models", "fake:m",
+                       "--yes", "--results-dir", str(tmp_path / "res")])
+        assert result.exit_code == 0, result.output
+        assert "--fast value17" in result.output, "the console may show the command"
+        summary = json.loads((tmp_path / "res" / "summary.json").read_text("utf-8"))
+        follow_up = [ln for ln in summary["text"] if "Test a second one" in ln]
+        assert follow_up and all('--harness "fake=<your command>"' in ln for ln in follow_up)
+        assert any('--harness "fake=<your command>"' in ln for ln in summary["headline"])
+
+    def test_a_failing_program_may_print_to_the_console_but_not_to_the_summary(
+            self, log, tmp_path, monkeypatch):
+        self.settle(monkeypatch, True)
+        result = try_(["--harness", option(extra=" --fast value17"), "--models", "fake:m,fake:bad",
+                       "--yes", "--results-dir", str(tmp_path / "res")])
+        assert "Something broke" in result.output and "value17" in result.output
+        summary = json.loads((tmp_path / "res" / "summary.json").read_text("utf-8"))
+        assert summary["not_tested"] and "Something broke" not in json.dumps(summary)
 
 
 def test_helpers_are_the_same_as_in_the_other_tests():

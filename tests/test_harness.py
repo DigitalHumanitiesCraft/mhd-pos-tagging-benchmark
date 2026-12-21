@@ -11,7 +11,6 @@ import os
 import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -28,7 +27,7 @@ from mhd_pos_benchmark.modelspec import (
     parse_model_specs,
     read_models,
 )
-from tests.harness_helpers import PYTHON, command, option, read_log
+from tests.harness_helpers import PYTHON, SCRIPT, command, option, read_log
 
 NODE = shutil.which("node")
 
@@ -130,6 +129,12 @@ class TestProgramInTheCurrentFolder:
         monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)
 
     @pytest.fixture
+    def log(self, tmp_path, monkeypatch):
+        path = tmp_path / "harness-log.jsonl"
+        monkeypatch.setenv("FAKE_HARNESS_LOG", str(path))
+        return path
+
+    @pytest.fixture
     def here(self, tmp_path, monkeypatch):
         folder = tmp_path / "here"
         folder.mkdir()
@@ -167,26 +172,61 @@ class TestProgramInTheCurrentFolder:
         with pytest.raises(ValueError, match="bin/tool.cmd"):
             harness.check_command("o", "tool --model {model}")
 
-    def test_the_current_folder_may_be_a_path_entry_itself(self, here, monkeypatch):
+    def test_a_cmd_file_of_the_current_folder_is_refused_also_when_the_folder_is_on_the_path(
+            self, here, monkeypatch):
+        # Windows searches the current folder first, so the PATH entry makes no difference.
         (here / "run.cmd").write_text("@echo off\r\n", encoding="utf-8")
         monkeypatch.setenv("PATH", f"{here}{os.pathsep}{os.environ['PATH']}")
-        assert harness.check_command("o", "run --model {model}")[0] == "run"
+        with pytest.raises(ValueError, match="empty folder"):
+            harness.check_command("o", "run --model {model}")
+
+    def test_the_full_path_from_the_message_is_accepted_and_runs(self, here, tmp_path, monkeypatch, log):
+        script = here / "run.cmd"
+        script.write_text(f'@"{PYTHON}" "{SCRIPT}" %*\r\n', encoding="utf-8", newline="")
+        with pytest.raises(ValueError) as info:
+            harness.check_command("o", "run --model {model}")
+        full = str(info.value).rsplit("write the full path: ", 1)[1]
+        words = harness.check_command("o", f"{full} --model {{model}}")
+        assert words[0] == full
+        monkeypatch.chdir(tmp_path)         # as the adapter does: another folder
+        adapter = GenericCliAdapter(
+            cli_cmd=f"{full} --model {{model}}", harness="o", model="m", model_name="m",
+            cache_dir=tmp_path / "cache", delay=0)
+        assert adapter.predict(document()) == ["NOM", "NOM", "NOM"]
+        assert {tuple(r["cwd_entries"]) for r in read_log(log)} == {()}, "it ran in the empty folder"
+
+    def test_a_symlink_on_the_path_passes(self, here, tmp_path, monkeypatch):
+        target = tmp_path / "real.cmd"
+        target.write_text("@echo off\r\n", encoding="utf-8")
+        links = tmp_path / "links"
+        links.mkdir()
+        try:
+            (links / "linked.cmd").symlink_to(target)
+        except OSError:
+            pytest.skip("no right to make a symbolic link")
+        monkeypatch.setenv("PATH", f"{links}{os.pathsep}{os.environ['PATH']}")
+        assert harness.check_command("o", "linked --model {model}")[0] == "linked"
 
 
 class TestTilde:
     def test_a_program_in_the_home_folder(self):
-        with pytest.raises(ValueError) as info:
+        with pytest.raises(ValueError, match="~/bin/tool.*not run through a shell"):
             harness.check_command("o", "~/bin/tool --model {model}")
-        home = Path("~/bin/tool").expanduser().as_posix()
-        assert home in str(info.value) and "~" in str(info.value)
 
     def test_a_file_in_the_home_folder_as_another_word(self):
-        with pytest.raises(ValueError) as info:
+        with pytest.raises(ValueError, match=r"~/cfg\.json.*not run through a shell"):
             harness.check_command("o", "tool --model {model} ~/cfg.json")
-        assert Path("~/cfg.json").expanduser().as_posix() in str(info.value)
+
+    def test_a_tilde_alone_as_another_word(self):
+        with pytest.raises(ValueError, match="not run through a shell"):
+            harness.check_command("o", "tool --model {model} ~")
+
+    def test_the_name_of_another_user_is_refused_without_a_traceback(self):
+        with pytest.raises(ValueError, match="not run through a shell"):
+            harness.check_command("o", "~nobody9/bin/t --model {model}")
 
     def test_a_tilde_inside_a_word_is_left_alone(self):
-        assert harness.check_command("o", "tool --model {model} a~b --x=~")
+        assert harness.check_command("o", "tool --model {model} a~b --x=~ ~x")
 
 
 class TestFill:
@@ -426,7 +466,7 @@ class TestAdapter:
         )
         info = adapter.run_info()
         assert info["route"] == "fake" and info["adapter"] == "cli"
-        assert info["command_template"] == f"{PYTHON} ***", "only the program is written down"
+        assert info["command_template"] == f"{PYTHON} (arguments not recorded)"
         assert info["isolation"]["isolate_cwd"] is True
 
     def test_metadata_of_a_plain_cli_cmd_is_unchanged(self, tmp_path, monkeypatch):

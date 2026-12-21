@@ -7,7 +7,8 @@ word of the prompt with that tag and writes what it received (arguments, working
 directory, prompt, how the prompt came) as one JSON line to the file named in
 FAKE_HARNESS_LOG. No model, no network.
 
-FAKE_HARNESS_FAIL makes it exit with that text on standard error.
+FAKE_HARNESS_FAIL makes it exit with that text on standard error (only for the model named
+in FAKE_HARNESS_FAIL_MODEL, if set). FAKE_HARNESS_ECHO adds its arguments to that text.
 """
 
 from __future__ import annotations
@@ -31,11 +32,12 @@ def take(args: list[str], flag: str) -> str | None:
 
 
 def main() -> int:
+    sys.stderr.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
     rest = list(args)
     model = take(rest, "--model") or ""
     tag = take(rest, "--tag") or "NOM"
-    for flag in ("--api-key", "--password", "--token"):
+    for flag in ("--api-key", "--password", "--token", "--url", "-H", "--fast"):
         take(rest, flag)      # a flag with a value, never the prompt
     # a secret written in one word, as --password=VALUE or API_KEY=VALUE, is no prompt either
     rest = [a for a in rest if not a.startswith(("--password=", "--token=", "API_KEY=", "KEY="))]
@@ -50,7 +52,8 @@ def main() -> int:
         with open(log, "a", encoding="utf-8") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
     failure = os.environ.get("FAKE_HARNESS_FAIL")
-    if failure:
+    only = os.environ.get("FAKE_HARNESS_FAIL_MODEL")   # fail for this model only
+    if failure and only in (None, model):
         print(failure, file=sys.stderr)
         if os.environ.get("FAKE_HARNESS_ECHO"):
             print("arguments:", args, file=sys.stderr)   # some programs do this when they fail

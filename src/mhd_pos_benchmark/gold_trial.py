@@ -992,7 +992,14 @@ def evaluate_and_render(
         results, gold.words_counted, len(gold.texts), rerun + options_text(ok_specs),
         other_models, now, gold.sentences)
     lines = render_result(gold, results, answer, failures, summary_path)
-    return lines, build_summary(gold, tagset, where, results, answer, failures, lines, analysis, now)
+    # The file gets its own text: no command of a harness and nothing a harness printed.
+    file_answer = compose_answer(
+        results, gold.words_counted, len(gold.texts),
+        rerun + options_text(ok_specs, for_file=True), other_models, now, gold.sentences)
+    file_failures = trial.for_files(failures)
+    file_lines = render_result(gold, results, file_answer, file_failures, summary_path)
+    return lines, build_summary(
+        gold, tagset, where, results, file_answer, file_failures, file_lines, analysis, now)
 
 
 def label_of(document: Document) -> str:

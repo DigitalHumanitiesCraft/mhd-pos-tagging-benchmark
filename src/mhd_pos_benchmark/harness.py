@@ -20,13 +20,16 @@ Rules of a command:
 - No other `{...}` is allowed.
 - A backslash is refused: the splitting would drop it from a Windows path.
 - The program starts in an empty folder, so write full paths to your own files.
-  What is recognised and refused, with the full path named in the message:
-  the program given by a relative path (a slash in the first word), the program
-  found only in the current folder (`run.cmd` or `run.exe` there), a first word
-  or another word that starts with ~ (nothing replaces it), and any other word
-  that is by itself the name of an existing file with an extension (`cfg.json`).
-  Not recognised: a path inside a word (`--config=cfg.json`), a file without an
-  extension, and a file that does not exist yet.
+  Refused, with a full path in the message:
+  the first word if it is not an absolute path and contains a slash, or if
+  `shutil.which` finds it at a path that is not absolute (Windows searches the
+  current folder first and then answers `.\run.CMD`), and any other word that is
+  by itself the name of an existing file with an extension (`cfg.json`).
+  Also refused: a first word that starts with ~, and `~` or a word that starts
+  with `~/` anywhere else (nothing replaces it, the command is not run through
+  a shell). Not recognised: a path inside a word (`--config=cfg.json`), a file
+  without an extension, a file that does not exist yet, and `~name/x` as another
+  word. PATH is not read.
 
 Placeholders are replaced in one pass over the words of the command, so braces
 inside a model name or inside the text are never replaced a second time.
@@ -35,7 +38,6 @@ inside a model name or inside the text are never replaced a second time.
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import shlex
 import shutil
@@ -62,7 +64,8 @@ OPTION_HELP = (
     "NAME:MODEL. {model} stands where the model name goes. If the command has {prompt} "
     "as a word of its own, the text is passed there, else it goes in through standard "
     "input. Write paths with forward slashes. The program starts in an empty folder, so "
-    "write full paths to your own files. You can give --harness more than once."
+    "write full paths to your own files. Do not write a key or a password into the command. "
+    "You can give --harness more than once."
 )
 
 
@@ -113,35 +116,35 @@ def check_command(name: str, command: str) -> list[str]:
     return words
 
 
+_TILDE = ("The command is not run through a shell, so ~ is not replaced. Write the full "
+          "path of the home folder.")
+
+
 def _check_paths(where: str, words: Sequence[str]) -> None:
     """The program starts in an empty folder: a relative path to a file would not be found."""
     first = words[0]
     if first.startswith("~"):
-        raise ValueError(
-            f"{where} starts the program with ~ ({first}). The command is not run through a "
-            f"shell, so ~ is not replaced. Write the full path: "
-            f"{Path(first).expanduser().as_posix()}"
-        )
+        raise ValueError(f"{where} has {first}. {_TILDE}")
     if ("/" in first) and not Path(first).is_absolute():
         raise ValueError(
             f"{where} starts the program by a relative path ({first}). The program starts in "
             f"an empty folder, so write the full path: {Path(first).resolve().as_posix()}"
         )
-    in_folder = _found_in_the_current_folder(first)
-    if in_folder is not None:
-        raise ValueError(
-            f"{where} starts the program '{first}', which is found in the current folder. "
-            f"The program starts in an empty folder and would not find it, so write the full "
-            f"path: {in_folder}"
-        )
+    if not Path(first).is_absolute():
+        # Windows searches the current folder first, also when it is on PATH, and then
+        # answers `.\run.CMD`, which does not start from the empty folder.
+        found = shutil.which(first)
+        if found is not None and not Path(found).is_absolute():
+            raise ValueError(
+                f"{where} starts '{first}', which is found in the current folder. The program "
+                f"starts in an empty folder, so write the full path: "
+                f"{Path(found).resolve().as_posix()}"
+            )
     for word in words[1:]:
         if PROMPT in word or MODEL in word:
             continue
         if word == "~" or word.startswith("~/"):
-            raise ValueError(
-                f"{where} has {word}. The command is not run through a shell, so ~ is not "
-                f"replaced. Write the full path: {Path(word).expanduser().as_posix()}"
-            )
+            raise ValueError(f"{where} has {word}. {_TILDE}")
         path = Path(word)
         try:
             is_file = not path.is_absolute() and bool(path.suffix) and path.is_file()
@@ -153,29 +156,6 @@ def _check_paths(where: str, words: Sequence[str]) -> None:
                 f"starts in an empty folder and would not find it, so write the full path: "
                 f"{path.resolve().as_posix()}"
             )
-
-
-def _found_in_the_current_folder(program: str) -> str | None:
-    """The full path of `program` if it is found only because the current folder is searched.
-
-    Windows looks in the current folder first (unless NoDefaultCurrentDirectoryInExePath is
-    set), and `shutil.which` then answers `.\\run.cmd`. The program starts in another folder
-    and would not be found. A program on an absolute entry of PATH is fine, also when that
-    entry is the current folder.
-    """
-    found = shutil.which(program)
-    if found is None:
-        return None
-    path = Path(found)
-    full = path.resolve()
-    here = Path.cwd().resolve()
-    entries = [Path(e).resolve() for e in os.environ.get("PATH", "").split(os.pathsep)
-               if e and Path(e).is_absolute()]
-    if full.parent == here and here not in entries:
-        return full.as_posix()
-    if not path.is_absolute() and full.parent not in entries:
-        return full.as_posix()      # a relative entry of PATH (".", "bin")
-    return None
 
 
 def takes_prompt_argument(words: Sequence[str]) -> bool:
@@ -249,79 +229,35 @@ def command_digest(command: str) -> str:
     return hashlib.sha256(command.encode("utf-8")).hexdigest()
 
 
-def holds_secret(command: str) -> bool:
-    """Whether anything in the command looks like a key, token or password.
+def copyable(command: str) -> bool:
+    """Whether the text can be printed on the console for copying.
 
-    True if `redact` changes the canonical text, or the plain words joined with single
-    spaces (quotes gone, so a value with spaces is seen as the shell sees it), or any
-    single word. Then no part of the arguments is written anywhere: `redact` hides a
-    value only up to the first space, so a password with spaces would be left in part.
+    It must pass cmd, both PowerShells and Git Bash unchanged: no character they treat in
+    their own way inside double quotes (a word with a single quote counts, `canonical`
+    writes it with a double quote), and nothing that `redact` would change.
     """
     from mhd_pos_benchmark.adapters.run_metadata import redact
 
-    words = shlex.split(command)
-    texts = [canonical(command), " ".join(words), *words]
-    return any(redact(text) != text for text in texts)
-
-
-def secret_pieces(command: str) -> list[str]:
-    """The parts of the arguments of a command that holds a secret, longest first.
-
-    Used to hide them in what a failing program says (it may print its arguments).
-    The value of `--flag=value` and `NAME=value` counts, a flag alone does not, and a
-    word with a placeholder does not. Each value counts whole and by its single words.
-    """
-    pieces: set[str] = set()
-    for word in shlex.split(command)[1:]:
-        if MODEL in word or PROMPT in word:
-            continue
-        if "=" in word:
-            word = word.split("=", 1)[1]
-        elif word.startswith("-"):
-            continue
-        for piece in (word, *word.split()):
-            if piece:
-                pieces.add(piece)
-    return sorted(pieces, key=len, reverse=True)
-
-
-def hide_secret(text: str, command: str) -> str:
-    """`text` with the parts of the secret of `command` replaced by ***."""
-    if not holds_secret(command):
-        return text
-    for piece in secret_pieces(command):
-        text = text.replace(piece, "***")
-    return text
-
-
-def copyable(command: str) -> bool:
-    """Whether the text can be printed for copying: it passes cmd, both PowerShells and Git Bash.
-
-    Not if it holds a character those shells treat in double quotes (a word with a single
-    quote counts), or something that looks like a key (that must never be printed).
-    """
     if any(mark in command for mark in _NOT_COPYABLE):
         return False
-    # A word with a single quote in it is written by `canonical` as '..'"'"'..', so the
-    # double quote above already catches it.
-    return not holds_secret(command)
+    return redact(command) == command
 
 
-def option_text(name: str, command: str) -> str:
+def option_text(name: str, command: str, *, for_file: bool = False) -> str:
     """` --harness "NAME=COMMAND"` as it is typed on a command line.
 
-    A command that cannot be copied safely (see `copyable`) is replaced by a
-    placeholder, so that nobody copies a line that fails or shows a key.
+    A file never holds the command: it gets the placeholder. On the console a command that
+    cannot be copied safely (see `copyable`) gets it too.
     """
-    shown = command if copyable(command) else PLACEHOLDER
+    shown = command if copyable(command) and not for_file else PLACEHOLDER
     return f' --harness "{name}={shown}"'
 
 
-def options_text(specs: Sequence) -> str:
+def options_text(specs: Sequence, *, for_file: bool = False) -> str:
     """The `--harness` options a copied command needs for these specs. Empty without a harness."""
     seen: dict[str, str] = {}
     for spec in specs:
         command = getattr(spec, "command", None)
         if command is not None:
             seen.setdefault(spec.route, command)
-    return "".join(option_text(name, command) for name, command in seen.items())
+    return "".join(option_text(name, command, for_file=for_file) for name, command in seen.items())

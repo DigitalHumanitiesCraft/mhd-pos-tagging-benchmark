@@ -561,11 +561,17 @@ def quiet_adapters():
 def explain_failure(
     spec: ModelSpec, error: BaseException,
     waited: str = f"within {REQUEST_TIMEOUT_SECONDS // 60} minutes",
+    show_output: bool = True,
 ) -> str:
-    """One or two plain sentences: what went wrong and what to do."""
+    """One or two plain sentences: what went wrong and what to do.
+
+    `show_output=False` leaves out what the program printed (for a file: a harness
+    program may print its own arguments).
+    """
     raw = " ".join(str(error).split())
     low = raw.lower()
     short = raw if len(raw) <= 300 else f"{raw[:80]} [...] {raw[-200:]}"
+    shown = f" ({short})" if show_output else ""
     program = spec.program
     if isinstance(error, CommandTooLongError):
         return f"{spec} cannot be started. {raw}"
@@ -590,7 +596,7 @@ def explain_failure(
         and ("not found on path" in low or "install" in low)
     ):
         return (f"The program '{program}' is not installed, or the computer cannot find it. "
-                f"'uv run mhd-bench doctor' shows what is installed. ({short})")
+                f"'uv run mhd-bench doctor' shows what is installed.{shown}")
     if isinstance(error, subprocess.TimeoutExpired) or "timed out" in low:
         return (f"{spec} did not answer {waited}. "
                 f"Try again later, or choose another model.")
@@ -611,7 +617,7 @@ def explain_failure(
             return "Ollama is not running. Start the Ollama app and run this command again."
         return (f"{spec} could not be reached. Check your internet connection "
                 f"and run this command again.")
-    return f"{spec} failed. ({short})"
+    return f"{spec} failed.{shown}"
 
 
 # ---------------------------------------------------------------------------
@@ -717,6 +723,13 @@ class ModelOutcome:
     reason: str | None = None
     texts_done: int = 0
     failed_text: str | None = None
+    # For a file: the same reason without what the program printed (set for a harness only).
+    reason_for_files: str | None = None
+
+
+def for_files(failures: Sequence[ModelOutcome]) -> list[ModelOutcome]:
+    """The failures as a file may hold them: nothing a harness program printed."""
+    return [replace(f, reason=f.reason_for_files or f.reason) for f in failures]
 
 
 AdapterFactory = Callable[[ModelSpec, RunSettings, Path], Any]
@@ -815,6 +828,7 @@ class _Worker:
                         return ModelOutcome(
                             spec, False, why, texts_done=count,
                             failed_text="first check" if first else self.label(doc),
+                            reason_for_files=explain_failure(spec, e, show_output=False),
                         )
                     seconds = self.clock() - started
                     state.documents[doc.id] = DocRecord(
@@ -833,7 +847,8 @@ class _Worker:
         except Exception as e:  # noqa: BLE001
             why = explain_failure(spec, e)
             self.say(f"{spec}: could not start. {why}")
-            return ModelOutcome(spec, False, why)
+            return ModelOutcome(spec, False, why,
+                                reason_for_files=explain_failure(spec, e, show_output=False))
         finally:
             for adapter in adapters.values():
                 close = getattr(adapter, "close", None)
@@ -1346,5 +1361,11 @@ def evaluate_and_render(
     results, analysis = evaluate_models(documents, stored, resamples)
     answer = compose_answer(results, len(documents), other_models, now, options_text(ok_specs))
     lines = render_result(results, answer, failures, len(documents), summary_path)
-    return lines, build_summary(results, answer, failures, documents, lines, analysis, now)
+    # The file gets its own text: no command of a harness and nothing a harness printed.
+    file_answer = compose_answer(
+        results, len(documents), other_models, now, options_text(ok_specs, for_file=True))
+    file_failures = for_files(failures)
+    file_lines = render_result(results, file_answer, file_failures, len(documents), summary_path)
+    return lines, build_summary(
+        results, file_answer, file_failures, documents, file_lines, analysis, now)
 
