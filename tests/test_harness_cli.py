@@ -197,6 +197,43 @@ class TestTryWithAHarness:
         assert read_log(log) == []
 
 
+class TestAFailedStartLeavesNoNotes:
+    """Notes about a run (`try_state.json`) are written only when the adapter exists."""
+
+    def run_one(self, tmp_path, opt, *extra, model="fake:m"):
+        return try_(["--harness", opt, "--models", model, "--yes", "--results-dir",
+                     str(tmp_path / "res"), *extra])
+
+    def test_a_wrong_program_first_and_the_right_one_after_it(self, log, tmp_path):
+        wrong = self.run_one(tmp_path, "fake=no-such-harness-program -m {model}")
+        assert wrong.exit_code == 1 and "is not installed" in wrong.output
+        right = self.run_one(tmp_path, option())
+        assert right.exit_code == 0, right.output
+        assert "another command" not in right.output and read_log(log)
+
+    def test_a_refused_command_does_not_block_the_one_that_made_the_answers(self, log, tmp_path):
+        assert self.run_one(tmp_path, option()).exit_code == 0
+        used = len(read_log(log))
+        (tmp_path / "res" / "fake" / "m" / "try_state.json").unlink()
+        refused = self.run_one(tmp_path, option(extra=" --tag ADV"))
+        assert refused.exit_code == 1 and "another command" in refused.output
+        assert len(read_log(log)) == used, "no call for the refused command"
+        back = self.run_one(tmp_path, option())
+        assert back.exit_code == 0, back.output
+        assert len(read_log(log)) == used, "the saved answers were used"
+
+    def test_the_same_holds_for_the_piece_size_of_a_built_in_route(self, log, tmp_path, monkeypatch):
+        from mhd_pos_benchmark import doctor
+
+        monkeypatch.setattr(doctor, "resolve_real_executable", lambda name: None)
+        monkeypatch.setattr("shutil.which", lambda *a, **k: None)
+        first = try_(["--models", "claude:x", "--yes", "--chunk-size", "100",
+                      "--results-dir", str(tmp_path / "res")])
+        assert first.exit_code == 1, first.output
+        again = try_(["--models", "claude:x", "--yes", "--results-dir", str(tmp_path / "res")])
+        assert "words per request" not in again.output, again.output
+
+
 BAD = [
     (["--harness", "x=tool -m {model}", "--models", "claude:opus"],
      "The harness 'x' is not used in --models"),

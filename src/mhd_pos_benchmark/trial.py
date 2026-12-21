@@ -389,14 +389,19 @@ def build_plan(
             if (folder / STATE_FILE).exists():
                 state = State.load(folder)
                 conflict = outdated_reason(spec, state, documents, tagset)
-                if conflict is None and spec.command is not None and state.command != spec.command:
+                # Notes without a finished text are no results: a start that failed
+                # (wrong program, missing key) must not bind the next try.
+                saved = bool(state.documents)
+                if (conflict is None and saved and spec.command is not None
+                        and state.command != spec.command):
                     conflict = (
                         f"{spec} has results from an earlier run with another command. Use "
                         f"the old command to continue that run, or add --fresh to test the "
                         f"model again with the new one. The old results are kept under a new name."
                     )
                 earlier = state.requested_chunk_size
-                if conflict is None and earlier is not None and earlier != settings.chunk_size:
+                if (conflict is None and saved and earlier is not None
+                        and earlier != settings.chunk_size):
                     conflict = (
                         f"{spec} has results from an earlier run with {earlier} words per "
                         f"request. Leave out --chunk-size to continue that run, or add --fresh "
@@ -761,12 +766,14 @@ class _Worker:
             now_asked = {d.id for d in self.documents}
             state.documents = {k: r for k, r in state.documents.items()
                                if k in done or k not in now_asked}
+            # The adapter first: it refuses a program that is missing and answers saved
+            # with another command. The notes are written only when it exists.
+            primary = adapter_for(settings.chunk_size)
             state.requested_chunk_size = settings.chunk_size
             if spec.command is not None:
                 state.command = spec.command
             state.save()
             count = 0
-            primary = adapter_for(settings.chunk_size)
             with record_run(primary):
                 for index, doc in enumerate(self.documents, 1):
                     if self.tracker.stopped.is_set():
