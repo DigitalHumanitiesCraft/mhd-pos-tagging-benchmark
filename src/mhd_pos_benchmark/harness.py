@@ -19,6 +19,8 @@ Rules of a command:
   text to tag is passed there. Without it the text goes in through standard input.
 - No other `{...}` is allowed.
 - A backslash is refused: the splitting would drop it from a Windows path.
+- The program starts in an empty folder, so write full paths to your own files.
+  A relative path to a file is refused, and the message names the full path.
 
 Placeholders are replaced in one pass over the words of the command, so braces
 inside a model name or inside the text are never replaced a second time.
@@ -31,6 +33,7 @@ import shlex
 import subprocess
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 NAME_PATTERN = re.compile(r"[a-z0-9_-]+")
 MODEL = "{model}"
@@ -49,7 +52,8 @@ OPTION_HELP = (
     "\"opencode=opencode run -m {model}\". Then name its models in --models as "
     "NAME:MODEL. {model} stands where the model name goes. If the command has {prompt} "
     "as a word of its own, the text is passed there, else it goes in through standard "
-    "input. Write paths with forward slashes. You can give --harness more than once."
+    "input. Write paths with forward slashes. The program starts in an empty folder, so "
+    "write full paths to your own files. You can give --harness more than once."
 )
 
 
@@ -96,7 +100,32 @@ def check_command(name: str, command: str) -> list[str]:
             f"{where} has {PROMPT} inside another word. Write it as a word of its own, "
             f"with spaces around it."
         )
+    _check_paths(where, words)
     return words
+
+
+def _check_paths(where: str, words: Sequence[str]) -> None:
+    """The program starts in an empty folder: a relative path to a file would not be found."""
+    first = words[0]
+    if ("/" in first) and not Path(first).is_absolute():
+        raise ValueError(
+            f"{where} starts the program by a relative path ({first}). The program starts in "
+            f"an empty folder, so write the full path: {Path(first).resolve().as_posix()}"
+        )
+    for word in words[1:]:
+        if PROMPT in word or MODEL in word:
+            continue
+        path = Path(word)
+        try:
+            is_file = not path.is_absolute() and bool(path.suffix) and path.is_file()
+        except OSError:
+            is_file = False
+        if is_file:
+            raise ValueError(
+                f"{where} names the file {word}, which is in the current folder. The program "
+                f"starts in an empty folder and would not find it, so write the full path: "
+                f"{path.resolve().as_posix()}"
+            )
 
 
 def takes_prompt_argument(words: Sequence[str]) -> bool:

@@ -88,6 +88,35 @@ class TestCheckCommand:
             harness.check_command("o", "{model} run")
 
 
+class TestRelativePaths:
+    """The program starts in an empty folder, so a relative path would not be found."""
+
+    def test_a_program_by_a_relative_path_is_refused_with_the_full_path(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(ValueError) as info:
+            harness.check_command("o", "./tools/run.sh -m {model}")
+        full = (tmp_path / "tools" / "run.sh").as_posix()
+        text = str(info.value)
+        assert full in text and "empty folder" in text and "full path" in text
+
+    def test_a_relative_file_in_another_word_is_refused(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "script.py").write_text("print(1)", encoding="utf-8")
+        with pytest.raises(ValueError, match="script.py") as info:
+            harness.check_command("o", "python script.py -m {model}")
+        assert (tmp_path / "script.py").as_posix() in str(info.value)
+
+    def test_what_is_fine(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "data").mkdir()                      # a folder is no file
+        (tmp_path / "noext").write_text("x", encoding="utf-8")   # no file extension
+        full = (tmp_path / "script.py").as_posix()
+        (tmp_path / "script.py").write_text("print(1)", encoding="utf-8")
+        for text in (f"python {full} -m {{model}}", "opencode run -m {model} data", "tool noext -m {model}",
+                     "tool -m {model} missing.py", "tool -m {model} --flag=x.y"):
+            harness.check_command("o", text)
+
+
 class TestFill:
     WORDS = ["tool", "--model={model}", "{prompt}"]
 

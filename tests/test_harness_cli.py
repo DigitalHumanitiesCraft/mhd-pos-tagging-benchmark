@@ -288,6 +288,8 @@ BAD = [
     (["--harness", "agy=tool -m {model}", "--models", "agy:a"],
      "'agy' is already the name of a route"),
     (["--harness", "X=tool -m {model}", "--models", "x:a"], "lowercase letters, digits"),
+    (["--harness", "x=./tool -m {model}", "--models", "x:a"],
+     "starts the program by a relative path (./tool). The program starts in an empty folder"),
     (["--harness", "x tool -m {model}", "--models", "x:a"], "needs a name and a command"),
     (["--harness", "x=", "--models", "x:a"], "The command of the harness 'x' is empty"),
     (["--harness", r"x=C:\Tools\tool.exe -m {model}", "--models", "x:a"], "forward slashes"),

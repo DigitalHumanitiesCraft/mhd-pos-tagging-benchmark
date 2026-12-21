@@ -210,7 +210,7 @@ Corpus directory is auto-detected if omitted.
 | `--model NAME` | Model name for display and caching |
 | `--preset NAME` | `claude`, `antigravity`, `gemini`, `codex`, `copilot` (for `--adapter cli`) |
 | `--cli-cmd CMD` | Custom CLI command, when no preset fits |
-| `--harness NAME=COMMAND` | For `try` and `tag`: a program of your own, for example `"opencode=opencode run -m {model}"`, then `--models opencode:MODEL`. `{model}` is required, `{prompt}` as a word of its own passes the text as an argument, else it goes in through standard input |
+| `--harness NAME=COMMAND` | For `try` and `tag`: a program of your own, for example `"opencode=opencode run -m {model}"`, then `--models opencode:MODEL`. `{model}` is required, `{prompt}` as a word of its own passes the text as an argument, else it goes in through standard input. The program starts in an empty folder, so write full paths to your own files |
 | `--provider NAME` | `openai`, `gemini`, `mistral`, `groq` (for `--adapter api`) |
 | `--api-key [VALUE]` | API key; bare flag prompts interactively |
 | `--api-base URL` | Custom API base URL (for local models) |
