@@ -1506,7 +1506,8 @@ errors, not with every real program.
 `scripts/holm_all_pairs.py` refused a file with a pair tested twice or with the
 wrong number of pairs. With the runs A, B and C it accepted AB, AC and BX, or AB,
 AC and AA, although BC was missing in both. It now compares the pairs with all
-pairs of the listed runs and names the ones that are wrong or missing.
+pairs of the listed runs and names the ones that are wrong or missing. A file that
+lists a run name twice is refused.
 
 The four published files (`docs/analysis/v2-2026-12/stats-*.json`) hold every pair
 once: 28 of 28 twice, 10 of 10 twice. No published number changes.

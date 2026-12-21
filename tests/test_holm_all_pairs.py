@@ -15,12 +15,12 @@ holm_all_pairs = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(holm_all_pairs)
 
 
-def _run(tmp_path, *pairs: str) -> int:
-    """Check a file with the runs A, B and C and the given pairs."""
+def _run(tmp_path, *pairs: str, runs: str = "ABC") -> int:
+    """Check a file with the given runs and pairs, one letter per run."""
     rows = [{"a": a, "b": b, "n10": 9, "n01": 1, "diff": 0.1,
              "p_mcnemar": 0.01, "p_sentence": 0.01} for a, b in pairs]
     stats = {"alpha": 0.05, "tokens": 100, "gold": "raw",
-             "runs": [{"name": n} for n in "ABC"], "families": [{"pairs": rows}]}
+             "runs": [{"name": n} for n in runs], "families": [{"pairs": rows}]}
     path = tmp_path / "stats.json"
     path.write_text(json.dumps({"stats": stats}), encoding="utf-8")
     return holm_all_pairs.main(str(path))
@@ -37,6 +37,14 @@ def test_a_wrong_pair_does_not_hide_a_missing_one(tmp_path, capsys, wrong, named
     assert _run(tmp_path, "AB", "AC", wrong) == 1
     out = capsys.readouterr()
     assert out.err.rstrip().endswith(f": {named}")
+    assert out.out == ""
+
+
+def test_a_run_name_listed_twice_is_refused(tmp_path, capsys):
+    # A:B would count for both runs called A.
+    assert _run(tmp_path, "AA", "AB", runs="AAB") == 1
+    out = capsys.readouterr()
+    assert "run name listed twice: A" in out.err
     assert out.out == ""
 
 

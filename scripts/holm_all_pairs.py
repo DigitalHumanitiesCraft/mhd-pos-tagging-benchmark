@@ -28,6 +28,11 @@ def main(path: str) -> int:
     stats = data["stats"]
     alpha = stats["alpha"]
     runs = [r["name"] for r in stats["runs"]]
+    # Pairs are compared by run name, so a name may stand for one run only.
+    if len(set(runs)) != len(runs):
+        twice = sorted({name for name in runs if runs.count(name) > 1})
+        print(f"ERROR: run name listed twice: {', '.join(twice)}", file=sys.stderr)
+        return 1
     rows = [pair for family in stats["families"] for pair in family["pairs"]]
     expected = {frozenset(pair) for pair in combinations(runs, 2)}
     distinct = {frozenset((r["a"], r["b"])) for r in rows}
