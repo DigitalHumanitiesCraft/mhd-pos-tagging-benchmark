@@ -333,6 +333,21 @@ class TestMistakesAreSaidPlainly:
         result = try_(["--harness", option(), "--stored-runs", str(tmp_path)])
         assert result.exit_code == 2 and "--harness needs --models" in result.output
 
+    def test_stored_runs_with_a_harness_ask_no_program(self, log, tmp_path):
+        made = try_(["--harness", option(), "--models", "fake:m", "--yes",
+                     "--results-dir", str(tmp_path / "res")])
+        assert made.exit_code == 0, made.output
+        used = len(read_log(log))
+        again = try_(["--stored-runs", str(tmp_path / "res" / "fake"), "--harness", option(),
+                      "--models", "fake:m"])
+        assert again.exit_code == 0, again.output
+        assert "fake:m" in again.output and "scored" in again.output
+        assert len(read_log(log)) == used, "no program was started"
+
+    def test_stored_runs_with_a_harness_that_is_not_named(self, log, tmp_path):
+        again = try_(["--stored-runs", str(tmp_path), "--models", "fake:m"])
+        assert again.exit_code == 2 and "fake" in again.output and "Traceback" not in again.output
+
 
 # ---------------------------------------------------------------------------
 # try --gold
