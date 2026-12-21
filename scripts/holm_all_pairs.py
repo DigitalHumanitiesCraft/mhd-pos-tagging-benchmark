@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import sys
+from itertools import combinations
 from pathlib import Path
 
 from mhd_pos_benchmark.evaluation.significance import holm_adjust
@@ -28,14 +29,21 @@ def main(path: str) -> int:
     alpha = stats["alpha"]
     runs = [r["name"] for r in stats["runs"]]
     rows = [pair for family in stats["families"] for pair in family["pairs"]]
-    possible = len(runs) * (len(runs) - 1) // 2
+    expected = {frozenset(pair) for pair in combinations(runs, 2)}
     distinct = {frozenset((r["a"], r["b"])) for r in rows}
     if len(distinct) != len(rows):
         print(f"ERROR: {len(rows) - len(distinct)} pair(s) tested twice", file=sys.stderr)
         return 1
-    if len(rows) != possible:
-        print(f"ERROR: {len(rows)} pairs tested, {possible} possible for {len(runs)} runs: "
-              "name the missing pairs with --contrasts", file=sys.stderr)
+    # Compare the pairs, not their number: a wrong pair can hide a missing one.
+    foreign = [f"{r['a']}:{r['b']}" for r in rows if frozenset((r["a"], r["b"])) not in expected]
+    if foreign:
+        print(f"ERROR: not a pair of two different runs of this file: {', '.join(foreign)}",
+              file=sys.stderr)
+        return 1
+    missing = [f"{a}:{b}" for a, b in combinations(runs, 2) if frozenset((a, b)) not in distinct]
+    if missing:
+        print(f"ERROR: {len(rows)} pairs tested, {len(expected)} possible for {len(runs)} runs, "
+              f"add with --contrasts {','.join(missing)}", file=sys.stderr)
         return 1
     token = holm_adjust([r["p_mcnemar"] for r in rows])
     sentence = holm_adjust([r["p_sentence"] for r in rows])

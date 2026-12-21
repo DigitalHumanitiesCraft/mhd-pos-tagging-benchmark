@@ -1500,3 +1500,13 @@ them and people checked them.
 **Open.** One account on one computer. The messages that `try` gives when a
 program is not signed in or a model name is wrong were tested with imitated
 errors, not with every real program.
+
+## 2026-12-21: The pair check compares pairs, not their number
+
+`scripts/holm_all_pairs.py` refused a file with a pair tested twice or with the
+wrong number of pairs. With the runs A, B and C it accepted AB, AC and BX, or AB,
+AC and AA, although BC was missing in both. It now compares the pairs with all
+pairs of the listed runs and names the ones that are wrong or missing.
+
+The four published files (`docs/analysis/v2-2026-12/stats-*.json`) hold every pair
+once: 28 of 28 twice, 10 of 10 twice. No published number changes.
