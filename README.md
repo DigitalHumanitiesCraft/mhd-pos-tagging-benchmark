@@ -236,6 +236,7 @@ Corpus directory is auto-detected if omitted.
 | [Research Context](docs/RESEARCH.md) | Related work, research gap |
 | [Data Statement](docs/DATA-STATEMENT.md) | What the test set contains and cannot show |
 | [Journal](docs/JOURNAL.md) | Every run, result and correction, by date |
+| [Validation study](docs/analysis/benchmark-validation.md) | Which errors this benchmark had and how to test for them |
 
 ## License
 
@@ -253,3 +254,6 @@ Corpus directory is auto-detected if omitted.
 
 If you use the test texts or their tags, also cite ReM, see
 [benchmark/v1](benchmark/v1/README.md). Both are in [CITATION.cff](CITATION.cff).
+
+Thanks to Katharina Zeppezauer-Wachauer (University of Salzburg, MHDBDB), who
+confirmed how the ReM tags are mapped to the MHDBDB tagset.
