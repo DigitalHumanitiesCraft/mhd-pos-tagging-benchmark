@@ -428,9 +428,10 @@ def _load_run(loader: _Loader, source: RunSource, document_ids: Sequence[str]) -
 def _row(run: _Run, va: list[bool], indistinguishable: bool) -> dict:
     facts = run.facts
     n = len(run.pairs)
-    correct = sum(run.flags)
+    flags = run.flags  # the property builds a new list on every read
+    correct = sum(flags)
     keep = [i for i, v in enumerate(va) if not v]
-    va_correct = sum(run.flags[i] for i in keep)
+    va_correct = sum(flags[i] for i in keep)
     reasoning, reasoning_source = _reasoning(facts["route"], run.source.folder, facts["decoding"])
     metrics = compute_metrics(run.alignments, run.id)
     return {
