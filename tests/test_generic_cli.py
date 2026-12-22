@@ -324,6 +324,7 @@ class TestWorkingDirectoryIsolation:
         assert Path(cwd).resolve() != Path.cwd().resolve()
 
     def test_same_directory_reused_across_chunks(self, monkeypatch, tmp_path):
+        monkeypatch.setattr("mhd_pos_benchmark.adapters.generic_cli.time.sleep", lambda _: None)
         calls = self._capture_cwd(monkeypatch)
         adapter = _make_adapter(monkeypatch, tmp_path, chunk_size=1)
         adapter.predict(_make_document(3))

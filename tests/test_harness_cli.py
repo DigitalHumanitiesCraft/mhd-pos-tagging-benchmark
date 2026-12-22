@@ -183,6 +183,7 @@ class TestTryWithAHarness:
         assert "uv run mhd-bench doctor" in result.output
 
     def test_a_program_that_is_not_signed_in_is_explained(self, log, tmp_path, monkeypatch):
+        monkeypatch.setattr("mhd_pos_benchmark.adapters.generic_cli.time.sleep", lambda _: None)
         monkeypatch.setenv("FAKE_HARNESS_FAIL", "Please log in first")
         result = self.run_one(tmp_path)
         assert result.exit_code == 1
@@ -517,6 +518,7 @@ class TestTagWithAHarness:
         assert "Everything is saved from an earlier run. No text is sent." in again.output
 
     def test_a_program_that_is_not_signed_in_is_explained(self, log, text_file, tmp_path, monkeypatch):
+        monkeypatch.setattr("mhd_pos_benchmark.adapters.generic_cli.time.sleep", lambda _: None)
         monkeypatch.setenv("FAKE_HARNESS_FAIL", "Please log in first")
         result = self.run_one(text_file, tmp_path, "--yes")
         assert result.exit_code == 1

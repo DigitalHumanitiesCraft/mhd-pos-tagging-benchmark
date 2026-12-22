@@ -217,6 +217,8 @@ def everything_written_below(folder: Path) -> dict[str, str]:
 class TestNoArgumentIsWrittenInAnyFile:
     def settle(self, monkeypatch, fail: bool):
         if fail:
+            # the same attempts, without the real pauses between them
+            monkeypatch.setattr("mhd_pos_benchmark.adapters.generic_cli.time.sleep", lambda _: None)
             monkeypatch.setenv("FAKE_HARNESS_FAIL", "Something broke")
             monkeypatch.setenv("FAKE_HARNESS_FAIL_MODEL", "bad")
             monkeypatch.setenv("FAKE_HARNESS_ECHO", "1")
