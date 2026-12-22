@@ -326,7 +326,7 @@ Each preset knows per-tool specifics: system prompt delivery (flag vs embed), pr
 
 ```bash
 # Using presets (recommended)
-mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5
+mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5-5
 mhd-bench evaluate corpus/ --adapter cli --preset antigravity --model "Gemini 3.1 Pro (High)"
 mhd-bench evaluate corpus/ --adapter cli --preset gemini --model gemini-3.1-pro-preview
 mhd-bench evaluate corpus/ --adapter cli --preset codex --model gpt-5.6-sol
@@ -380,7 +380,7 @@ without an API budget.
 
 | Preset | Auth | Preset default | 10-token probe |
 |---|---|---|---|
-| `claude` | Claude subscription | `claude-opus-5` | 5,1 s |
+| `claude` | Claude subscription | `claude-opus-5-5` since 2026-12-22 (probed with `claude-opus-5`) | 5,1 s |
 | `codex` | ChatGPT plan (no API key) | `gpt-5.6-sol` | 5,7 s |
 | `antigravity` | Google account | `gemini-3.1-pro-high` | 11,7 s |
 | `copilot` | GitHub Copilot subscription | `claude-sonnet-4.6` | 7,5 s |

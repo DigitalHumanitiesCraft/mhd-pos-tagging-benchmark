@@ -48,11 +48,11 @@ mhd-bench mapping --validate --corpus-dir ReM-v2.1_coraxml/ReM-v2.1_coraxml/cora
 
 # Evaluate
 mhd-bench evaluate corpus/ --adapter passthrough --subset 3
-mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5 --subset 3
+mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5-5 --subset 3
 mhd-bench evaluate corpus/ --adapter api --provider gemini --model gemini-3.1-pro-preview --api-key --subset 3
 
 # Reproducible run: name the documents instead of sampling them
-mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5 \
+mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5-5 \
   --documents M033,M174,M040
 
 # Pin the codex reasoning level (else the model default applies)

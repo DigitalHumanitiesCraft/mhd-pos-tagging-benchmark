@@ -146,7 +146,7 @@ You chose `--adapter cli` but didn't specify which CLI tool to call.
 mhd-bench evaluate corpus/ \
   --adapter cli \
   --preset claude \
-  --model claude-opus-5
+  --model claude-opus-5-5
 
 # Fallback for tools without a preset
 mhd-bench evaluate corpus/ \
@@ -257,7 +257,7 @@ The cache detects changes to prompt text, chunk size, and temperature automatica
 
 ```bash
 # Delete cache for one model:
-rm -rf results/claude-opus-5/
+rm -rf results/claude-opus-5-5/
 
 # Delete all caches:
 rm -rf results/
@@ -310,7 +310,7 @@ Check the path within the JSON: the confusion matrix is at `confusion_matrix.mat
 
 ```json
 {
-  "adapter": "claude-opus-5",
+  "adapter": "claude-opus-5-5",
   "summary": { "accuracy": 0.9231, "..." : "..." },
   "per_tag": [ "..." ],
   "confusion_matrix": {

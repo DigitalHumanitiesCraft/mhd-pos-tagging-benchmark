@@ -216,7 +216,7 @@ def _make_adapter(
             raise click.UsageError(
                 "--adapter cli requires --preset or --cli-cmd.\n"
                 f"  Presets: {', '.join(CLI_PRESETS)}\n"
-                "  Example: --adapter cli --preset claude --model claude-opus-5\n"
+                "  Example: --adapter cli --preset claude --model claude-opus-5-5\n"
                 "  Example: --adapter cli --cli-cmd \"my-tool --flag\""
             )
     else:
@@ -232,8 +232,8 @@ def _make_adapter(
             "copilot": "--adapter cli --preset copilot",
             "gpt-5.6": "--adapter api --provider openai --model gpt-5.6",
             "gpt": "--adapter api --provider openai",
-            "opus": "--adapter cli --preset claude --model claude-opus-5",
-            "sonnet": "--adapter cli --preset claude --model claude-sonnet-5",
+            "opus": "--adapter cli --preset claude --model claude-opus-5-5",
+            "sonnet": "--adapter cli --preset claude --model claude-sonnet-5-5",
             "llama": "--adapter api --api-base http://localhost:11434/v1 --model llama3",
         }
         hint = suggestions.get(name.lower(), "")
@@ -410,7 +410,7 @@ def mapping(corpus_dir: Path | None, validate: bool) -> None:
     "model_name",
     type=str,
     default=None,
-    help="Model name for display/caching (e.g. 'claude-opus-5', 'gemini-3.1-pro-preview').",
+    help="Model name for display/caching (e.g. 'claude-opus-5-5', 'gemini-3.1-pro-preview').",
 )
 @click.option(
     "--provider",
@@ -694,7 +694,7 @@ def repeats(
     "--models",
     type=str,
     default=None,
-    help="Comma-separated model names to compare from cache (e.g. 'claude-opus-5,gemini-3.1-pro-preview').",
+    help="Comma-separated model names to compare from cache (e.g. 'claude-opus-5-5,gemini-3.1-pro-preview').",
 )
 @click.option(
     "--cache-dir",
@@ -838,7 +838,7 @@ def compare(
 
     \b
     1. --models: Compare cached results from previous evaluate runs (recommended).
-       mhd-bench compare corpus/ --models claude-opus-5,gemini-3.1-pro-preview
+       mhd-bench compare corpus/ --models claude-opus-5-5,gemini-3.1-pro-preview
 
     \b
     2. --adapters: Run adapters live and compare (for baselines or single-config adapters).

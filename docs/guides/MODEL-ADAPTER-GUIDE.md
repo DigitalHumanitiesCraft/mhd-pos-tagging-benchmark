@@ -8,7 +8,7 @@ You have a POS tagger — a fine-tuned BERT, a CRF, an HMM, a dictionary, or any
 
 ```bash
 # LLM via CLI tool (Claude, Antigravity, Codex, etc.)
-mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5
+mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5-5
 
 # LLM via API key (OpenAI, Gemini, Mistral, Groq, etc.)
 mhd-bench evaluate --adapter api --provider gemini --model gemini-3.1-pro-preview --api-key

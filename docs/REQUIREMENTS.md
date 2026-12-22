@@ -91,7 +91,7 @@ mhd-bench evaluate corpus/ --adapter api --provider mistral --model mistral-larg
 mhd-bench evaluate corpus/ --adapter api --api-base http://localhost:11434/v1 --model llama3
 
 # CLI subscription users — zero-code, works out of the box
-mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5
+mhd-bench evaluate corpus/ --adapter cli --preset claude --model claude-opus-5-5
 mhd-bench evaluate corpus/ --adapter cli --preset antigravity --model "Gemini 3.1 Pro (High)"
 mhd-bench evaluate corpus/ --adapter cli --preset codex --model gpt-5.6-sol
 

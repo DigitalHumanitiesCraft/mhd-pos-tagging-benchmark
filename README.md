@@ -159,7 +159,7 @@ harness. The example follows the source code of OpenCode and was not run here.
 ```bash
 # Via CLI tool (Claude, Antigravity, Gemini CLI, Codex, Copilot, ...)
 mhd-bench evaluate --adapter cli \
-  --preset claude --model claude-opus-5 --subset 3
+  --preset claude --model claude-opus-5-5 --subset 3
 
 # Via the command of any other harness or tool: it gets the prompt as input
 # and prints the answer
@@ -187,10 +187,10 @@ For the same reason, pin the documents once you leave exploration:
 
 ```bash
 # Exploration: samples the corpus, and prints the pinned equivalent
-mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5 --subset 8
+mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5-5 --subset 8
 
 # Publication: names the texts, so the run stays repeatable
-mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5 \
+mhd-bench evaluate --adapter cli --preset claude --model claude-opus-5-5 \
   --documents M033,M174,M040,M255,M226,M021,M114,M121S
 ```
 
@@ -205,7 +205,7 @@ Results are cached in `results/<model>/predictions.jsonl` and reused automatical
 
 ```bash
 # Compare cached results from previous evaluate runs — instant, no API calls
-mhd-bench compare --models claude-opus-5,gemini-3.1-pro-preview --subset 3
+mhd-bench compare --models claude-opus-5-5,gemini-3.1-pro-preview --subset 3
 
 # Compare baselines live
 mhd-bench compare --adapters passthrough,majority --subset 3

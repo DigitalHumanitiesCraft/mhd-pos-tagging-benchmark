@@ -186,7 +186,7 @@ class GenericCliAdapter(ModelAdapter):
     """POS tagger using any CLI tool, configured via presets or custom command.
 
     Preset mode (recommended):
-        GenericCliAdapter(preset="claude", model="claude-opus-5")
+        GenericCliAdapter(preset="claude", model="claude-opus-5-5")
         GenericCliAdapter(preset="gemini", model="gemini-3.1-pro-preview")
 
     Custom mode (fallback):

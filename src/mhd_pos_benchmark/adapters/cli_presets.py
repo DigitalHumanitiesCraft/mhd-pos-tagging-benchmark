@@ -115,7 +115,7 @@ BUILTIN_PRESETS: dict[str, CliPreset] = {
         prompt_delivery="stdin",
         response_format="json_key",
         response_key="result",
-        default_model="claude-opus-5",
+        default_model="claude-opus-5-5",
         executable="claude",
     ),
     # Google retired the consumer tier of Gemini CLI on 2026-06-18: an OAuth
