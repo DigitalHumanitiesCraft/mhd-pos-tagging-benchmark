@@ -1095,6 +1095,7 @@ class TestInterrupt:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.xdist_group("frozen_runs")
 class TestFrozenRuns:
     STORED = ROOT / "runs" / "v2-2026-12" / "c2000"
     MODELS = ("claude:claude-fable-5-2,claude:claude-opus-5-5,antigravity:gemini-4-carbon-low,"

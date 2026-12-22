@@ -33,7 +33,7 @@ The MHDBDB TEI repository (`../mhdbdb-tei-only/`) contains ~670 TEI-encoded MHG 
 
 ```bash
 pip install -e ".[dev]"
-pytest                          # about 70 s (one fixture builds all site data), no model call
+pytest -n 6 --dist loadgroup    # about 25 s in six processes, no model call; plain `pytest` takes about 135 s
 
 # For researchers: which of my models is best, tag my text, decide the doubtful words
 mhd-bench try [--models claude:opus,codex:gpt-6.3-astra] [--yes]
