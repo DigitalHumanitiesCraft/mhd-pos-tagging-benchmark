@@ -146,6 +146,10 @@ CONFIG = SiteConfig(
 )
 
 
+# In a parallel run (-n), one worker gets this whole file: `golden` takes long to build.
+pytestmark = pytest.mark.xdist_group("site_data")
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     runs = tmp_path_factory.mktemp("runs")

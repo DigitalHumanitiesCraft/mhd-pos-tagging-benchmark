@@ -28,7 +28,7 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev,api]" playwright
       - run: ruff check src tests scripts
-      - run: pytest -q
+      - run: pytest -q -n auto --dist loadgroup
       - name: Build the data of the web page from the bundled test set
         run: mhd-bench site-data --out site/data
       - name: Compare it with the published analysis
