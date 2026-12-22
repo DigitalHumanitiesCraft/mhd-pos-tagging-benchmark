@@ -7,20 +7,61 @@ import types
 
 import pytest
 
+from mhd_pos_benchmark.adapters.cli_presets import BUILTIN_PRESETS
 from mhd_pos_benchmark.adapters.prompt_template import make_tagset
 from mhd_pos_benchmark.modelspec import (
+    CLAUDE_VERSIONS,
     FALLBACK_CHUNK,
     ModelSpec,
     default_settings,
     make_adapter,
     parse_model_spec,
     parse_model_specs,
+    read_models,
 )
+
+
+class TestFixedVersions:
+    """`opus` moves to a new version with an update of Claude Code, the saved answers do not (#2)."""
+
+    @pytest.mark.parametrize("written,model", [
+        ("opus", "claude-opus-5-5"),
+        ("sonnet", "claude-sonnet-5-5"),
+        ("haiku", "claude-haiku-5-5"),
+        ("fable", "claude-fable-5-2"),
+        ("Opus", "claude-opus-5-5"),
+        ("opus[1m]", "claude-opus-5-5[1m]"),
+        ("claude-opus-5-5", "claude-opus-5-5"),
+        ("claude-opus-5-6", "claude-opus-5-6"),
+    ])
+    def test_a_short_name_of_claude_is_a_fixed_version(self, written, model):
+        assert parse_model_spec(f"claude:{written}") == ModelSpec("claude", model)
+
+    @pytest.mark.parametrize("written", ["best", "default", "opusplan", "opusplan[1m]"])
+    def test_a_name_without_a_fixed_version_is_an_error(self, written):
+        with pytest.raises(ValueError, match="has no fixed version here"):
+            parse_model_spec(f"claude:{written}")
+
+    def test_only_the_route_claude_is_changed(self):
+        assert parse_model_spec("copilot:opus").model == "opus"
+        own = {"mine": "tool -m {model}"}
+        assert parse_model_spec("mine:opus", own).model == "opus"
+
+    def test_the_short_and_the_full_name_are_the_same_model(self):
+        with pytest.raises(ValueError, match="listed twice"):
+            parse_model_specs("claude:opus,claude:claude-opus-5-5")
+
+    def test_the_names_of_saved_runs_can_be_kept(self):
+        assert [s.model for s in read_models("claude:opus,claude:claude-opus-5-5", pin=False)] == [
+            "opus", "claude-opus-5-5"]
+
+    def test_opus_is_the_default_of_the_preset(self):
+        assert CLAUDE_VERSIONS["opus"] == BUILTIN_PRESETS["claude"].default_model
 
 
 class TestParse:
     def test_splits_at_the_first_colon(self):
-        assert parse_model_spec("claude:opus") == ModelSpec("claude", "opus")
+        assert parse_model_spec("claude:x") == ModelSpec("claude", "x")
         assert parse_model_spec("ollama:qwen2.5:14b") == ModelSpec("ollama", "qwen2.5:14b")
         assert str(parse_model_spec("  codex:gpt-6.3-astra ")) == "codex:gpt-6.3-astra"
 
@@ -62,7 +103,7 @@ class TestParse:
 
     def test_list(self):
         assert parse_model_specs("claude:opus,codex:x") == [
-            ModelSpec("claude", "opus"), ModelSpec("codex", "x"),
+            ModelSpec("claude", "claude-opus-5-5"), ModelSpec("codex", "x"),
         ]
 
     def test_list_rejects_empty_entry_and_duplicate(self):

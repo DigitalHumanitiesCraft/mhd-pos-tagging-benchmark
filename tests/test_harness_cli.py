@@ -194,7 +194,7 @@ class TestTryWithAHarness:
         result = try_(["--harness", option(), "--models", "fake:m,claude:opus",
                        "--results-dir", str(tmp_path / "res")])
         assert "This test asks 2 models" in result.output
-        assert "claude:opus" in result.output and "fake:m" in result.output
+        assert "claude:claude-opus-5-5" in result.output and "fake:m" in result.output
         assert read_log(log) == []
 
 
@@ -477,7 +477,7 @@ class TestTagWithAHarness:
         result = self.run_one(text_file, tmp_path, models="fake:m,claude:opus")
         assert "Your text will be sent to:" in result.output
         assert "The makers of fake and of its model (fake:m)" in result.output
-        assert "Anthropic (claude:opus)" in result.output
+        assert "Anthropic (claude:claude-opus-5-5)" in result.output
 
     def test_another_command_for_saved_answers_is_stopped_before_anything_is_sent(
         self, log, text_file, tmp_path

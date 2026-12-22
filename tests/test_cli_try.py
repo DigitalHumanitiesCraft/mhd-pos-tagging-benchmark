@@ -76,7 +76,7 @@ class TestTheQuestion:
         found = Preselection(chosen=specs("claude:a"), not_chosen=specs("claude:a,claude:sonnet"))
         monkeypatch.setattr(cli_try, "_discover", lambda: found)
         out = invoke(["--models", "claude:a", "--yes", "--results-dir", str(tmp_path)]).output
-        assert "Other models you could name with --models, written program:model\n  claude: sonnet\n" in out
+        assert "Other models you could name with --models, written program:model\n  claude: claude-sonnet-5-5\n" in out
 
     def test_just_enter_is_no(self, world, tmp_path, monkeypatch):
         monkeypatch.setattr(cli_try, "_stdin_is_terminal", lambda: True)
@@ -143,7 +143,8 @@ class TestWhatIsPrinted:
         )
         monkeypatch.setattr(cli_try, "_discover", lambda: found)
         out = invoke(["--models", "claude:a", "--yes", "--results-dir", str(tmp_path)]).output
-        assert "Other models you could name with --models, written program:model\n  claude: sonnet, fable (has its own usage limit)" in out
+        assert ("Other models you could name with --models, written program:model\n"
+                "  claude: claude-sonnet-5-5, claude-fable-5-2 (has its own usage limit)") in out
         assert "ollama:<model>" in out
         assert out.index("Other models you could name") < out.index("Started.")
 
@@ -274,7 +275,31 @@ class TestContinueAndFresh:
         assert "Run the command again with --fresh to test it again." in out
 
 
+class TestFixedVersions:
+    def test_answers_saved_under_a_short_name_are_not_used_for_it(self, world, tmp_path):
+        # Before #2, `opus` was the name of the folder, whichever version had answered.
+        world.rate("claude:opus", 0.03)
+        world.rate("claude:claude-opus-5-5", 0.03)
+        args = ["--models", "claude:opus", "--yes", "--results-dir", str(tmp_path)]
+        assert invoke(args).exit_code == 0
+        folder = tmp_path / "claude" / "claude-opus-5-5"
+        folder.rename(folder.with_name("opus"))
+        before = len(world.requests)
+        result = invoke(args)
+        assert result.exit_code == 0, result.output
+        assert len(world.requests) == before + 8
+        assert folder.is_dir()
+
+
 class TestStoredRuns:
+    def test_the_run_that_was_saved_under_a_short_name_is_still_shown(self):
+        result = CliRunner().invoke(cli_module.cli, [
+            "try", "--stored-runs", str(ROOT / "runs" / "try-2026-12-19"), "--models",
+            "claude:opus,codex:gpt-6.3-astra,antigravity:gemini-4-carbon-low",
+        ])
+        assert result.exit_code == 0, result.output
+        assert "claude:opus ran as claude-opus-5-5." in result.output
+
     def test_the_frozen_runs_give_five_practically_equal(self):
         models = ("claude:claude-fable-5-2,claude:claude-opus-5-5,antigravity:gemini-4-carbon-low,"
                   "antigravity:gemini-4-neon-medium,codex:gpt-6.3-astra")

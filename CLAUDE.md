@@ -102,7 +102,9 @@ CLI presets: `claude`, `antigravity`, `gemini`, `codex`, `copilot`
   started in this repo reads CLAUDE.md and answers questions about the benchmark's
   own ground truth, and each chunk costs 25.782 instead of 1.814 input tokens.
 - **Pin model versions.** Aliases (`opus`, `sonnet`) name the cache directory and
-  the published number, but point at a different model every few months.
+  the published number, but point at a different model every few months. `try` and
+  `tag` read `claude:opus` as a fixed version (`CLAUDE_VERSIONS` in `modelspec.py`, #2).
+  A new version is entered there, `opus` together with `default_model` of the preset.
 - **Pin documents with `--documents` for anything published.** `--subset` re-samples
   when the corpus or sampling code changes; that already detached the March Gemini
   cache from what `--subset 8` returns today. Every `--subset` run prints the

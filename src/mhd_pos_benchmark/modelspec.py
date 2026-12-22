@@ -10,6 +10,11 @@ else is an error: a typo must never reach a different provider. The one exceptio
 is a harness the researcher names with `--harness NAME=COMMAND` (see harness.py):
 its name is a route, and the spec carries the command.
 
+A model of `claude` always gets a fixed version: `claude:opus` is read as
+`claude:claude-opus-5-5` (`CLAUDE_VERSIONS`). The model name is also the folder of
+the saved answers, and Claude Code moves `opus` to a new version with an update.
+Answers of two versions would then lie in one folder.
+
 `default_settings` holds the choices of the published runs: the reasoning level
 of claude and codex is pinned, a cloud model gets chunks of 2,000 words, a local
 model chunks of 20 with halving on a wrong count.
@@ -40,6 +45,19 @@ REASONING = {"claude": "high", "codex": "medium"}
 CLOUD_CHUNK = 2000
 LOCAL_CHUNK = 20
 FALLBACK_CHUNK = 200
+
+# The short names of Claude Code and the version each one stands for here. The Opus
+# version is the default of the `claude` preset. A new version is entered by hand.
+CLAUDE_VERSIONS = {
+    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "haiku": "claude-haiku-5-5",
+    "fable": "claude-fable-5-2",
+}
+# Short names without a version here (code.claude.com/docs/en/model-config, read
+# 2026-12-22): `default` depends on the account, `opusplan` on the mode, and `best`
+# went from the model of `fable` to the model of `opus` in Claude Code 2.1.321.
+CLAUDE_NO_VERSION = ("best", "default", "opusplan")
 
 # Names people type for a route that exists under another name.
 _ALIASES = {"agy": "antigravity"}
@@ -124,9 +142,11 @@ def parse_harnesses(values: Sequence[str]) -> dict[str, str]:
     return found
 
 
-def read_models(models: str, harness_values: Sequence[str] = ()) -> list[ModelSpec]:
+def read_models(
+    models: str, harness_values: Sequence[str] = (), *, pin: bool = True,
+) -> list[ModelSpec]:
     """`--models` together with the `--harness` options. Raises ValueError that says what to write."""
-    return parse_model_specs(models, parse_harnesses(harness_values))
+    return parse_model_specs(models, parse_harnesses(harness_values), pin=pin)
 
 
 def check_harness_needs_models(models: str | None, harness_values: Sequence[str]) -> None:
@@ -138,10 +158,31 @@ def check_harness_needs_models(models: str | None, harness_values: Sequence[str]
         )
 
 
-def parse_model_spec(text: str, harnesses: Mapping[str, str] | None = None) -> ModelSpec:
+def fixed_claude_model(model: str) -> str:
+    """The fixed version for a short name of Claude Code, every other name unchanged.
+
+    A suffix such as `[1m]` stays. ValueError for a short name in CLAUDE_NO_VERSION.
+    """
+    name, bracket, suffix = model.partition("[")
+    short = name.strip().lower()
+    if short in CLAUDE_NO_VERSION:
+        raise ValueError(
+            f"'claude:{model}' has no fixed version here, Claude Code picks the model by itself. "
+            f"Name the model, for example claude:opus."
+        )
+    if short in CLAUDE_VERSIONS:
+        return CLAUDE_VERSIONS[short] + bracket + suffix
+    return model
+
+
+def parse_model_spec(
+    text: str, harnesses: Mapping[str, str] | None = None, *, pin: bool = True,
+) -> ModelSpec:
     """Split `ROUTE:MODEL` at the first colon. Raises ValueError that says what to write.
 
     `harnesses` maps the names of `--harness` to their commands. Such a name is a route too.
+    `pin=False` keeps `claude:opus` as it is written. That is only for runs that are
+    already saved in a folder named `opus`, never for a model that will be asked.
     """
     harnesses = harnesses or {}
     if not isinstance(text, str) or not text.strip():
@@ -161,10 +202,14 @@ def parse_model_spec(text: str, harnesses: Mapping[str, str] | None = None) -> M
             f"'{text}' needs a model name after the route. Write {route}:<model>, "
             f"for example claude:opus. 'mhd-bench doctor' shows what is installed."
         )
+    if pin and route == "claude":
+        model = fixed_claude_model(model)
     return ModelSpec(route, model, harnesses.get(route))
 
 
-def parse_model_specs(text: str, harnesses: Mapping[str, str] | None = None) -> list[ModelSpec]:
+def parse_model_specs(
+    text: str, harnesses: Mapping[str, str] | None = None, *, pin: bool = True,
+) -> list[ModelSpec]:
     """Comma separated specs. An empty entry or the same spec twice is an error.
 
     A harness that no model uses is an error too: it is most likely a typo.
@@ -173,7 +218,7 @@ def parse_model_specs(text: str, harnesses: Mapping[str, str] | None = None) -> 
     for item in text.split(","):
         if not item.strip():
             raise ValueError(f"--models has an empty entry: '{text}'")
-        spec = parse_model_spec(item, harnesses)
+        spec = parse_model_spec(item, harnesses, pin=pin)
         if spec in specs:
             raise ValueError(f"The model {spec} is listed twice.")
         specs.append(spec)

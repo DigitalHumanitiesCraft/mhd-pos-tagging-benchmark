@@ -128,7 +128,7 @@ class TestDecideTable:
 
     def test_key_holds_every_row_and_the_models(self):
         prepared, table = self.build([2])
-        assert table.key["models"] == {"A": "claude:opus", "B": "codex:gpt-x"}
+        assert table.key["models"] == {"A": "claude:claude-opus-5-5", "B": "codex:gpt-x"}
         assert [r["word"] for r in table.key["rows"]] == [i.text for i in prepared.items]
         assert table.key["tagset"] == "mhdbdb"
 

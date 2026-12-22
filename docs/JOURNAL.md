@@ -1547,3 +1547,22 @@ in five.
 
 `check_site.py` now also checks the links, the keyboard and the typed-in example. It
 found a button "Show 0 more of 0 sentences" that should have been hidden.
+
+## 2026-12-22: `try` and `tag` read `claude:opus` as a fixed version
+
+`try` and `tag` passed the short names `opus` and `sonnet` on to Claude Code and named
+the folder of the saved answers after them. Since Claude Code 2.1.354 `opus` is
+Opus 5.6. An interrupted run would have gone on with the new version, and a finished
+run would have been shown again as the result of `opus` (#2). This was found by
+reading the code, no published number is affected: the run of 2026-12-19 reports
+only `claude-opus-5-5`.
+
+Both commands now read the short names as `claude-opus-5-5`, `claude-sonnet-5-5`,
+`claude-haiku-5-5` and `claude-fable-5-2` (`CLAUDE_VERSIONS` in
+`modelspec.py`), the same choice as for the presets in #1. The output shows the full
+name. `best`, `default` and `opusplan` are refused: the model behind them depends on the
+version of Claude Code, the account or the mode. For another version, write its full name.
+
+Answers that were saved under a short name stay on disk, but `try` and `tag` no longer
+use them: they start again under the full name. `--stored-runs` still takes the names
+of the folders, so the run of 2026-12-19 can be shown as before.

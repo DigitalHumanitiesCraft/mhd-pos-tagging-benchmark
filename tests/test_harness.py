@@ -387,7 +387,7 @@ class TestSpecOfAHarness:
 
     def test_models_of_built_in_routes_and_a_harness_can_be_mixed(self):
         specs = read_models("opencode:x,claude:opus", ["opencode=opencode run -m {model}"])
-        assert [str(s) for s in specs] == ["opencode:x", "claude:opus"]
+        assert [str(s) for s in specs] == ["opencode:x", "claude:claude-opus-5-5"]
         assert [s.is_custom for s in specs] == [True, False]
 
     def test_the_model_name_may_hold_colons_and_slashes(self):

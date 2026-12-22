@@ -106,15 +106,15 @@ class TestAgyModels:
 class TestPreselect:
     def test_claude_alone_gives_opus_and_sonnet(self):
         sel = preselect(which=_finder("claude"), environ={})
-        assert specs(sel.chosen) == ["claude:opus", "claude:sonnet"]
+        assert specs(sel.chosen) == ["claude:claude-opus-5-5", "claude:claude-sonnet-5-5"]
         assert sel.programs == ["claude"]
         assert sel.problems == []
 
     def test_fable_is_never_chosen_but_is_shown(self):
         sel = preselect(which=_finder("claude"), environ={})
-        assert "claude:fable" not in specs(sel.chosen)
-        assert "claude:fable" in specs(sel.not_chosen)
-        assert "claude:haiku" in specs(sel.not_chosen)
+        assert "claude:claude-fable-5-2" not in specs(sel.chosen)
+        assert "claude:claude-fable-5-2" in specs(sel.not_chosen)
+        assert "claude:claude-haiku-5-5" in specs(sel.not_chosen)
 
     def test_codex_alone_gives_the_two_lowest_priorities(self, tmp_path):
         cache = _codex_cache(tmp_path, CODEX_ENTRIES)
@@ -145,18 +145,18 @@ class TestPreselect:
             list_agy=_agy_list(["gemini-4-carbon-low", "gemini-4-neon-medium"]), environ={},
         )
         assert specs(sel.chosen) == [
-            "claude:opus", "codex:gpt-a", "antigravity:gemini-4-carbon-low",
+            "claude:claude-opus-5-5", "codex:gpt-a", "antigravity:gemini-4-carbon-low",
         ]
         assert len(sel.chosen) <= 3
         # what was not taken is shown
-        assert {"claude:sonnet", "codex:gpt-b", "antigravity:gemini-4-neon-medium"} <= set(
+        assert {"claude:claude-sonnet-5-5", "codex:gpt-b", "antigravity:gemini-4-neon-medium"} <= set(
             specs(sel.not_chosen))
 
     def test_a_program_without_a_list_is_a_problem_and_the_others_still_run(self, tmp_path):
         sel = preselect(
             which=_finder("claude", "codex"), codex_cache=tmp_path / "missing.json", environ={},
         )
-        assert specs(sel.chosen) == ["claude:opus", "claude:sonnet"]
+        assert specs(sel.chosen) == ["claude:claude-opus-5-5", "claude:claude-sonnet-5-5"]
         assert any(p.startswith("codex:") and "cannot be read" in p for p in sel.problems)
 
     def test_codex_with_only_hidden_models_is_a_problem(self, tmp_path):

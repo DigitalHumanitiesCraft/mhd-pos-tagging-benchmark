@@ -68,7 +68,7 @@ Each tool has its own names for the models. Take the name from the tool:
 
 | Program | Where the names are |
 |---|---|
-| `claude` | `opus`, `sonnet`, or a full name such as `claude-opus-5-5` |
+| `claude` | `opus`, `sonnet`, or a full name such as `claude-opus-5-5`. A short name stands for a fixed version, here `claude-opus-5-5` and `claude-sonnet-5-5`. For a newer version write its full name |
 | `codex` | `/model` inside Codex |
 | `antigravity` | `agy models`, the left column |
 | `copilot` | `/model` inside Copilot. Never use `auto`, it picks a model by itself |
