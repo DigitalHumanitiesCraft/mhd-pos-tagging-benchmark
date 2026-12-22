@@ -54,8 +54,9 @@ CLAUDE_VERSIONS = {
     "haiku": "claude-haiku-5-5",
     "fable": "claude-fable-5-2",
 }
-# Short names that stand for no single model (code.claude.com/docs/en/model-config,
-# read 2026-12-22): Claude Code picks one by account or by mode.
+# Short names without a version here (code.claude.com/docs/en/model-config, read
+# 2026-12-22): `default` depends on the account, `opusplan` on the mode, and `best`
+# went from the model of `fable` to the model of `opus` in Claude Code 2.1.321.
 CLAUDE_NO_VERSION = ("best", "default", "opusplan")
 
 # Names people type for a route that exists under another name.
@@ -160,13 +161,13 @@ def check_harness_needs_models(models: str | None, harness_values: Sequence[str]
 def fixed_claude_model(model: str) -> str:
     """The fixed version for a short name of Claude Code, every other name unchanged.
 
-    A suffix such as `[1m]` stays. ValueError for a short name that stands for no single model.
+    A suffix such as `[1m]` stays. ValueError for a short name in CLAUDE_NO_VERSION.
     """
     name, bracket, suffix = model.partition("[")
     short = name.strip().lower()
     if short in CLAUDE_NO_VERSION:
         raise ValueError(
-            f"'claude:{model}' does not name one model, Claude Code picks one by itself. "
+            f"'claude:{model}' has no fixed version here, Claude Code picks the model by itself. "
             f"Name the model, for example claude:opus."
         )
     if short in CLAUDE_VERSIONS:

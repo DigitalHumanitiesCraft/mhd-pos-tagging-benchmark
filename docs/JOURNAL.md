@@ -1560,8 +1560,8 @@ only `claude-opus-5-5`.
 Both commands now read the short names as `claude-opus-5-5`, `claude-sonnet-5-5`,
 `claude-haiku-5-5` and `claude-fable-5-2` (`CLAUDE_VERSIONS` in
 `modelspec.py`), the same choice as for the presets in #1. The output shows the full
-name. `best`, `default` and `opusplan` are refused, because Claude Code picks the
-model for them. For another version, write its full name.
+name. `best`, `default` and `opusplan` are refused: the model behind them depends on the
+version of Claude Code, the account or the mode. For another version, write its full name.
 
 Answers that were saved under a short name stay on disk, but `try` and `tag` no longer
 use them: they start again under the full name. `--stored-runs` still takes the names

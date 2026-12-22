@@ -38,8 +38,8 @@ class TestFixedVersions:
         assert parse_model_spec(f"claude:{written}") == ModelSpec("claude", model)
 
     @pytest.mark.parametrize("written", ["best", "default", "opusplan", "opusplan[1m]"])
-    def test_a_name_for_no_single_model_is_an_error(self, written):
-        with pytest.raises(ValueError, match="does not name one model"):
+    def test_a_name_without_a_fixed_version_is_an_error(self, written):
+        with pytest.raises(ValueError, match="has no fixed version here"):
             parse_model_spec(f"claude:{written}")
 
     def test_only_the_route_claude_is_changed(self):
