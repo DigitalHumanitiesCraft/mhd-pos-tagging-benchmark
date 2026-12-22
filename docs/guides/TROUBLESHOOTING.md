@@ -310,7 +310,7 @@ Check the path within the JSON: the confusion matrix is at `confusion_matrix.mat
 
 ```json
 {
-  "adapter": "claude-opus-5-5",
+  "adapter": "<model>",
   "summary": { "accuracy": 0.9231, "..." : "..." },
   "per_tag": [ "..." ],
   "confusion_matrix": {
