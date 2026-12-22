@@ -64,6 +64,7 @@ from mhd_pos_benchmark.evaluation.comparator import align_document
 from mhd_pos_benchmark.evaluation.stats_report import analyse, build_frame, correctness
 from mhd_pos_benchmark.harness import CommandTooLongError, command_digest, options_text
 from mhd_pos_benchmark.modelspec import (
+    CLAUDE_VERSIONS,
     FALLBACK_CHUNK,
     ModelSpec,
     RunSettings,
@@ -448,7 +449,8 @@ def _by_program(models: Sequence[str]) -> list[str]:
     for m in models:
         program, _, name = m.partition(":")
         programs.setdefault(program, []).append(
-            name + (" (has its own usage limit)" if name == "fable" else ""))
+            name + (" (has its own usage limit)"
+                    if program == "claude" and name == CLAUDE_VERSIONS["fable"] else ""))
     lines = []
     for program, names in programs.items():
         lines.extend(textwrap.wrap(

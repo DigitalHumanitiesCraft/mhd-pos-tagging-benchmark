@@ -12,6 +12,7 @@ or comes from a short fixed list, never guessed:
 | agy (antigravity)       | first two of the preferred IDs | the first of them           |
 |                         | that `agy models` lists        |                             |
 
+The models of claude have a fixed version (`CLAUDE_VERSIONS` in modelspec.py).
 Fable is never chosen: it has its own usage limit. It, and every other model that
 was not chosen, is returned in `not_chosen` so it can be shown. Ollama and set API
 keys are returned as `suggestions`, never run on their own.
@@ -32,11 +33,11 @@ from pathlib import Path
 
 from mhd_pos_benchmark.adapters.generic_api import PROVIDERS
 from mhd_pos_benchmark.doctor import resolve_real_executable
-from mhd_pos_benchmark.modelspec import ModelSpec
+from mhd_pos_benchmark.modelspec import CLAUDE_VERSIONS, ModelSpec
 
-CLAUDE_CHOICES = ("opus", "sonnet")
-# Aliases shown as "not chosen". Fable is on the list, but is never chosen.
-CLAUDE_KNOWN = ("opus", "sonnet", "haiku", "fable")
+CLAUDE_CHOICES = (CLAUDE_VERSIONS["opus"], CLAUDE_VERSIONS["sonnet"])
+# Shown as "not chosen" where not chosen. Fable is on the list, but is never chosen.
+CLAUDE_KNOWN = tuple(CLAUDE_VERSIONS.values())
 # In this order. The first two that `agy models` lists are used.
 ANTIGRAVITY_PREFERRED = ("gemini-4-carbon-low", "gemini-4-neon-medium", "gemini-4-neon-low")
 

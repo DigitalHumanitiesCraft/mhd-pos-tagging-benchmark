@@ -311,7 +311,7 @@ class TestExplainFailure:
     def test_anything_else_keeps_both_ends_of_the_error(self):
         e = FakeModelError("something odd " * 40 + "the reason")
         text = trial.explain_failure(self.spec("claude:opus"), e)
-        assert text.startswith("claude:opus failed. (something odd")
+        assert text.startswith("claude:claude-opus-5-5 failed. (something odd")
         assert text.endswith("the reason)") and len(text) < 340
 
 
@@ -539,8 +539,8 @@ class TestFresh:
 
 def test_other_models_take_one_paragraph_per_program():
     names = [f"antigravity:gemini-{i}-neon-medium" for i in range(20)]
-    lines = trial._by_program(["claude:sonnet", "claude:fable", *names])
-    assert lines[0] == "  claude: sonnet, fable (has its own usage limit)"
+    lines = trial._by_program(["claude:claude-sonnet-5-5", "claude:claude-fable-5-2", *names])
+    assert lines[0] == "  claude: claude-sonnet-5-5, claude-fable-5-2 (has its own usage limit)"
     assert lines[1].startswith("  antigravity: gemini-0-neon-medium, gemini-1-neon-medium,")
     assert len(lines) < 10 and max(map(len, lines)) <= 90
     joined = " ".join(lines)
@@ -560,7 +560,7 @@ def test_the_advice_for_a_second_model_is_a_command_that_works(tmp_path, docs):
                                 trial.model_dir(tmp_path, specs_of("codex:b")[0]), docs)]
     results, _ = trial.evaluate_models(docs, stored)
     answer = trial.compose_answer(results, len(docs), others)
-    assert answer.headline[-1].endswith("uv run mhd-bench try --models codex:b,claude:fable")
+    assert answer.headline[-1].endswith("uv run mhd-bench try --models codex:b,claude:claude-fable-5-2")
 
 
 class TestRealMessages:
@@ -763,8 +763,8 @@ class TestPlan:
         lines = trial.format_plan(entries, docs, ["claude:sonnet"], False, tmp_path)
         text = "\n".join(lines)
         assert lines[0] == "This test asks 2 models to tag 8 test texts (7,531 words)."
-        assert "claude:opus  8 requests, about 10 to 20 minutes" in text
-        assert "codex:m      8 requests, about 8 to 15 minutes" in text
+        assert "claude:claude-opus-5-5  8 requests, about 10 to 20 minutes" in text
+        assert "codex:m                 8 requests, about 8 to 15 minutes" in text
         assert "In all: 16 requests, about 10 to 20 minutes. Different programs run at the same time." in text
         assert ("Only the 8 test texts that come with this program are sent. "
                 "None of your own texts are used.") in text

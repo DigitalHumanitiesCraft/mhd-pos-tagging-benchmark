@@ -413,7 +413,8 @@ def _show_stored(
     if not models:
         raise click.UsageError("--stored-runs needs --models, so that every model has its route.")
     try:
-        specs = read_models(models, harness_values)
+        # The names are those of the folders. runs/try-2026-12-19 has one named `opus`.
+        specs = read_models(models, harness_values, pin=False)
     except ValueError as e:
         raise click.UsageError(str(e)) from e
     if not folder.is_dir():
